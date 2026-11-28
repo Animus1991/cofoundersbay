@@ -341,7 +341,7 @@ function IntrosContent() {
   const busy = act.isPending;
 
   return (
-    <AppShell rail={rail} leadAsHint>
+    <AppShell rail={rail} leadAsHint showHelp>
       <div className="space-y-6">
         <NetworkTabs />
         <Tabs value={tab} onValueChange={(v) => setTab(v === 'sent' || v === 'received' ? v : 'forward')} className="space-y-4">

@@ -333,7 +333,7 @@ function ScoutContent() {
   const busy = act.isPending;
 
   return (
-    <AppShell rail={rail}>
+    <AppShell rail={rail} showHelp>
       <div className="space-y-6">
         <div className="empty:hidden"><FormDraftNotice filled={formDraft.filled} prompt={formDraft.prompt} onDismiss={formDraft.dismiss} /></div>
         <Card>

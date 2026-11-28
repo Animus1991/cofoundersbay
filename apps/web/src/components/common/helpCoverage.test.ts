@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PAGE_REGISTRY } from '@/lib/page-registry';
 import { HELP_CONTENT } from '@/components/common/PageContextualHelp';
@@ -45,5 +47,24 @@ describe('contextual help coverage', () => {
       expect(entry?.helpId, `${path} should declare help`).toBeTruthy();
       expect(HELP_CONTENT[entry!.helpId!], `${path} should have curated copy`).toBeTruthy();
     }
+  });
+
+  it('has every declared helpId rendered by its page', () => {
+    // The third half the registry↔copy checks cannot see: the page opting in.
+    // scout / updates / intros shipped copy that never rendered for exactly
+    // this. Pages that mount the help themselves, not through <AppShell
+    // showHelp>, are listed with their mount point.
+    const SELF_MOUNTED = new Set(['/messages', '/pitch/[id]']);
+    const appDir = join(__dirname, '../../app');
+    const missing = helpEntries
+      .filter((p) => !SELF_MOUNTED.has(p.path))
+      .filter((p) => {
+        const file = join(appDir, p.path === '/' ? '' : p.path, 'page.tsx');
+        if (!existsSync(file)) return false;
+        const src = readFileSync(file, 'utf8');
+        return src.includes('<AppShell') && !src.includes('showHelp');
+      })
+      .map((p) => p.path);
+    expect(missing).toEqual([]);
   });
 });
