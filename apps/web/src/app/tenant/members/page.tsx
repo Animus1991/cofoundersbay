@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Users, Search, Plus, MoreVertical, Mail, Shield, UserX, CheckCircle2, Clock, TrendingUp, Activity, Send, Copy, UserPlus } from 'lucide-react';
+import { Search, Plus, MoreVertical, Mail, Shield, UserX, CheckCircle2, Send, Copy, UserPlus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';

@@ -227,7 +227,6 @@
   "Analyze, extract, and synthesize": "Αναλύστε, εξάγετε και συνθέστε",
   "Analyzing canvas…": "Ανάλυση καμβά…",
   "Angel": "Επενδυτής-άγγελος",
-  "Angel Investor | Fintech Focus": "Επενδυτής-άγγελος | Εστίαση σε fintech",
   "Angel investor - Seed": "Επενδυτής-άγγελος - Seed",
   "Angel investor · Seed": "Επενδυτής-άγγελος · Seed",
   "Angel syndicate — pre-seed allocation": "Συνεταιρισμός angels — κατανομή pre-seed",
@@ -423,7 +422,6 @@
   "By the numbers": "Σε αριθμούς",
   "CAC / LTV": "CAC / LTV",
   "CEO": "Διευθύνων σύμβουλος",
-  "CEO & Founder at TechVentures": "Διευθύνων σύμβουλος και ιδρυτής στην TechVentures",
   "CTA Button Label": "Ετικέτα κουμπιού ενέργειας (CTA)",
   "CTA Button URL": "URL κουμπιού ενέργειας (CTA)",
   "CTA URL": "URL κουμπιού ενέργειας",
@@ -1061,7 +1059,6 @@
   "Former VP Marketing at Series B startup. Coaches early-stage founders on go-to-market, positioning, and growth strategy.": "Πρώην VP Marketing σε startup Series B. Κάνει coaching σε ιδρυτές πρώιμου σταδίου για go-to-market, τοποθέτηση στην αγορά και στρατηγική ανάπτυξης.",
   "Founder": "Ιδρυτής",
   "Founder & CEO at Harbor": "Ιδρύτρια και CEO στο Harbor",
-  "Founder & CEO at TechStart": "Ιδρυτής και CEO στην TechStart",
   "Founder & Executive Coach": "Coach ιδρυτών και στελεχών",
   "Founder & team strength, commitment, and complementarity": "Δύναμη, δέσμευση και συμπληρωματικότητα ιδρυτή και ομάδας",
   "Founder Clarity Coach": "Coach σαφήνειας για ιδρυτές",
@@ -1366,7 +1363,6 @@
   "June": "Ιούνιος",
   "Just looks something up": "Απλώς αναζητά κάτι",
   "Just opened. The first discussion thread goes up after the kickoff call.": "Μόλις άνοιξε. Το πρώτο νήμα συζήτησης ανεβαίνει μετά την εναρκτήρια κλήση.",
-  "Just wrapped up an amazing mentoring session with @TechStart team. Their pivot strategy is solid and I\\": "Μόλις ολοκλήρωσε μια καταπληκτική συνεδρία καθοδήγησης με την ομάδα @TechStart. Η στρατηγική περιστροφής τους είναι σταθερή και εγώ\\",
   "KPI Dashboard": "Πίνακας ελέγχου KPI",
   "Keep going to unlock more": "Συνεχίστε για να ξεκλειδώσετε περισσότερα",
   "Keep it concise but personal": "Κρατήστε το συνοπτικό αλλά προσωπικό",
@@ -3186,7 +3182,6 @@
   "— consider applying": "— σκεφτείτε να υποβάλετε αίτηση",
   "€50K–€200K": "€50K–€200K",
   "🎉 Excited to announce we just closed our pre-seed round! €250K from amazing angels who believe in our vision. Next stop: building the MVP and getting our first 100 users. Thank you to everyone who supported us on this journey!": "🎉 Με χαρά ανακοινώνουμε ότι μόλις κλείσαμε τον γύρο pre-seed! €250K από εξαιρετικούς επενδυτές-αγγέλους που πιστεύουν στο όραμά μας. Επόμενος σταθμός: το MVP και οι πρώτοι 100 χρήστες. Ευχαριστούμε όλους όσους μας στήριξαν σε αυτό το ταξίδι!",
-  "🏆 Proud to share that our portfolio company @PayFlow just hit 10,000 active users! From a pitch deck to a thriving product in 8 months. This is why I love early-stage investing.": "🏆 Με περηφάνια μοιραζόμαστε ότι η εταιρεία χαρτοφυλακίου μας @PayFlow μόλις έφτασε τους 10.000 ενεργούς χρήστες! Από ένα pitch deck σε ένα ακμάζον προϊόν σε 8 μήνες. Αυτός είναι ο λόγος που μου αρέσουν οι επενδύσεις σε αρχικό στάδιο.",
   "📢 New Feature Alert: Introducing Profile Comparison! Now you can compare up to 4 profiles side-by-side to find your perfect co-founder match. Check it out in the Matches section.": "📢 Νέα λειτουργία: Σύγκριση προφίλ! Τώρα μπορείτε να συγκρίνετε έως 4 προφίλ δίπλα-δίπλα για να βρείτε τον ιδανικό συνιδρυτή. Δείτε τη στην ενότητα Αντιστοιχίσεις.",
   "Open to co-founding": "Ανοιχτός/ή σε συνίδρυση",
   "Open to advising": "Ανοιχτός/ή σε συμβουλευτικό ρόλο",
@@ -3525,5 +3520,7 @@
   "Happy to help. Tell me where each founder lives and I will suggest the company form and the vesting terms to start from.": "Με χαρά. Πείτε μου πού ζει κάθε ιδρυτής και θα προτείνω τη μορφή εταιρείας και τους όρους vesting για αρχή.",
   "Glad to talk. Two half-days a month usually covers reporting and the board pack at your stage.": "Ευχαρίστως. Δύο μισές μέρες τον μήνα συνήθως αρκούν για τις αναφορές και το υλικό του ΔΣ στο στάδιό σας.",
   "Send the current deck and the investors you are meeting first; I will mark up the story and the ask.": "Στείλτε το τρέχον deck και τους επενδυτές που βλέπετε πρώτους· θα σημειώσω την ιστορία και το αίτημα.",
-  "Thanks for the details. A short call this week would let me scope it properly.": "Ευχαριστώ για τις λεπτομέρειες. Μια σύντομη κλήση αυτή την εβδομάδα θα με βοηθούσε να το ορίσω σωστά."
+  "Thanks for the details. A short call this week would let me scope it properly.": "Ευχαριστώ για τις λεπτομέρειες. Μια σύντομη κλήση αυτή την εβδομάδα θα με βοηθούσε να το ορίσω σωστά.",
+  "Just wrapped up an amazing mentoring session with the Harbor team. Their pivot strategy is solid and I'm confident they'll nail product-market fit. Remember: the best founders aren't afraid to change direction when the data tells them to.": "Μόλις ολοκλήρωσα μια καταπληκτική συνεδρία καθοδήγησης με την ομάδα του Harbor. Η στρατηγική περιστροφής τους είναι σταθερή και είμαι σίγουρη ότι θα πετύχουν την προσαρμογή προϊόντος-αγοράς. Θυμηθείτε: οι καλύτεροι ιδρυτές δεν φοβούνται να αλλάξουν κατεύθυνση όταν τα δεδομένα τους το λένε.",
+  "🏆 Proud to share that our portfolio company Ledgerly just hit 10,000 active users! From a pitch deck to a thriving product in 8 months. This is why I love early-stage investing.": "🏆 Με περηφάνια μοιράζομαι ότι η εταιρεία χαρτοφυλακίου μας Ledgerly μόλις έφτασε τους 10.000 ενεργούς χρήστες! Από ένα pitch deck σε ένα ακμάζον προϊόν σε 8 μήνες. Αυτός είναι ο λόγος που μου αρέσουν οι επενδύσεις σε αρχικό στάδιο."
 }

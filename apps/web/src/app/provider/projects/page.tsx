@@ -247,11 +247,11 @@ function ProjectCard({ project, onView, onComplete, onUpdateProgress }: { projec
  * not dates (AGENTS): the rows were "active" with due dates in March.
  */
 const SEED_PROJECT_ROWS: Array<Omit<Project, 'startDate' | 'dueDate' | 'lastUpdate'> & { startedDays: number; dueInDays: number; updatedDays: number }> = [
-  { id: '1', clientName: 'TechStart Inc', clientCompany: 'TechStart Inc', service: 'Startup Legal Package', status: 'active', progress: 75, startedDays: -24, dueInDays: 9, updatedDays: -1, amount: '€2,500' },
-  { id: '2', clientName: 'GreenTech Co', clientCompany: 'GreenTech Co', service: 'Financial Model Creation', status: 'active', progress: 40, startedDays: -19, dueInDays: 14, updatedDays: -2, amount: '€1,200' },
-  { id: '3', clientName: 'DataFlow', clientCompany: 'DataFlow', service: 'Contract Review', status: 'on_hold', progress: 60, startedDays: -29, dueInDays: 20, updatedDays: -4, amount: '€450' },
-  { id: '4', clientName: 'HealthPulse', clientCompany: 'HealthPulse', service: 'Startup Legal Package', status: 'completed', progress: 100, startedDays: -60, dueInDays: -40, updatedDays: -40, amount: '€2,500' },
-  { id: '5', clientName: 'EduLearn', clientCompany: 'EduLearn', service: 'Financial Model Creation', status: 'completed', progress: 100, startedDays: -80, dueInDays: -65, updatedDays: -65, amount: '€1,200' },
+  { id: '1', clientName: 'Elena Papadopoulos', clientCompany: 'Harbor', service: 'Startup Legal Package', status: 'active', progress: 75, startedDays: -24, dueInDays: 9, updatedDays: -1, amount: '€2,500' },
+  { id: '2', clientName: 'Sofia Alexiou', clientCompany: 'Meltemi', service: 'Financial Model Creation', status: 'active', progress: 40, startedDays: -19, dueInDays: 14, updatedDays: -2, amount: '€1,200' },
+  { id: '3', clientName: 'Giorgos Vlachos', clientCompany: 'Agora B2B', service: 'Contract Review', status: 'on_hold', progress: 60, startedDays: -29, dueInDays: 20, updatedDays: -4, amount: '€450' },
+  { id: '4', clientName: 'Christina Mavrou', clientCompany: 'Aegis Health', service: 'Startup Legal Package', status: 'completed', progress: 100, startedDays: -60, dueInDays: -40, updatedDays: -40, amount: '€2,500' },
+  { id: '5', clientName: 'Maria Georgiou', clientCompany: 'Thalia', service: 'Financial Model Creation', status: 'completed', progress: 100, startedDays: -80, dueInDays: -65, updatedDays: -65, amount: '€1,200' },
 ];
 
 function seedProjects(now: number): Project[] {

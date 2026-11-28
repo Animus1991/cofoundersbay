@@ -426,8 +426,8 @@ export function railSectionFor<T extends { id: string; label: string }>(
  * Pages register their controls (`usePageControls`); the page context lists
  * them with their options. A control is matched by the words of its label
  * and, when it takes a choice, by the words of one option - "show only
- * suspended users" picks the status filter's Suspended; "suspend Mike
- * Johnson" picks the Suspend command's Mike Johnson row.
+ * suspended users" picks the status filter's Suspended; "suspend Spyros
+ * Karras" picks the Suspend command's Spyros Karras row.
  *
  * Words are compared without accents and by a five-letter stem, so
  * "suspended" meets "Suspend" and «φίλτρα» meets «Φιλτράρισμα». A control
@@ -525,11 +525,11 @@ export function pageControlFor<T extends ControlLike>(
           if (option.value !== flip) continue;
           optionScore = Math.max(optionScore, optionWords.length, 1);
         }
-        // Every word of the option must be there: "Mike" alone should not
-        // pick "Mike Johnson" over "Mike Chen".
+        // Every word of the option must be there: "Spyros" alone should not
+        // pick "Spyros Karras" over "Spyros Dimou".
         if (optionScore === 0 || optionScore < optionWords.length) continue;
         // A command that writes needs its own words ("suspend", "ban"): a
-        // message that only names a row - "show Mike Johnson" - must never
+        // message that only names a row - "show Spyros Karras" - must never
         // pick something that changes stored data.
         if (control.writes && labelScore === 0) continue;
         if (labelScore === 0 && !verb) continue;

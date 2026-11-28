@@ -686,7 +686,7 @@ function ProfileStep({
             <Input id="ob-f1"
               value={data.displayName}
               onChange={(e) => setData({ ...data, displayName: e.target.value })}
-              placeholder="John Doe"
+              placeholder="Elena Papadopoulos"
               maxLength={200}
             />
           </div>

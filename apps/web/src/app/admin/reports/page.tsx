@@ -27,7 +27,7 @@ import { FailedLine } from '@/components/dashboard/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -249,9 +249,9 @@ const SEED_REPORTS: Report[] = [
     id: '1',
     type: 'user',
     reason: 'Harassment',
-    description: 'User sent multiple unwanted messages after being asked to stop.',
-    reporterName: 'John Doe',
-    targetName: 'Mike Johnson',
+    description: 'Sends the same "guaranteed funding" message to every founder in Athens.',
+    reporterName: 'Sofia Alexiou',
+    targetName: 'Spyros Karras',
     targetType: 'User',
     status: 'pending',
     priority: 'high',
@@ -261,9 +261,9 @@ const SEED_REPORTS: Report[] = [
     id: '2',
     type: 'spam',
     reason: 'Spam Content',
-    description: 'Posting promotional links in community discussions.',
-    reporterName: 'Jane Smith',
-    targetName: 'Tom Brown',
+    description: 'Claims to be an investor at a fund that has never heard of him.',
+    reporterName: 'Nikos Andreou',
+    targetName: 'Spyros Karras',
     targetType: 'User',
     status: 'reviewing',
     priority: 'medium',
@@ -274,8 +274,8 @@ const SEED_REPORTS: Report[] = [
     type: 'content',
     reason: 'Inappropriate Content',
     description: 'Profile contains misleading information about credentials.',
-    reporterName: 'Sarah Williams',
-    targetName: 'Alex Chen',
+    reporterName: 'Maria Georgiou',
+    targetName: 'Giorgos Vlachos',
     targetType: 'Profile',
     status: 'pending',
     priority: 'medium',
@@ -285,7 +285,7 @@ const SEED_REPORTS: Report[] = [
     id: '4',
     type: 'message',
     reason: 'Offensive Language',
-    reporterName: 'David Kim',
+    reporterName: 'Elena Papadopoulos',
     targetName: 'Conversation #1234',
     targetType: 'Message',
     status: 'resolved',

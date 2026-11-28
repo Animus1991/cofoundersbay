@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CardHead } from '@/components/common/CardAnatomy';
@@ -172,6 +173,7 @@ export default function PricingPage() {
   const [phonePlan, setPhonePlan] = useState<(typeof COMPARE_PLANS)[number]['key']>('pro');
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const { hasSession } = useSession();
+  const router = useRouter();
 
   const { data: plansData } = useQuery({
     queryKey: qk('billing', 'plans'),
@@ -183,12 +185,12 @@ export default function PricingPage() {
 
   async function handleCheckout(plan: typeof PLANS[0]) {
     if (plan.id === 'enterprise') { window.location.href = 'mailto:enterprise@cofounderbay.com?subject=Enterprise%20plan'; return; }
-    if (!hasSession) { window.location.href = '/register'; return; }
+    if (!hasSession) { router.push('/register'); return; }
     // Team is the organisation's plan (docs §104): someone in an organisation
     // buys it for the organisation, from its settings, not for themselves.
     if (plan.id === 'team') {
       const memberships = await getUserOrganizations().then((r) => r?.memberships ?? []).catch(() => []);
-      if (memberships.length) { window.location.href = '/org/settings?tab=billing'; return; }
+      if (memberships.length) { router.push('/org/settings?tab=billing'); return; }
     }
     const apiPlan = apiPlans.find(p => p.name === plan.apiName);
     const priceId = annual ? apiPlan?.stripePriceIdAnnual : apiPlan?.stripePriceIdMonthly;
@@ -196,7 +198,7 @@ export default function PricingPage() {
     try {
       const { url } = await createBillingCheckout(priceId ?? undefined);
       if (url) window.location.href = url;
-      else window.location.href = '/settings/billing';
+      else router.push('/settings/billing');
     } finally {
       setCheckoutLoading(null);
     }

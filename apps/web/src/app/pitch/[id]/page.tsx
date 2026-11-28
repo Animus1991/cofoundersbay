@@ -794,7 +794,7 @@ export default function PitchDeckPage() {
                 id="cname"
                 value={contactForm.name}
                 onChange={(e) => setContactForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Jane Smith"
+                placeholder="Elena Papadopoulos"
                 className="mt-1.5"
               />
             </div>

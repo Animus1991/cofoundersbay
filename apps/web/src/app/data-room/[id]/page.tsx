@@ -244,9 +244,9 @@ const DEMO_FOLDERS: Folder[] = [
 const DEMO_INVESTORS: Investor[] = attachDemoPhotos([
   {
     id: '1',
-    name: 'Alex Dimitriou',
-    email: 'alex@investor.vc',
-    firm: 'Dimitriou Ventures',
+    name: 'Nikos Andreou',
+    email: 'nikos@andreou.vc',
+    firm: 'Andreou Angels',
     accessLevel: 'download',
     lastAccessed: '2026-03-27T14:30:00Z',
     documentsViewed: 12,
@@ -254,9 +254,9 @@ const DEMO_INVESTORS: Investor[] = attachDemoPhotos([
   },
   {
     id: '2',
-    name: 'Sarah Johnson',
-    email: 'sarah@techfund.com',
-    firm: 'TechFund Capital',
+    name: 'Irini Kosta',
+    email: 'irini@kosta-angels.example',
+    firm: 'Kosta Angels',
     accessLevel: 'view',
     lastAccessed: '2026-03-26T10:00:00Z',
     documentsViewed: 8,
@@ -264,9 +264,9 @@ const DEMO_INVESTORS: Investor[] = attachDemoPhotos([
   },
   {
     id: '3',
-    name: 'Michael Chen',
-    email: 'michael@seedplus.io',
-    firm: 'SeedPlus',
+    name: 'Michalis Theodorou',
+    email: 'michalis@levant.example',
+    firm: 'Levant Capital',
     accessLevel: 'admin',
     lastAccessed: '2026-03-27T16:00:00Z',
     documentsViewed: 15,
@@ -278,7 +278,7 @@ const DEMO_ACCESS_LOGS: AccessLog[] = [
   {
     id: '1',
     investorId: '1',
-    investorName: 'Alex Dimitriou',
+    investorName: 'Nikos Andreou',
     action: 'download',
     documentName: 'Pitch Deck v2.pdf',
     timestamp: '2026-03-27T14:30:00Z',
@@ -287,7 +287,7 @@ const DEMO_ACCESS_LOGS: AccessLog[] = [
   {
     id: '2',
     investorId: '2',
-    investorName: 'Sarah Johnson',
+    investorName: 'Irini Kosta',
     action: 'view',
     documentName: 'Product Demo.mp4',
     timestamp: '2026-03-27T13:15:00Z',
@@ -296,7 +296,7 @@ const DEMO_ACCESS_LOGS: AccessLog[] = [
   {
     id: '3',
     investorId: '1',
-    investorName: 'Alex Dimitriou',
+    investorName: 'Nikos Andreou',
     action: 'view',
     documentName: 'Financial Projections.xlsx',
     timestamp: '2026-03-27T12:00:00Z',

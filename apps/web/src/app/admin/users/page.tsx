@@ -231,8 +231,8 @@ function UserRow({ user, onModerate, onRole }: { user: User } & RowActions) {
 const SEED_USERS: User[] = attachDemoPhotos([
   {
     id: '1',
-    name: 'John Doe',
-    email: 'john@example.com',
+    name: 'Elena Papadopoulos',
+    email: 'elena@harbor.example',
     role: 'Founder',
     status: 'active',
     verified: true,
@@ -241,19 +241,19 @@ const SEED_USERS: User[] = attachDemoPhotos([
   },
   {
     id: '2',
-    name: 'Jane Smith',
-    email: 'jane@example.com',
+    name: 'Ioanna Pappa',
+    email: 'ioanna@aegeanlab.example',
     role: 'Mentor',
     status: 'active',
     verified: true,
     createdAt: 'Feb 1, 2025',
     lastActive: '1 day ago',
-    tenant: 'TechStars Athens',
+    tenant: 'Aegean Venture Lab',
   },
   {
     id: '3',
-    name: 'Mike Johnson',
-    email: 'mike@example.com',
+    name: 'Spyros Karras',
+    email: 'deals@quickfunding.example',
     role: 'Founder',
     status: 'suspended',
     verified: false,
@@ -262,8 +262,8 @@ const SEED_USERS: User[] = attachDemoPhotos([
   },
   {
     id: '4',
-    name: 'Sarah Williams',
-    email: 'sarah@example.com',
+    name: 'Nikos Andreou',
+    email: 'nikos@andreou.vc',
     role: 'Investor',
     status: 'active',
     verified: true,
@@ -272,8 +272,8 @@ const SEED_USERS: User[] = attachDemoPhotos([
   },
   {
     id: '5',
-    name: 'Tom Brown',
-    email: 'tom@example.com',
+    name: 'Katerina Nikolaou',
+    email: 'katerina@ledgerly.example',
     role: 'Founder',
     status: 'pending',
     verified: false,
@@ -501,7 +501,7 @@ export default function AdminUsersPage() {
    * The same controls, offered to the assistant: the two filters, refresh,
    * export, and the row menu's moderation and role commands. Each runs the
    * handler the page's own control calls - banning still asks first, and
-   * sample rows still refuse - so "suspend Mike Johnson" from the chat is
+   * sample rows still refuse - so "suspend Spyros Karras" from the chat is
    * the row menu's Suspend, confirmed twice.
    */
   const userRows = users.map((u) => ({ value: u.id, labelEn: u.name, labelEl: u.name }));

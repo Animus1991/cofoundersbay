@@ -217,7 +217,7 @@ function StartupCard({ startup, sample = false }: { startup: Startup; /** A samp
 const SEED_STARTUPS: Startup[] = attachDemoPhotos([
   {
     id: '1',
-    name: 'NeuralFlow',
+    name: 'Kolo Labs',
     industry: 'AI/ML',
     stage: 'Seed',
     program: 'AI Accelerator',
@@ -230,7 +230,7 @@ const SEED_STARTUPS: Startup[] = attachDemoPhotos([
   },
   {
     id: '2',
-    name: 'GreenGrid',
+    name: 'Kyma Energy',
     industry: 'CleanTech',
     stage: 'Pre-seed',
     program: 'Climate Innovation',
@@ -243,7 +243,7 @@ const SEED_STARTUPS: Startup[] = attachDemoPhotos([
   },
   {
     id: '3',
-    name: 'PayFlow',
+    name: 'Ledgerly',
     industry: 'FinTech',
     stage: 'Seed',
     program: 'FinTech Bootcamp',
@@ -256,7 +256,7 @@ const SEED_STARTUPS: Startup[] = attachDemoPhotos([
   },
   {
     id: '4',
-    name: 'HealthSync',
+    name: 'Petra Health',
     industry: 'HealthTech',
     stage: 'Idea',
     program: 'AI Accelerator',

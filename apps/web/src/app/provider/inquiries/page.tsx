@@ -237,8 +237,8 @@ function toPageInquiry(row: ServiceInquiryItem): Inquiry {
 const MOCK_INQUIRIES: Inquiry[] = attachDemoPhotos([
     {
       id: '1',
-      clientName: 'John Doe',
-      clientCompany: 'TechStart Inc',
+      clientName: 'Elena Papadopoulos',
+      clientCompany: 'Harbor',
       service: 'Startup Legal Package',
       message: 'Hi, I need help with my startup incorporation documents. We are a team of 3 co-founders and need founder agreements as well.',
       receivedAt: '2026-09-04T08:00:00.000Z',
@@ -247,8 +247,8 @@ const MOCK_INQUIRIES: Inquiry[] = attachDemoPhotos([
     },
     {
       id: '2',
-      clientName: 'Jane Smith',
-      clientCompany: 'GreenTech Co',
+      clientName: 'Sofia Alexiou',
+      clientCompany: 'Meltemi',
       service: 'Financial Model Creation',
       message: 'Looking for help with our Series A financial model. We need 5-year projections with multiple scenarios.',
       receivedAt: '2026-09-03T10:00:00.000Z',
@@ -257,8 +257,8 @@ const MOCK_INQUIRIES: Inquiry[] = attachDemoPhotos([
     },
     {
       id: '3',
-      clientName: 'Mike Johnson',
-      clientCompany: 'DataFlow',
+      clientName: 'Giorgos Vlachos',
+      clientCompany: 'Agora B2B',
       service: 'Contract Review',
       message: 'Need to review our terms of service and privacy policy before launch.',
       receivedAt: '2026-09-02T10:00:00.000Z',
@@ -267,8 +267,8 @@ const MOCK_INQUIRIES: Inquiry[] = attachDemoPhotos([
     },
     {
       id: '4',
-      clientName: 'Sarah Williams',
-      clientCompany: 'HealthPulse',
+      clientName: 'Christina Mavrou',
+      clientCompany: 'Aegis Health',
       service: 'Startup Legal Package',
       message: 'Interested in your legal package. Can you provide more details on what is included?',
       receivedAt: '2026-09-01T10:00:00.000Z',
@@ -277,7 +277,8 @@ const MOCK_INQUIRIES: Inquiry[] = attachDemoPhotos([
     },
     {
       id: '5',
-      clientName: 'Tom Brown',
+      clientName: 'Yannis Petrou',
+      clientCompany: 'Kolo Labs',
       service: 'Pitch Deck Design',
       message: 'Looking for a pitch deck redesign for our upcoming fundraise.',
       receivedAt: '2026-08-28T10:00:00.000Z',

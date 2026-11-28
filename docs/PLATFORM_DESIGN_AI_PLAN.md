@@ -11072,3 +11072,21 @@ Test (`I18nProvider.test.tsx`): αναπαράγει πραγματική ροή
 | 1920 EL | 859 → 206 | 531 → 284 |
 
 Στο κινητό ο πρώτος πόρος μετακινείται κατά 75px για να προηγηθεί η αναζήτηση· παραμένει ορατός χωρίς κύλιση. Οι μετρήσεις αφορούν Chromium, δεδομένα επίδειξης και μπλοκαρισμένες εξωτερικές φωτογραφίες, όχι πραγματικά δεδομένα πελατών.
+
+## 169. Γύρος 2026-11-28 — τα υπόλοιπα δείγματα ενώθηκαν στον κόσμο επίδειξης
+
+Το ανοιχτό μέτωπο του §167.6 έκλεισε: κάθε εναπομείναν δείγμα με ονόματα εκτός κόσμου πέρασε στα πρόσωπα και τις εταιρείες που ο υπόλοιπος χώρος ήδη γνωρίζει (`lib/preview-api.ts` PEOPLE, `lib/demo/org-world.ts`, `lib/demo/investors-world.ts`, `lib/demo/deals-world.ts`), στους ρόλους που τους δίνει ο κόσμος. Χωρίς αλλαγή σε πλήθος γραμμών, καταστάσεις, ποσά ή ηλικίες.
+
+- **Πάροχος:** έργα, αιτήματα και κριτικές αντί για TechStart Inc/GreenTech Co/HealthPulse/EduLearn και John Doe/Jane Smith/Mike Johnson/Sarah Williams/Tom Brown/Lisa Martinez δείχνουν πελάτες-ιδρυτές του κόσμου (Elena Papadopoulos·Harbor, Sofia Alexiou·Meltemi, Giorgos Vlachos·Agora B2B, Christina Mavrou·Aegis Health, Maria Georgiou·Thalia, Yannis Petrou·Kolo Labs). Οι απαντήσεις του παρόχου στις κριτικές αναφέρουν τα νέα ονόματα.
+- **Διαχείριση:** `/admin/users`, `/admin/user-management` και η ουρά αναφορών ακολουθούν τον `PREVIEW_ADMIN_USERS` κατάλογο που η demo API ήδη σερβίρει — συμπεριλαμβανομένου του Spyros Karras, του λογαριασμού που η ίδια η ουρά αναφέρει και η ανίχνευση κακής χρήσης σηματοδοτεί. Ο ρόλος της Anna Lambrou είναι org, όχι admin· η Ioanna Pappa είναι η μέντορας με tenant «Aegean Venture Lab» (το «TechStars Athens» ονόμαζε πραγματική εταιρεία). Η περιγραφή κάθε αναφοράς ταιριάζει στο αφήγημα του κόσμου («guaranteed funding», ψευδής επενδυτής).
+- **Οργανισμός:** τα NeuralFlow/GreenGrid/PayFlow/HealthSync της `/org/startups` έγιναν Kolo Labs, Kyma Energy, Ledgerly και Petra Health — καθένα στον κλάδο που του αναλογεί (AI/ML, CleanTech, FinTech, HealthTech).
+- **Data room:** οι θεατές εγγράφων είναι επενδυτές του `investors-world` με τις δικές τους εταιρείες — Nikos Andreou·Andreou Angels, Irini Kosta·Kosta Angels, Michalis Theodorou·Levant Capital. Το αρχείο καταγραφής πρόσβασης ακολουθεί.
+- **Ροή:** η Elena Papadopoulos υπογράφει «Founder & CEO at Harbor» (ο τίτλος του deals-world)· η δημοσίευση της Dr. Sarah Kim αναφέρει την ομάδα του Harbor· ο επενδυτής «Alex Dimitriou» και η «@PayFlow» έγιναν Nikos Andreou και Ledgerly, FinTech θυγατρική που ταιριάζει στο αφήγημά του.
+- **Κατάλογοι μετάφρασης:** τα αγγλικά κλειδιά που δεν υπάρχουν πια στον κώδικα αφαιρέθηκαν και από τις οκτώ γλώσσες (TechStart, TechVentures, PayFlow, «Angel Investor | Fintech Focus» και ένα κλειδί κομμένο στη μέση από τον παλιό γεννήτορα). Τα δύο νέα κείμενα της ροής έχουν πλήρη μετάφραση στις οκτώ γλώσσες· η ισοτιμία με τα ελληνικά κρατάει το `catalogParity` πράσινο.
+- **Σχόλια-παραδείγματα:** τα παραδείγματα στο `copilot-planner` («suspend Mike Johnson») και στην αναφορά `/admin/users` αναφέρουν πια τον Spyros Karras. Τα σχόλια που τεκμηριώνουν τι *υπήρχε* παλιά δεν μετονομάστηκαν· παραμένουν ακριβή ιστορικά.
+
+Τα placeholders («John Doe» στο onboarding και «Jane Smith» στο pitch) δείχνουν πια την Elena Papadopoulos — ένα όνομα που ο αναγνώστης έχει ήδη συναντήσει.
+
+Παράλληλα, στο ίδιο commit: αχρηστα εισαγόμενα (`TabsContent`, `OppType`, τέσσερα εικονίδια) αφαιρέθηκαν, και το `handleCheckout` του τιμοκαταλόγου χρησιμοποιεί `router.push` για εσωτερικές διαδρομές (`/register`, `/org/settings?tab=billing`) κρατώντας `window.location` μόνο για mailto/Stripe.
+
+Επαλήθευση: `tsc` καθαρό· 112 στοχευμένα tests (catalogParity, glossary, pageControls, photos, badgeInk, typeStandard) πράσινα.

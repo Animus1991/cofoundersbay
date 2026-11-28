@@ -82,17 +82,6 @@ import { elWord } from '@/lib/rows-el';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type OppType = 'cofounder' | 'job' | 'freelance';
-// Map OpportunityType → OppType for display
-const OPP_TYPE_MAP: Record<OpportunityType, OppType> = {
-  job: 'job',
-  cofounder: 'cofounder',
-  investment: 'freelance',
-  partnership: 'cofounder',
-  mentorship: 'cofounder',
-  other: 'freelance',
-};
-
 interface Proposal {
   id: string;
   fromName: string;
