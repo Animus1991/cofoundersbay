@@ -22,6 +22,7 @@ import {
 } from '@/lib/api';
 import { formatCents, PLAN_FEATURE_LABELS, PLAN_HIGHLIGHTS, type PlanFeatureKey } from '@/lib/billing';
 import { HairlineMeter } from '@/components/ui/hairline-meter';
+import { useHydrated } from '@/components/common/RelativeTime';
 import { SettingsRow } from '@/components/ui/settings-row';
 import { cn } from '@/lib/utils';
 import { StatusText } from '@/components/common/StatusText';
@@ -117,14 +118,21 @@ export default function UserBillingPage() {
     retry: 1,
   });
 
-  const { data: contactData, isError: contactFailed, refetch: refetchContact } = useQuery({
+  const { data: contactData, isLoading: contactLoading, isError: contactFailed, refetch: refetchContact } = useQuery({
     queryKey: qk('billing', 'contact'),
     queryFn: getBillingContact,
     retry: 1,
   });
-  const planUnknown = subFailed && !subData;
-  const contactUnknown = contactFailed && !contactData;
-  const invoicesUnknown = invoicesFailed && !invoicesData;
+  // A restored query snapshot can already hold the answer on the client's
+  // first render (QueryProvider persists successful reads in sessionStorage);
+  // the server rendered the loading branch, so keep it until mounted.
+  const hydrated = useHydrated();
+  const planUnknown = hydrated && subFailed && !subData;
+  const contactUnknown = hydrated && contactFailed && !contactData;
+  const invoicesUnknown = hydrated && invoicesFailed && !invoicesData;
+  const loadingPlan = !hydrated || subLoading;
+  const loadingInvoices = !hydrated || invoicesLoading;
+  const loadingContact = !hydrated || contactLoading;
   const shortDate = (iso: string, locale: 'en-GB' | 'el-GR') =>
     new Date(iso).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -160,8 +168,9 @@ export default function UserBillingPage() {
     onError: () => toastError('Failed to save contact'),
   });
 
-  const sub = subData?.subscription;
-  const invoices = invoicesData?.invoices ?? [];
+  const sub = hydrated ? subData?.subscription : undefined;
+  const invoices = hydrated ? (invoicesData?.invoices ?? []) : [];
+  const billingContact = hydrated ? (contactData as { billingContact?: BillingContact | null })?.billingContact : undefined;
 
   // Offered to the assistant: the portal, the contact form, and opening an
   // invoice - the same handlers and links; the invoices go out as a list.
@@ -170,7 +179,7 @@ export default function UserBillingPage() {
       id: 'invoices',
       labelEn: 'Invoices',
       labelEl: 'Τιμολόγια',
-      rows: invoicesLoading ? undefined : invoices.map((i) =>
+      rows: loadingInvoices ? undefined : invoices.map((i) =>
         `${i.invoiceNumber} · ${formatCents(i.total, i.currency)} · ${i.status} · ${i.periodStart.slice(0, 10)} to ${i.periodEnd.slice(0, 10)}${i.paidAt ? ` · paid ${i.paidAt.slice(0, 10)}` : ''}`,
       ),
     },
@@ -222,7 +231,7 @@ export default function UserBillingPage() {
               </p>
             </CardHeader>
             <CardContent className="space-y-3">
-              {subLoading ? (
+              {loadingPlan ? (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Loader2 className="icon-sm animate-spin" />
                   <span className="text-sm"><BilingualText en="Loading subscription…" el="Φόρτωση συνδρομής…" compact /></span>
@@ -277,7 +286,7 @@ export default function UserBillingPage() {
             </CardContent>
           </Card>
 
-          {!subLoading && !planUnknown && (sub?.plan?.name === 'free' || !sub) && (
+          {!loadingPlan && !planUnknown && (sub?.plan?.name === 'free' || !sub) && (
             <Card className="border-primary-muted bg-primary-subtle">
               <CardHeader className="pb-2">
                 <p className="flex items-center gap-2 text-2xs font-medium uppercase tracking-widest text-primary-accessible">
@@ -384,14 +393,19 @@ export default function UserBillingPage() {
               {contactUnknown ? null : <Button variant="ghost" size="sm" onClick={() => setShowContactForm(!showContactForm)}>
                 {showContactForm
                   ? <BilingualText en="Cancel" el="Ακύρωση" compact />
-                  : (contactData as { billingContact?: BillingContact | null })?.billingContact
+                  : billingContact
                     ? <BilingualText en="Edit" el="Επεξεργασία" compact />
                     : <BilingualText en="Add" el="Προσθήκη" compact />}
               </Button>}
             </div>
           </CardHeader>
           <CardContent>
-            {contactUnknown ? (
+            {loadingContact ? (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Loader2 className="icon-sm animate-spin" />
+                <span className="text-sm"><BilingualText en="Loading billing contact…" el="Φόρτωση στοιχείων τιμολόγησης…" compact /></span>
+              </div>
+            ) : contactUnknown ? (
               <div className="space-y-2">
                 <p role="alert" className="text-sm text-muted-foreground">
                   <BilingualText en="Your billing contact could not be read just now." el="Τα στοιχεία τιμολόγησης δεν διαβάστηκαν αυτή τη στιγμή." wrap />
@@ -400,9 +414,9 @@ export default function UserBillingPage() {
                   <BilingualText en="Try again" el="Δοκιμάστε ξανά" compact />
                 </Button>
               </div>
-            ) : !showContactForm && (contactData as { billingContact?: BillingContact | null })?.billingContact ? (
+            ) : !showContactForm && billingContact ? (
               <div className="space-y-1 text-sm text-muted-foreground">
-                {(() => { const bc = (contactData as { billingContact?: BillingContact | null }).billingContact!; return (<>
+                {(() => { const bc = billingContact; return (<>
                 <p className="font-medium text-foreground">{bc.name}</p>
                 {bc.company && <p>{bc.company}</p>}
                 <p translate="no">{bc.email}</p>
@@ -423,7 +437,7 @@ export default function UserBillingPage() {
                     <Label htmlFor="billing-contact-name"><BilingualText en="Full name" el="Ονοματεπώνυμο" compact /> *</Label>
                     <Input
                       id="billing-contact-name"
-                      placeholder="Jane Doe"
+                      placeholder="Elena Papadopoulos"
                       value={contactForm.name}
                       onChange={e => setContactForm(p => ({ ...p, name: e.target.value }))}
                     />
@@ -506,7 +520,7 @@ export default function UserBillingPage() {
             <CardTitle><BilingualText en="Invoice History" el="Ιστορικό τιμολογίων" compact /></CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {invoicesLoading ? (
+            {loadingInvoices ? (
               <div className="flex items-center justify-center p-8 gap-2 text-muted-foreground">
                 <Loader2 className="icon-sm animate-spin" />
                 <span className="text-sm"><BilingualText en="Loading invoices…" el="Φόρτωση τιμολογίων…" compact /></span>

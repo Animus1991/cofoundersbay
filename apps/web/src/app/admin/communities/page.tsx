@@ -243,15 +243,15 @@ const SEED_COMMUNITIES: Community[] = [
   },
   {
     id: '2',
-    name: 'TechStars Athens Network',
-    description: 'Private community for TechStars Athens alumni and mentors',
+    name: 'Aegean Venture Lab Network',
+    description: 'Private community for Aegean Venture Lab founders and mentors',
     category: 'Accelerator',
     visibility: 'tenant',
     memberCount: 85,
     postCount: 234,
     createdAt: '2024-03-15T09:00:00.000Z',
     status: 'active',
-    tenant: 'TechStars Athens',
+    tenant: 'Aegean Venture Lab',
   },
   {
     id: '3',

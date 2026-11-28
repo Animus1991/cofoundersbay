@@ -74,7 +74,7 @@ const SAMPLES: readonly Sample[] = [
     title: 'The Complete Guide to Seed Fundraising',
     description: 'Everything you need to know about raising your first round. From pitch deck to term sheets.',
     type: 'guide', category: 'Fundraising', minutes: 45, difficulty: 'intermediate',
-    author: 'Sarah Chen', url: '/investors', coverSeed: 'course-seed',
+    author: 'Nikos Andreou', url: '/investors', coverSeed: 'course-seed',
     isFeatured: true, tags: ['Pitch Deck', 'Term Sheets', 'VC'], completedBy: 1247, ageDays: 10,
   },
   {
@@ -82,7 +82,7 @@ const SAMPLES: readonly Sample[] = [
     title: 'Building Your First MVP in 30 Days',
     description: 'Step-by-step video course on validating ideas and shipping fast with no-code tools.',
     type: 'course', category: 'Product', minutes: 270, difficulty: 'beginner',
-    author: 'Alex Kumar', url: '/builder', coverSeed: 'course-mvp',
+    author: 'Marcus Chen', url: '/builder', coverSeed: 'course-mvp',
     isFeatured: true, tags: ['MVP', 'No-Code', 'Validation'], completedBy: 892, ageDays: 14,
   },
   {
@@ -91,7 +91,7 @@ const SAMPLES: readonly Sample[] = [
     title: 'Growth Marketing Playbook',
     description: 'Latest tactics and case studies from successful B2B SaaS companies achieving product-market fit.',
     type: 'article', category: 'Marketing', minutes: 20, difficulty: 'advanced',
-    author: 'Maria Santos', url: '/marketplace', coverSeed: 'course-growth',
+    author: 'Ioanna Pappa', url: '/marketplace', coverSeed: 'course-growth',
     isFeatured: false, tags: ['Growth', 'B2B', 'SaaS'], completedBy: 567, ageDays: 21,
   },
   {
@@ -99,7 +99,7 @@ const SAMPLES: readonly Sample[] = [
     title: 'Sales for Technical Founders',
     description: 'How to sell when you hate selling. Frameworks and scripts that actually work.',
     type: 'video', category: 'Sales', minutes: 90, difficulty: 'beginner',
-    author: 'James Wilson', url: '/mentoring', coverSeed: 'course-sales',
+    author: 'Alex Demo', url: '/mentoring', coverSeed: 'course-sales',
     isFeatured: false, tags: ['Sales', 'Founders', 'B2B'], completedBy: 734, ageDays: 28,
   },
   {
@@ -107,7 +107,7 @@ const SAMPLES: readonly Sample[] = [
     title: 'Building High-Performance Teams',
     description: 'Leadership principles for scaling from 5 to 50 people without losing culture.',
     type: 'course', category: 'Leadership', minutes: 180, difficulty: 'intermediate',
-    author: 'David Park', url: '/jobs', coverSeed: 'course-teams',
+    author: 'Dr. Sarah Kim', url: '/jobs', coverSeed: 'course-teams',
     isFeatured: false, tags: ['Leadership', 'Culture', 'Hiring'], completedBy: 423, ageDays: 35,
   },
   {
@@ -115,7 +115,7 @@ const SAMPLES: readonly Sample[] = [
     title: 'System Design for Startups',
     description: 'Architecture patterns that scale without over-engineering. Real-world examples.',
     type: 'guide', category: 'Tech', minutes: 35, difficulty: 'advanced',
-    author: 'Lisa Zhang', url: '/expert-reviews', coverSeed: 'course-systems',
+    author: 'Yannis Petrou', url: '/expert-reviews', coverSeed: 'course-systems',
     isFeatured: false, tags: ['Architecture', 'Scaling', 'Backend'], completedBy: 645, ageDays: 42,
   },
 ];
