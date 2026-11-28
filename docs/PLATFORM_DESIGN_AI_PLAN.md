@@ -11090,3 +11090,11 @@ Test (`I18nProvider.test.tsx`): αναπαράγει πραγματική ροή
 Παράλληλα, στο ίδιο commit: αχρηστα εισαγόμενα (`TabsContent`, `OppType`, τέσσερα εικονίδια) αφαιρέθηκαν, και το `handleCheckout` του τιμοκαταλόγου χρησιμοποιεί `router.push` για εσωτερικές διαδρομές (`/register`, `/org/settings?tab=billing`) κρατώντας `window.location` μόνο για mailto/Stripe.
 
 Επαλήθευση: `tsc` καθαρό· 112 στοχευμένα tests (catalogParity, glossary, pageControls, photos, badgeInk, typeStandard) πράσινα.
+
+### 169.1 Συνέχεια — ο έλεγχος βρήκε και έκλεισε τρία πράγματα
+
+- **Hydration στο `/settings/billing`:** η ακολουθία `/settings` → `/settings/billing` το έσπαγε. Το `/settings` θερμαίνει το `billing/subscription` query, το `QueryProvider` το κρατά σε sessionStorage snapshot, και στην επόμενη σελίδα η επαναφορά έφτανε πριν ολοκληρωθεί το hydration — ο client έδειχνε «Pro» εκεί που ο server είχε γράψει spinner. Τα τρία reads (πλάνο, επαφή, τιμολόγια) κρατούν πια τη loading branch μέχρι το mount (`useHydrated`), όπως ακριβώς ο κώδικας κάνει για ημερομηνίες και seeds. Μετρήθηκε με την ακριβή ακολουθία της σάρωσης: πριν 1 σφάλμα, μετά 0.
+- **Δείγματα που έλειπαν από τον κόσμο:** οι έξι συγγραφείς του `learning-world` (Sarah Chen, Alex Kumar, Maria Santos, James Wilson, David Park, Lisa Zhang) έγιναν άνθρωποι του κόσμου με το αντίστοιχο αντικείμενο (Nikos Andreou·fundraising, Marcus Chen·MVP, Ioanna Pappa·growth, Alex Demo·sales, Dr. Sarah Kim·teams, Yannis Petrou·systems). Το «TechStars Athens Network» της `/admin/communities` ονόμαζε πραγματική εταιρεία — έγινε «Aegean Venture Lab Network». Οι τρεις επενδυτές του data room μεταφέρθηκαν στο `investors-world` (Andreou Angels, Kosta Angels, Levant Capital) και τα placeholders «John Doe»/«Jane Smith» δείχνουν την Elena Papadopoulos.
+- **Κατάλογοι:** από τα οκτώ αρχεία βγήκαν κλειδιά χωρίς πηγαίο κείμενο (TechStart/TechVentures/PayFlow και ένα κομμένο στη μέση)· δύο νέα κείμενα της ροής πήραν πλήρη μετάφραση στις οκτώ γλώσσες.
+- **Πλοήγηση:** τα «Reply» των provider inquiries έκαναν `window.location.assign` — πλήρης επαναφόρτωση που κόβει τη συνομιλία του βοηθού. `router.push` παντού πια.
+- **Σάρωση:** 154 διαδρομές στα 390px και 39 (provider/org/admin) στα 1920px — 0 σφάλματα, 0 hydration, 0 οριζόντια κύλιση, 0 ανώνυμα controls, 0 νεκρές ζώνες.
