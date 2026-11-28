@@ -71,6 +71,7 @@ function InquiryCard({
   /** Absent on sample rows: there is no inquiry behind them to update. */
   onStatus?: (inquiry: Inquiry, status: 'in_discussion' | 'accepted' | 'declined') => void;
 }) {
+  const router = useRouter();
   const statusConfig: Record<string, { color: string; icon: React.ElementType }> = {
     new: { color: 'bg-status-info-bg text-status-info border-status-info-border', icon: Mail },
     replied: { color: 'bg-status-warning-bg text-status-warning border-status-warning-border', icon: Clock },
@@ -127,7 +128,7 @@ function InquiryCard({
                       onSelect={() => {
                         if (!inquiry.clientId) return;
                         onStatus?.(inquiry, 'in_discussion');
-                        window.location.assign(`/messages?to=${inquiry.clientId}`);
+                        router.push(`/messages?to=${inquiry.clientId}`);
                       }}
                     >
                       <BilingualText en="Reply" el="Απάντηση" compact />
@@ -180,7 +181,7 @@ function InquiryCard({
                   onClick={() => {
                     if (!inquiry.clientId) return;
                     onStatus?.(inquiry, 'in_discussion');
-                    window.location.assign(`/messages?to=${inquiry.clientId}`);
+                    router.push(`/messages?to=${inquiry.clientId}`);
                   }}
                 >
                   <BilingualText en="Reply" el="Απάντηση" compact />

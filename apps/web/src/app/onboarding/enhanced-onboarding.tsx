@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { takeReturnTo } from '@/lib/return-to';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -9,7 +9,6 @@ import {
   ArrowRight,
   ArrowLeft,
   CheckCircle,
-  Circle,
   Sparkles,
   Target,
   Users,
@@ -23,10 +22,7 @@ import {
   GraduationCap,
   Building2,
   Heart,
-  Coffee,
-  MapPin,
   Search,
-  Filter,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

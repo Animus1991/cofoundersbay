@@ -6,7 +6,6 @@ import Link from 'next/link';
 import {
   Users,
   Search,
-  Filter,
   MoreVertical,
   Shield,
   Ban,
@@ -36,7 +35,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   DropdownMenu,
   DropdownMenuContent,

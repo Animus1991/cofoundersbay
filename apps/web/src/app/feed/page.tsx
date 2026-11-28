@@ -49,9 +49,6 @@ import {
   type FeedPost,
   type FeedPreferences,
 } from '@/lib/api';
-import { FactLine } from '@/components/common/FactLine';
-import { roleRing, roleTone } from '@/lib/role-tone';
-import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { attachDemoPhotos } from '@/lib/demo/photos';
 import { ASK } from '@/lib/page-questions';
 import { elWord } from '@/lib/rows-el';
@@ -358,7 +355,6 @@ export default function FeedPage() {
   // Fetch feed preferences
   const {
     data: preferences,
-    isLoading: prefsLoading,
   } = useQuery({
     queryKey: qk('feed', 'preferences'),
     queryFn: getFeedPreferences,

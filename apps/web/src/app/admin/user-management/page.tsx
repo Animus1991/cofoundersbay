@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, MoreHorizontal, Shield, Ban, Mail, CheckCircle2, AlertTriangle, UserX, Download, RefreshCw, Eye, GraduationCap, Rocket, Award, TrendingUp, Building2, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { Search, MoreHorizontal, Shield, Ban, CheckCircle2, UserX, Download, RefreshCw, Eye, GraduationCap, Rocket, Award, TrendingUp, Building2, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { UnavailableMenuItem } from '@/components/common/UnavailableMenuItem';
 import type { PageRailSection } from '@/components/layout/PageRail';
@@ -49,7 +49,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
-import { cn } from '@/lib/utils';
 import { qk } from '@/lib/query-keys';
 import { useDemoData } from '@/contexts/DemoDataContext';
 import { choiceControl, ROW_GONE, rowOptions, usePageControls, usePageList, type PageControl, type PageControlRunResult } from '@/lib/page-controls';
