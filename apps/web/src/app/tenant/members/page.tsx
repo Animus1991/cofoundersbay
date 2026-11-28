@@ -135,7 +135,7 @@ function MemberCard({ member, onRole, onRemove }: { member: Member } & MemberAct
   const menu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button aria-label={bilingualAria('More options', 'Περισσότερες επιλογές')} variant="ghost" size="icon" className="shrink-0">
+        <Button aria-label={bilingualAria(`Member actions: ${member.name}`, `Ενέργειες μέλους: ${member.name}`)} variant="ghost" size="icon" className="shrink-0">
           <MoreVertical className="icon-sm" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -466,7 +466,7 @@ export default function TenantMembersPage() {
 
         {/* Role Tabs */}
         <Tabs value={activeTab} onValueChange={(v) => setRoleFilter(v)}>
-          <TabsList className="flex-wrap h-auto gap-1">
+          <TabsList className="flex-wrap h-auto gap-1" aria-label={bilingualAria('Member role', 'Ρόλος μέλους')}>
             <TabsTrigger value="all"><BilingualText en="All" el="Όλα" compact /><Counter value={members.length} /></TabsTrigger>
             {roles.map((role) => (
               <TabsTrigger key={role} value={role}>

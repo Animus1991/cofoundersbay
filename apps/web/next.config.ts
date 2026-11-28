@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
   
   // Experimental features for better performance
   experimental: {
+    // The dev FS cache balloons to many GB on this monorepo; skip it so
+    // `.next/dev/cache` stops consuming the disk. Dev restart stays cold but correct.
+    turbopackFileSystemCacheForDev: false,
     ...(process.env.CFB_NEXT_DIST_DIR ? {
       cpus: 1,
       webpackBuildWorker: true,

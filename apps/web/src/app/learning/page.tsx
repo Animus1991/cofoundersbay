@@ -11,6 +11,7 @@ import { usePageRail } from '@/components/layout/PageRailContext';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { BilingualText } from '@/components/common/BilingualText';
+import { useI18n } from '@/components/common/I18nProvider';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { CardHead, CardFoot } from '@/components/common/CardAnatomy';
@@ -33,6 +34,7 @@ import { choiceControl, rowOptions, usePageControls, usePageList } from '@/lib/p
 import { durationEl } from '@/lib/i18n/units';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { ASK } from '@/lib/page-questions';
+import { foldText } from '@/lib/page-search';
 import { useCoverFailed } from '@/hooks/useCoverFailed';
 import { ROLE_FAMILY_LABEL, roleFamily } from '@/lib/role-family';
 import { elWord } from '@/lib/rows-el';
@@ -348,6 +350,7 @@ const DEMO_RESOURCES: Resource[] = demoLibrary().map(backendToResource);
 
 export default function LearningPage() {
   const sayOne = useBilingualString();
+  const { t } = useI18n();
   const completedReasonId = useId();
   // Illustrative rows are for the showcase; a real account with nothing
   // to list sees the page's empty state, not invented people and records.
@@ -428,35 +431,30 @@ export default function LearningPage() {
   const userFamily = roleFamily(userRole);
   const userSkills = meData?.profile?.skills?.map((s) => s.skillName.toLowerCase()) ?? [];
 
-  const recommendedResources = allResources.filter((r) => {
-    const roleCategories = ROLE_CATEGORY_MAP[userFamily ?? userRole] ?? [];
-    const matchesRole = roleCategories.includes(r.category);
-    const matchesSkill = userSkills.some((skill) =>
-      r.tags.some((tag) => tag.toLowerCase().includes(skill) || skill.includes(tag.toLowerCase()))
-    );
-    const matchesPath = selectedCategory === 'All' || r.category === selectedCategory;
-    // The two chip rows narrow the whole page: the Topic row already narrowed this
-    // shelf and the Format row did not, so "Videos" left a guide and an article here.
-    const matchesFormat = typeFilter === 'all' || r.type === typeFilter;
-    return (matchesRole || matchesSkill) && matchesPath && matchesFormat;
-  }).slice(0, 4);
-
-  // If backend is handling filtering, skip client-side filter; otherwise apply client-side
-  const filteredResources = (learningData?.resources?.length ? allResources : allResources).filter((resource) => {
+  // Every shelf, including recommendations from the sample library, must
+  // agree with the search and with the list exposed to the assistant.
+  const query = foldText(searchQuery.trim());
+  const filteredResources = allResources.filter((resource) => {
     const matchesCategory = selectedCategory === 'All' || resource.category === selectedCategory;
     const matchesType = typeFilter === 'all' || resource.type === typeFilter;
-    const matchesSearch =
-      !searchQuery.trim() ||
-      resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      resource.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      resource.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+    // The API already matched its rows (including by author). Local samples
+    // also match the translated words on their cards, with or without tonos.
+    const matchesSearch = !query || !showingSamples ||
+      [resource.title, resource.description, resource.author, resource.category, ...resource.tags]
+        .some(word => foldText(word).includes(query) || foldText(t(word)).includes(query));
     const matchesTab = activeTab !== 'saved' || savedIds.includes(resource.id);
     return matchesCategory && matchesType && matchesSearch && matchesTab;
   });
+  const roleCategories = ROLE_CATEGORY_MAP[userFamily ?? userRole] ?? [];
+  const recommendedResources = !learningLoading && activeTab === 'all' ? filteredResources.filter((r) =>
+    roleCategories.includes(r.category) || userSkills.some((skill) =>
+      r.tags.some((tag) => tag.toLowerCase().includes(skill) || skill.includes(tag.toLowerCase()))
+    ),
+  ).slice(0, 4) : [];
 
   // Each resource appears once on the page: the same two guides used to show
   // under Recommended, again under Featured, and again in the full list.
-  const recommendedShown = activeTab === 'all' ? new Set(recommendedResources.map((r) => r.id)) : new Set<string>();
+  const recommendedShown = new Set(recommendedResources.map((r) => r.id));
   const featuredResources = filteredResources.filter((r) => r.isFeatured && !recommendedShown.has(r.id));
   const featuredShown = activeTab === 'all' ? new Set(featuredResources.map((r) => r.id)) : new Set<string>();
   const regularResources = filteredResources.filter((r) => !recommendedShown.has(r.id) && !featuredShown.has(r.id));
@@ -478,11 +476,6 @@ export default function LearningPage() {
     ...EXTRA_TYPE_FILTERS.filter((tf) => typeFilter === tf.key || allResources.some((r) => r.type === tf.key)),
   ];
 
-  /*
-   * The column leads with the paths, what is recommended, and the library.
-   * The four counts and the two chip rows (type, category) moved to the rail;
-   * the search stays with the list it searches.
-   */
   const activeFilters = (typeFilter !== 'all' ? 1 : 0) + (selectedCategory !== 'All' ? 1 : 0);
 
   // The assistant uses the same filters and bookmarks as the page. Bookmarks
@@ -595,8 +588,11 @@ export default function LearningPage() {
   const showPath = (category: string) => {
     setSelectedCategory(category);
     setActiveTab('all');
-    // The paths stay at the top; take the reader to what the button narrowed.
-    requestAnimationFrame(() => document.getElementById('learning-results')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    requestAnimationFrame(() => {
+      const results = document.getElementById('learning-results');
+      results?.focus({ preventScroll: true });
+      results?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
   };
 
   return (
@@ -605,8 +601,8 @@ export default function LearningPage() {
           paths and the recommendations belong to "All resources"), and sat
           below them, so "Saved" moved the tabs to the top of the page. */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="space-y-4 pb-10">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <TabsList>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:flex sm:flex-wrap">
+          <TabsList className="col-span-full justify-self-start" aria-label={bilingualAria('Resource lists', 'Λίστες πόρων')}>
             <TabsTrigger value="all">
               <BilingualText en={learningEn('tab_all')} el={learningEl('tab_all')} compact />
             </TabsTrigger>
@@ -628,67 +624,17 @@ export default function LearningPage() {
           <span id={completedReasonId} className="max-w-[16rem] text-2xs leading-snug text-muted-foreground sm:sr-only">
             <BilingualText en="Completion is not recorded yet" el="Η ολοκλήρωση δεν καταγράφεται ακόμη" compact wrap />
           </span>
+          {activeTab === 'all' && (
+            <a href="#learning-paths" className="tap-extend-y ml-auto inline-flex items-center gap-1 text-xs font-medium text-primary-accessible hover:underline">
+              <BilingualText en={`${paths.length} learning paths`} el={`${paths.length} μονοπάτια`} compact />
+              <ChevronRight className="icon-sm rotate-90" aria-hidden="true" />
+            </a>
+          )}
         </div>
 
-        {/* On a phone what to read comes first, with its picture; the paths follow. */}
         <TabsContent value={activeTab} className="flex flex-col gap-6">
-      {/* Learning Paths */}
-      {activeTab === 'all' && (
-        <div className="space-y-3 max-sm:order-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Target className="icon-sm text-muted-foreground" />
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                <BilingualText en={learningEn('paths')} el={learningEl('paths')} compact />
-              </h2>
-            </div>
-            {/* "View all" had nothing to reveal — the grid below already
-                renders every path. A count says something true in the space
-                the promise was occupying. */}
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {paths.length}{' '}
-              <BilingualText en="paths" el="μονοπάτια" compact />
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-            {paths.map((path) => (
-              <LearningPathCard key={path.id} path={path} onSelect={showPath} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div id="learning-results" className="scroll-mt-16 space-y-6 max-sm:order-1">
-      {/* Recommended for you */}
-      {recommendedResources.length > 0 && activeTab === 'all' && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Sparkles className="icon-sm text-muted-foreground" />
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              <BilingualText en={learningEn('recommended')} el={learningEl('recommended')} compact />
-            </h2>
-            {/* The raw role in a badge ("founder", "angel_investor") said
-                neither why nor in Greek; the line says what the picks use. */}
-            <span className="text-xs text-muted-foreground">
-              <BilingualText
-                en={familyLabel ? `By your role, ${familyLabel.en}, and your skills` : 'By your skills'}
-                el={familyLabel ? `Με βάση τον ρόλο σας (${familyLabel.el}) και τις δεξιότητές σας` : 'Με βάση τις δεξιότητές σας'}
-                compact
-                wrap
-              />
-            </span>
-          </div>
-          <div className="card-grid">
-            {recommendedResources.map((resource) => (
-              <ResourceCard key={`rec-${resource.id}`} resource={resource} saved={savedIds.includes(resource.id)} onToggleSave={toggleSaved} />
-            ))}
-          </div>
-        </div>
-      )}
-
-          {/* Search: over a library that was read and has rows, or while a
-              search is being typed (the server narrows by it). */}
-          {!readFailed && (allResources.length > 0 || searchQuery !== '') && (
+          <section id="learning-results" tabIndex={-1} aria-label={bilingualAria('Learning resources', 'Πόροι μάθησης')} className="scroll-mt-16 space-y-4">
+          {(searchQuery !== '' || (!readFailed && allResources.length > 0)) && (
             <div className="relative">
               <Search className="absolute left-3 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -698,6 +644,29 @@ export default function LearningPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
               />
+            </div>
+          )}
+          {recommendedResources.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Sparkles className="icon-sm text-muted-foreground" aria-hidden="true" />
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  <BilingualText en={learningEn('recommended')} el={learningEl('recommended')} compact />
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  <BilingualText
+                    en={familyLabel ? `By your role, ${familyLabel.en}, and your skills` : 'By your skills'}
+                    el={familyLabel ? `Με βάση τον ρόλο σας (${familyLabel.el}) και τις δεξιότητές σας` : 'Με βάση τις δεξιότητές σας'}
+                    compact
+                    wrap
+                  />
+                </span>
+              </div>
+              <div className="card-grid">
+                {recommendedResources.map((resource) => (
+                  <ResourceCard key={resource.id} resource={resource} saved={savedIds.includes(resource.id)} onToggleSave={toggleSaved} />
+                ))}
+              </div>
             </div>
           )}
 
@@ -785,8 +754,8 @@ export default function LearningPage() {
                 <BilingualText en="Use the bookmark on a resource to keep it here. Bookmarks are kept on this device." el="Πατήστε τον σελιδοδείκτη σε έναν πόρο για να τον κρατήσετε εδώ. Οι σελιδοδείκτες μένουν σε αυτή τη συσκευή." wrap />
               ) : !filtersOrSearch ? (
                 <BilingualText
-                  en="Courses, guides and templates appear here as the platform team adds them. Until then, the paths above and your mentors are the way in."
-                  el="Μαθήματα, οδηγοί και πρότυπα εμφανίζονται εδώ καθώς τα προσθέτει η ομάδα της πλατφόρμας. Μέχρι τότε, τα μονοπάτια πιο πάνω και οι μέντορές σας είναι ο δρόμος."
+                  en="Courses, guides and templates appear here as the platform team adds them. Until then, explore a learning path or find a mentor."
+                  el="Μαθήματα, οδηγοί και πρότυπα εμφανίζονται εδώ καθώς τα προσθέτει η ομάδα της πλατφόρμας. Μέχρι τότε, εξερευνήστε ένα μονοπάτι μάθησης ή βρείτε μέντορα."
                   wrap
                 />
               ) : (
@@ -832,7 +801,20 @@ export default function LearningPage() {
               )}
             />
           )}
-      </div>
+          </section>
+          {activeTab === 'all' && (
+            <section id="learning-paths" tabIndex={-1} aria-labelledby="learning-paths-title" className="scroll-mt-16 space-y-3">
+              <div className="flex items-center gap-2">
+                <Target className="icon-sm text-muted-foreground" aria-hidden="true" />
+                <h2 id="learning-paths-title" className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  <BilingualText en={learningEn('paths')} el={learningEl('paths')} compact />
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                {paths.map((path) => <LearningPathCard key={path.id} path={path} onSelect={showPath} />)}
+              </div>
+            </section>
+          )}
         </TabsContent>
       </Tabs>
     </AppShell>

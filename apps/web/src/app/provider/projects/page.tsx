@@ -43,6 +43,7 @@ import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { bilingualAria } from '@/lib/i18n/format';
 import { SampleDataNotice } from '@/components/common/SampleDataNotice';
 import { FailedLine } from '@/components/dashboard/SectionCard';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ASK } from '@/lib/page-questions';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { calendarDaysUntil } from '@/lib/calendar-days';
@@ -400,7 +401,7 @@ export default function ProviderProjectsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        {isSample ? (
+        {isSample && !failed ? (
           <SampleDataNotice
             surface="Projects"
             detail="These projects are illustrative; an inquiry you accept becomes a project here."
@@ -413,6 +414,8 @@ export default function ProviderProjectsPage() {
               <FailedLine en="Your projects could not be read just now." el="Τα έργα σας δεν διαβάστηκαν αυτή τη στιγμή." busy={isFetching} onRetry={() => void refetch()} />
             </CardContent>
           </Card>
+        ) : isLoading ? (
+          <Skeleton className="h-12 w-full" aria-label={bilingualAria('Loading projects', 'Φόρτωση έργων')} />
         ) : (
         <>
         {/* Search */}
@@ -429,7 +432,7 @@ export default function ProviderProjectsPage() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
+          <TabsList aria-label={bilingualAria('Project status', 'Κατάσταση έργου')}>
             <TabsTrigger value="active">
               <BilingualText en="Active" el="Ενεργά" compact /> <Counter value={counts.active} />
             </TabsTrigger>
@@ -458,9 +461,12 @@ export default function ProviderProjectsPage() {
                   : <BilingualText en="No projects found" el="Δεν βρέθηκαν έργα" compact />}
                 description={projects.length === 0
                   ? <BilingualText en="An inquiry you accept becomes a project here." el="Ένα αίτημα που αποδέχεστε γίνεται έργο εδώ." wrap />
-                  : <BilingualText en="None in this tab matches the search." el="Κανένα σε αυτή την καρτέλα δεν ταιριάζει με την αναζήτηση." wrap />}
+                  : search ? <BilingualText en={`No project here matches “${search}”.`} el={`Κανένα έργο εδώ δεν ταιριάζει με «${search}».`} wrap />
+                  : <BilingualText en="There are no projects with this status. Choose another status to see the rest." el="Δεν υπάρχουν έργα με αυτή την κατάσταση. Επιλέξτε άλλη κατάσταση για να δείτε τα υπόλοιπα." wrap />}
                 action={projects.length === 0 ? (
                   <Button size="sm" variant="outline" asChild><Link href="/provider/inquiries"><BilingualText en="Your inquiries" el="Τα αιτήματά σας" compact /></Link></Button>
+                ) : search ? (
+                  <Button size="sm" variant="outline" onClick={() => setSearch('')}><BilingualText en="Clear search" el="Καθαρισμός αναζήτησης" compact /></Button>
                 ) : undefined}
               />
             )}

@@ -30,17 +30,19 @@ function useTabStripOverflow(ref: React.RefObject<HTMLDivElement | null>) {
     };
     const reveal = () => {
       const active = el.querySelector<HTMLElement>('[data-state="active"]');
-      if (!active || el.scrollWidth <= el.clientWidth) return;
-      const left = active.offsetLeft;
-      const right = left + active.offsetWidth;
-      if (left < el.scrollLeft) el.scrollLeft = left - 8;
-      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 8;
+      if (active && el.scrollWidth > el.clientWidth) {
+        // offsetLeft can be relative to the page or a dialog, not to this strip.
+        const bounds = active.getBoundingClientRect();
+        const left = el.getBoundingClientRect().left + el.clientLeft;
+        const right = left + el.clientWidth;
+        if (bounds.left < left) el.scrollLeft += bounds.left - left - 8;
+        else if (bounds.right > right) el.scrollLeft += bounds.right - right + 8;
+      }
       update();
     };
-    update();
     reveal();
     el.addEventListener('scroll', update, { passive: true });
-    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(reveal) : null;
     resize?.observe(el);
     const selection = typeof MutationObserver !== 'undefined' ? new MutationObserver(reveal) : null;
     selection?.observe(el, { subtree: true, attributes: true, attributeFilter: ['data-state'] });

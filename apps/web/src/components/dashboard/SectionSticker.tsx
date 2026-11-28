@@ -19,27 +19,24 @@ export const STICKER_TINT: Record<StickerTint, string> = {
   primary: 'bg-primary/10 text-primary-accessible',
 };
 
-/** The page-header band behind the title sticker (B1.2): the tint's own
-   wash, so the band and its mark read as one family. `neutral` and no
-   sticker fall back to the page's quiet fill. */
+/** The wash and the print ink travel together on the page, its skeleton and its role overview. */
 export const STICKER_BAND_BG: Record<StickerTint, string> = {
-  accent: 'bg-status-accent-bg',
-  success: 'bg-status-success-bg',
-  warning: 'bg-status-warning-bg',
-  info: 'bg-status-info-bg',
-  neutral: 'bg-muted',
-  primary: 'bg-primary/10',
+  accent: 'page-band bg-status-accent-bg [--band-ink:var(--status-accent-fg)]',
+  success: 'page-band bg-status-success-bg [--band-ink:var(--status-success-fg)]',
+  warning: 'page-band bg-status-warning-bg [--band-ink:var(--status-warning-fg)]',
+  info: 'page-band bg-status-info-bg [--band-ink:var(--status-info-fg)]',
+  neutral: 'page-band bg-muted [--band-ink:var(--status-neutral-fg)]',
+  primary: 'page-band bg-primary/10 [--band-ink:var(--primary-accessible)]',
 };
 
-/** The glyph's ink on the band's card well — the tint's own text tone, which
-   the contrast script verifies on the tint and on the card. */
+/** Reverse the mark, not the title text; these same ink/card pairs are contrast-tested. */
 export const STICKER_BAND_GLYPH: Record<StickerTint, string> = {
-  accent: 'text-status-accent',
-  success: 'text-status-success',
-  warning: 'text-status-warning',
-  info: 'text-status-info',
-  neutral: 'text-status-neutral',
-  primary: 'text-primary-accessible',
+  accent: 'bg-status-accent text-card',
+  success: 'bg-status-success text-card',
+  warning: 'bg-status-warning text-card',
+  info: 'bg-status-info text-card',
+  neutral: 'bg-status-neutral text-card',
+  primary: 'bg-primary-accessible text-card',
 };
 
 /** The row kind its glyph already names: a pact waits, a milestone is a step. */
@@ -85,6 +82,7 @@ export function SectionSticker({
   return (
     <span
       data-keep-icon=""
+      data-section-sticker=""
       aria-hidden="true"
       className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', STICKER_TINT[tint], className)}
     >

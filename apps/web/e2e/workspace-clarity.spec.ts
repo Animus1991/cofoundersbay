@@ -55,6 +55,25 @@ test('project cards contain long roles and expose compact actions without hover'
   }
 });
 
+test('learning search also narrows recommendations and paths take focus back to the results', async ({ page }) => {
+  await page.goto('/learning');
+  const results = page.locator('#learning-results');
+  const search = results.getByRole('textbox', { name: /Search courses/ });
+  const cards = results.locator('[data-card]');
+  await expect(cards.first()).toBeVisible();
+  await search.fill('not-a-library-resource-zzz');
+  await expect(results.locator('[data-empty-state]')).toBeVisible();
+  await expect(cards).toHaveCount(0);
+  await search.fill('');
+  await expect(cards.first()).toBeVisible();
+  await page.getByRole('link', { name: /learning paths/i }).click();
+  const paths = page.locator('#learning-paths');
+  await expect(paths).toBeFocused();
+  await paths.getByRole('button', { name: /^Show its resources/ }).first().click();
+  await expect(results).toBeFocused();
+  await expect(cards.first()).toBeVisible();
+});
+
 test('project filters communicate selection and keep a phone-sized target', async ({ page }) => {
   await page.goto('/projects', { waitUntil: 'networkidle' });
   const all = page.getByRole('button', { name: /^All stages/ });

@@ -69,7 +69,7 @@ describe('HomeEventStrip (docs §131.2)', () => {
     expect(rail.className).toContain('overflow-x-auto');
     expect(rail.className).toContain('snap-x');
     // The next six for everyone, so not "for you".
-    expect(rail.getAttribute('aria-label')).toBe('Coming up');
+    expect(screen.getByRole('group', { name: /Coming up|Επόμενες εκδηλώσεις/ })).toBe(rail);
     const card = screen.getByRole('link', { name: /Demo day ev-1/ });
     expect(card.className).toContain('basis-[160px]');
     expect(card.className).toContain('max-w-[220px]');

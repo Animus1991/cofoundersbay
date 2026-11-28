@@ -101,6 +101,28 @@ test.describe('right page tools', () => {
     await expect(sheet.getByRole('button', { name: /^Filters/ })).toHaveAttribute('aria-expanded', 'true');
     await expect(sheet.getByRole('button', { name: /^Layout/ })).toBeVisible();
   });
+
+  test('a dialog opened from the phone tools sits above them and Escape unwinds one layer', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'desktop uses the inline rail');
+    await signIn(page);
+    await page.goto('/opportunities');
+    const trigger = page.locator('[data-page-tools]');
+    await trigger.click();
+    const sheet = page.getByRole('dialog', { name: /Page tools|Εργαλεία σελίδας/ });
+    await sheet.getByRole('button', { name: /Linked pages|Συνδεδεμένες σελίδες/ }).click();
+    const opener = sheet.getByRole('button', { name: /Alert me about new cards|Ειδοποίησέ με/ });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: /Alert me about new need cards|Ειδοποίηση για νέες κάρτες/ });
+    const field = dialog.locator('#need-card-alert-name');
+    // A visible dialog can still be behind the sheet's scrim. Use a real click.
+    await field.click();
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  });
 });
 
 const ICON_ROUTES = ['/builder/pitch-deck', '/dashboard/founder', '/matches', '/admin', '/settings', '/events'];

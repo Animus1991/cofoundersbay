@@ -564,7 +564,8 @@ html {
        rgb(188, 227, 189) left white at 1.4:1. */
     --primary: 121.54 41.05% 37.3%;       /* #38863a, buttons, white label */
     --mint-mark: 138.7 30.3% 56.2%;       /* #6db183 rgb(109, 177, 131): #71b687, 2% darker in OKLab lightness. Bay and profile fills */
-    --mint-ring: 162.7 20.4% 43.3%;       /* #588578 rgb(88, 133, 120). Rings, chat icon, green outlines, sent-message fill */
+    --mint-ring: 162.7 20.4% 43.3%;       /* Original mint outlines and rings. */
+    --mint-action: 162.7 20.4% 40.5%;     /* Same hue; white labels now clear 4.5:1. */
     --mint-button-ink: 138.5 36% 18.5%;   /* #1e4029, kept for the contrast record. Buttons no longer use it: white on the pastel is 2.27:1 */
     --mint-ring-hover: 138.2 33.9% 55.5%; /* leftover hover of the pastel fill; buttons now darken --primary */
     --meter-apricot: 22.6 81.4% 68.5%;    /* #f09f6d, the Apricot theme's apricot */
@@ -1206,16 +1207,14 @@ html {
     border-radius: 9999px;
   }
 
-  /* A count inside a tab strip is a small pill (B1.3): card fill at rest,
-     a quarter-strength wash on the solid active tab. The attention tone
-     (bg-primary) keeps its fill — it is a callout, not chrome. */
+  /* A count is legible on both a resting tab and the selected solid fill. */
   .tab-strip [data-counter]:not([class*='bg-primary']) {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
   .tab-strip [role='tab'][data-state='active'] [data-counter] {
-    background-color: hsl(var(--background) / 0.25);
-    color: hsl(var(--primary-foreground));
+    background-color: hsl(var(--card));
+    color: hsl(var(--card-foreground));
   }
 
   /* Backdrop blur levels */
@@ -3719,6 +3718,18 @@ h3.page-section.page-section--compact,
 [data-surface="overlay"] {
   border-color: hsl(var(--border));
 }
+/* The floating surface is distinct from the page. An option's check stays
+   distinct from the cursor: ink at the leading edge follows the highlight. */
+[data-surface="overlay"]:is([role="dialog"], [role="menu"], [role="listbox"]) {
+  box-shadow: 0 6px 20px -6px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 16%));
+}
+[data-surface="overlay"] [role="option"][data-state="checked"] {
+  color: hsl(var(--status-info-fg));
+  background-color: hsl(var(--status-info-bg));
+}
+[data-surface="overlay"] :is([role="menuitem"], [role="option"])[data-highlighted]:not([data-disabled]) {
+  box-shadow: inset 3px 0 currentColor;
+}
 /* Decorative glyphs go; the icon of an icon-only control stays (it is the
    control). "Icon-only" = no child other than the icon and a
    screen-reader-only name. Inside [data-keep-icon] the icon is the way
@@ -4749,9 +4760,7 @@ h2.card-title {
   scale: 0.97;
 }
 
-/* Mint only. Bay stays the deep green. Filled green buttons, the chat
-   launcher, a green outline, a pastel ring and a sent message use
-   #588578 (rgb(88, 133, 120)). White letters on that fill are 4.17:1. */
+/* Mint marks and outlines keep their original hues; lettering uses action ink. */
 html[data-theme="minimal"] [data-logotype] [class~='text-primary'] {
   color: hsl(var(--primary));
 }
@@ -4760,6 +4769,10 @@ html[data-theme="minimal"] [class~='rounded-full'][class*='ring-primary'] {
 }
 html[data-theme="minimal"] :not(button):not(a)[class~='rounded-full'][class~='bg-primary'] {
   background-color: hsl(var(--mint-mark));
+}
+html[data-theme="minimal"] :not(button):not(a)[class~='rounded-full'][class~='bg-primary'][class~='text-primary-foreground'] {
+  background-color: hsl(var(--mint-action));
+  color: hsl(var(--primary-foreground));
 }
 html[data-theme="minimal"] :not(button):not(a)[class~='h-full']:is([class~='bg-primary'], [class~='bg-primary/50'], [class~='bg-primary/60'], [class~='bg-primary/70'], [class~='bg-primary/80'], [class*='bg-status-success-mark'], [class*='bg-status-warning-mark']) {
   background-color: hsl(var(--meter-apricot));
@@ -4887,32 +4900,32 @@ html[data-theme="minimal"] [data-card-mark] circle[stroke='hsl(var(--primary))']
 html[data-theme="minimal"] [data-card-mark] circle[stroke*='0.45'] {
   stroke: hsl(var(--mint-ring));
 }
-/* Every filled green button, including the chat launcher, uses #588578
-   with white letters. White on that fill is 4.17:1. Hover darkens it. */
+/* Mint has a separate action fill: its decorative ring gives white text only 4.17:1. */
 html[data-theme="minimal"] :is(button, a, [role='button'], [data-slot='button'])[class~='bg-primary'] {
-  background-color: hsl(var(--mint-ring));
+  background-color: hsl(var(--mint-action));
   color: hsl(var(--primary-foreground));
-  border-color: hsl(var(--mint-ring));
+  border-color: hsl(var(--mint-action));
 }
 html[data-theme="minimal"] :is(button, a, [role='button'], [data-slot='button'])[class~='bg-primary']:hover {
-  background-color: color-mix(in hsl, hsl(var(--mint-ring)) 86%, black);
+  background-color: color-mix(in hsl, hsl(var(--mint-action)) 86%, black);
   color: hsl(var(--primary-foreground));
-  border-color: color-mix(in hsl, hsl(var(--mint-ring)) 86%, black);
+  border-color: color-mix(in hsl, hsl(var(--mint-action)) 86%, black);
 }
 html[data-theme="minimal"] [data-own-message] {
-  background-color: hsl(var(--mint-ring));
+  background-color: hsl(var(--mint-action));
   color: hsl(var(--primary-foreground));
 }
 /* The active tab's solid fill is the same green the theme repaints filled
    buttons to; without this it would render in --primary's dark teal. */
 html[data-theme="minimal"] .tab-strip [role='tab'][data-state='active'] {
-  background-color: hsl(var(--mint-ring));
+  background-color: hsl(var(--mint-action));
   color: hsl(var(--primary-foreground));
 }
 
 /* A chip whose words already say the thing does not need a wash behind
    them. On the cream card those fills read as a stain. The words stay.
-   Avatar marks, pressed controls and block callouts keep their surface. */
+   Intentional section marks, kind labels and status words keep theirs too.
+   Keep the padding rules below: restoring ink needn't reflow a card. */
 #main-content :is(span, a):is(
   [class*='bg-status-success-bg'],
   [class*='bg-status-warning-bg'],
@@ -4923,7 +4936,7 @@ html[data-theme="minimal"] .tab-strip [role='tab'][data-state='active'] {
   [class~='bg-secondary'],
   [class~='bg-muted'],
   [class*='bg-muted/']
-):not(.avatar-initials):not([aria-pressed='true']):not([data-state='active']),
+):not(.avatar-initials, [data-kind-pill], [data-status-pill], [data-section-sticker]):not([aria-pressed='true']):not([data-state='active']),
 #main-content button[class*='rounded-full']:is([class~='bg-secondary'], [class~='bg-secondary/30'], [class~='bg-muted'], [class~='bg-muted/30'], [class~='bg-muted/40'], [class~='bg-primary/5'], [class~='bg-primary/10'], [class~='bg-primary/15'], [class~='bg-primary/20']):not([aria-pressed='true']) {
   background-color: transparent;
 }
@@ -5455,6 +5468,7 @@ select[aria-invalid="true"],
 input[aria-invalid="true"]:focus,
 textarea[aria-invalid="true"]:focus {
   border-color: hsl(var(--destructive-accessible));
+  background-color: color-mix(in srgb, hsl(var(--status-danger-bg)) 40%, hsl(var(--card)));
 }
 input:disabled:not([type='checkbox']):not([type='radio']),
 textarea:disabled,
@@ -5564,4 +5578,45 @@ html[data-theme="studio"][data-variant="graphite"] {
 }
 .card-grid-lg {
   --card-min: 40rem;
+}
+
+/* A printed spine identifies the section without a layout border. */
+.page-band {
+  box-shadow: inset 3px 0 hsl(var(--band-ink));
+}
+#main-content .page-band [data-page-header] .cfb-glyph [data-accent] {
+  color: inherit;
+}
+
+.choice-strip > button[aria-pressed="true"] {
+  color: hsl(var(--status-info-fg));
+  background-color: hsl(var(--status-info-bg));
+  box-shadow: inset 0 -2px currentColor;
+}
+/* A failed read is not an empty list: preserve the user's retry action
+   and use the warning edge instead of the empty surface's dashed line. */
+[role="alert"] [data-empty-state] {
+  border-style: solid;
+  border-color: hsl(var(--status-danger-border));
+}
+.tab-strip [role="tab"]:focus-visible {
+  /* The scroll port clips an outside focus ring. Keep it on the tab. */
+  outline-color: currentColor !important;
+  outline-offset: -2px !important;
+}
+@media (forced-colors: active) {
+  .choice-strip > button[aria-pressed="true"],
+  [data-surface="overlay"] [data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.event-cover-print {
+  --sky: hsl(var(--status-info-bg));
+  --sea: hsl(var(--status-accent-border));
+  --land: hsl(var(--status-accent-fg));
+  --sun: hsl(var(--status-warning-mark));
+  --ink: hsl(var(--foreground));
+  --paper: hsl(var(--card));
 }

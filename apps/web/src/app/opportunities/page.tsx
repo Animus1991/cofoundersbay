@@ -826,19 +826,14 @@ export default function OpportunitiesPage() {
         {/* Tabs */}
         {/* Wraps rather than scrolls: four bilingual labels are wider than the
             column, and a scrolled strip hid the fourth (Proposals). */}
-        <div className="flex flex-wrap gap-1 rounded-xl bg-secondary/50 p-1" role="group" aria-label={bilingualInline('Opportunities section', 'Ενότητα ευκαιριών')}>
+        <div className="choice-strip flex flex-wrap gap-1 rounded-xl bg-secondary/50 p-1" role="group" aria-label={bilingualInline('Opportunities section', 'Ενότητα ευκαιριών')}>
           {tabs.map(({ key, labelKey, icon: Icon, badge, tone }) => (
             <button
               key={key}
               type="button"
               aria-pressed={activeTab === key}
               onClick={() => setActiveTab(key)}
-              className={cn(
-                'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all whitespace-nowrap',
-                activeTab === key
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className="flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <Icon className="icon-sm" aria-hidden="true" />
               <BilingualText en={opportunitiesEn(labelKey)} el={opportunitiesEl(labelKey)} compact />

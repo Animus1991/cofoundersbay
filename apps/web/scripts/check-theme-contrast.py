@@ -98,6 +98,7 @@ PAIRS = [
     ('card-foreground', 'card', 'text on card'),
     ('popover-foreground', 'popover', 'text in popover'),
     ('primary-foreground', 'primary', 'label on primary fill'),
+    ('primary-foreground', 'mint-action', 'label on rendered Mint action'),
     ('ink', 'status-success-mark', 'ink on success mark'),
     ('ink', 'status-warning-mark', 'ink on warning mark'),
     ('ink', 'status-danger-mark', 'ink on danger mark'),

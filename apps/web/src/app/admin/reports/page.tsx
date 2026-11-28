@@ -22,6 +22,8 @@ import { RelativeTime } from '@/components/common/RelativeTime';
 import { formatRelativeTime } from '@/lib/utils';
 import { listAdminReports, resolveAdminReport, type AdminReportItem } from '@/lib/api';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { FailedLine } from '@/components/dashboard/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -180,7 +182,7 @@ function ReportCard({
               </Badge>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button aria-label={bilingualAria('More options', 'Περισσότερες επιλογές')} variant="ghost" size="icon" className="h-8 w-8">
+                <Button aria-label={bilingualAria(`Report actions: ${report.reason}, ${report.targetName}`, `Ενέργειες αναφοράς: ${report.reason}, ${report.targetName}`)} variant="ghost" size="icon" className="h-8 w-8">
                   <MoreVertical className="icon-sm" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
@@ -327,7 +329,7 @@ export default function AdminReportsPage() {
    */
   const qc = useQueryClient();
   const { success, error: showError } = useToast();
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: qk('admin', 'reports'),
     queryFn: () => listAdminReports({ limit: 100 }),
     staleTime: 30_000,
@@ -336,7 +338,9 @@ export default function AdminReportsPage() {
 
   const live = useMemo(() => (data?.reports ?? []).map(toPageReport), [data]);
   const isLive = live.length > 0;
-  const reports: Report[] = isLive ? live : showDemoData ? SEED_REPORTS : [];
+  const unread = isLoading || (isError && !data);
+  const isSample = !unread && !isLive && showDemoData;
+  const reports: Report[] = isSample ? SEED_REPORTS : live;
 
   const resolve = useMutation({
     mutationFn: ({ id, resolution }: { id: string; resolution: 'resolved' | 'dismissed' }) =>
@@ -429,7 +433,7 @@ export default function AdminReportsPage() {
               <span className="min-w-0 flex-1 text-sm text-muted-foreground">
                 <BilingualText en={en} el={el} compact wrap />
               </span>
-              <span className="page-stat font-bold tabular-nums">{isLoading ? '—' : value}</span>
+              <span className="page-stat font-bold tabular-nums">{unread ? '—' : value}</span>
             </li>
           ))}
         </ul>
@@ -517,14 +521,14 @@ export default function AdminReportsPage() {
       id: 'reports',
       labelEn: 'Reports',
       labelEl: 'Αναφορές',
-      rows: isLoading ? undefined : filteredReports.map((r) =>
+      rows: unread ? undefined : filteredReports.map((r) =>
         `${r.reason} — ${r.targetName} (${r.targetType}) · ${r.status} · ${r.priority} priority · by ${r.reporterName}`,
       ),
-      rowsEl: isLoading ? undefined : filteredReports.map((r) =>
+      rowsEl: unread ? undefined : filteredReports.map((r) =>
         `${r.reason} — ${r.targetName} (${elWord(r.targetType)}) · ${elWord(r.status)} · προτεραιότητα ${elWord(r.priority)} · από ${r.reporterName}`,
       ),
-      total: reports.length,
-      sample: !isLive,
+      total: unread ? undefined : reports.length,
+      sample: isSample,
     },
   ]);
   const reportRows = (list: Report[]) => list.map((r) => ({ value: r.id, labelEn: `${r.reason} — ${r.targetName}`, labelEl: `${r.reason} — ${r.targetName}` }));
@@ -534,8 +538,8 @@ export default function AdminReportsPage() {
     labelEl: el,
     writes: true,
     options: reportRows(openReports),
-    unavailableEn: !isLive ? 'These reports are illustrative; there is nothing behind them to resolve.' : openReports.length === 0 ? 'No report is open.' : undefined,
-    unavailableEl: !isLive ? 'Οι αναφορές είναι ενδεικτικές· δεν υπάρχει κάτι πίσω τους για επίλυση.' : openReports.length === 0 ? 'Καμία ανοιχτή αναφορά.' : undefined,
+    unavailableEn: unread ? 'The report queue has not been read.' : isSample ? 'These reports are illustrative; there is nothing behind them to resolve.' : openReports.length === 0 ? 'No report is open.' : undefined,
+    unavailableEl: unread ? 'Η ουρά αναφορών δεν έχει διαβαστεί.' : isSample ? 'Οι αναφορές είναι ενδεικτικές· δεν υπάρχει κάτι πίσω τους για επίλυση.' : openReports.length === 0 ? 'Καμία ανοιχτή αναφορά.' : undefined,
     run: (value) => {
       const report = reports.find((r) => r.id === value);
       if (report) onResolve(report, next);
@@ -570,12 +574,24 @@ export default function AdminReportsPage() {
   const typeLabel = TYPE_OPTIONS.find((o) => o.value === type);
   const priorityLabel = PRIORITY_OPTIONS.find((o) => o.value === priority);
 
+  if (unread) {
+    return (
+      <AppShell rail={rail}>
+        {isLoading ? <Skeleton className="h-12 w-full" aria-label={bilingualAria('Loading reports', 'Φόρτωση αναφορών')} /> : (
+          <Card><CardContent>
+            <FailedLine en="The report queue could not be read." el="Δεν ήταν δυνατή η φόρτωση των αναφορών." busy={isFetching} onRetry={() => void refetch()} />
+          </CardContent></Card>
+        )}
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell rail={rail}>
       <div className="space-y-6">
         {/* Tabs. Dismissed reports were reachable only under All. */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="flex-wrap">
+          <TabsList className="flex-wrap" aria-label={bilingualAria('Report status', 'Κατάσταση αναφοράς')}>
             <TabsTrigger value="pending"><BilingualText en="Pending" el="Σε αναμονή" compact /><Counter value={statusCounts.pending} /></TabsTrigger>
             <TabsTrigger value="reviewing"><BilingualText en="In review" el="Υπό έλεγχο" compact /><Counter value={statusCounts.reviewing} /></TabsTrigger>
             <TabsTrigger value="resolved"><BilingualText en="Resolved" el="Επιλυμένες" compact /><Counter value={statusCounts.resolved} /></TabsTrigger>
@@ -591,7 +607,7 @@ export default function AdminReportsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 icon-sm text-muted-foreground" aria-hidden="true" />
             <Input
               placeholder={sayOne("Search reports…", "Αναζήτηση αναφορών…")}
-              aria-label="Search reports by reason or target"
+              aria-label={bilingualAria('Search reports by reason or target', 'Αναζήτηση αναφορών με βάση τον λόγο ή το αντικείμενο')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -638,7 +654,7 @@ export default function AdminReportsPage() {
           <DialogHeader icon={Info} tone="neutral">
             <DialogTitle>{viewing?.reason}</DialogTitle>
             <DialogDescription>
-              {viewing ? `${viewing.reporterName} reported ${viewing.targetName}` : ''}
+              {viewing && <BilingualText en={`Reported by ${viewing.reporterName}: ${viewing.targetName}`} el={`Αναφορά από ${viewing.reporterName}: ${viewing.targetName}`} wrap />}
             </DialogDescription>
           </DialogHeader>
           {viewing && (

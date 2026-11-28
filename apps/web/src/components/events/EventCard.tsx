@@ -18,7 +18,7 @@ import { cn, initialsOf } from '@/lib/utils';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
 import { KindPill } from '@/components/common/KindPill';
-import { CoverWash } from '@/components/common/CoverWash';
+import { EventCoverPrint } from '@/components/events/EventCoverPrint';
 import { DateBadge } from '@/components/common/DateBadge';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { FactLine } from '@/components/common/FactLine';
@@ -193,7 +193,7 @@ export function EventCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <CoverWash tone="warning" />
+            <EventCoverPrint eventId={event.id} />
           )}
           {/* Date badge on the cover, the same square as the grid cards. */}
           <DateBadge date={event.startDate} size="lg" />
@@ -305,7 +305,7 @@ export function EventCard({
         {event.coverImage && !cover.failed ? (
           <img ref={cover.ref} onError={cover.onError} src={event.coverImage} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <CoverWash tone="warning" />
+          <EventCoverPrint eventId={event.id} />
         )}
         {/* Date badge on the cover: a solid card square so it reads on any
             photo; the sr-only line carries the full date (docs §130.3). */}

@@ -91,6 +91,7 @@ const DropdownMenuSubContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.SubContent
     ref={ref}
+    data-surface="overlay"
     className={cn(
       'z-[70] min-w-[180px] max-h-[min(70dvh,calc(100svh_-_4.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-border/60 bg-popover p-1.5 text-popover-foreground shadow-lg',
       className,

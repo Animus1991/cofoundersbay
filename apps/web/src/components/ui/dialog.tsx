@@ -18,7 +18,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
+      'fixed inset-0 z-modal bg-black/40 backdrop-blur-[2px]',
       'data-[state=open]:animate-in data-[state=closed]:animate-out motion-reduce:animate-none',
       'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
       className,
@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       data-surface="overlay"
       className={cn(
-        'fixed left-[50%] z-50 grid grid-cols-1 w-[calc(100vw-1.5rem)] max-w-lg translate-x-[-50%]',
+        'fixed left-[50%] z-modal grid grid-cols-1 w-[calc(100vw-1.5rem)] max-w-lg translate-x-[-50%]',
         'top-[max(0.75rem,env(safe-area-inset-top))] translate-y-0',
         'md:top-[50%] md:translate-y-[-50%]',
         'max-h-[min(92dvh,720px)] overflow-y-auto overscroll-contain',
@@ -64,7 +64,7 @@ const DialogContent = React.forwardRef<
           // 44px tap target (WCAG 2.5.8) from the incoming branch, kept with our
           // colour-based hover and bilingual label — theirs had regressed the
           // accessible name to English-only.
-          className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground hover:bg-secondary/70 focus-ring disabled:pointer-events-none"
+          className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-ring disabled:pointer-events-none"
           aria-label={bilingualAria('Close dialog', 'Κλείσιμο παραθύρου')}
         >
           <X className="icon-sm" aria-hidden="true" />

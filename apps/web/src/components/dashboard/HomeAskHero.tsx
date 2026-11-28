@@ -23,7 +23,7 @@ import { YourPagesRow } from '@/components/dashboard/YourPages';
 import { HomeActionShelf } from '@/components/dashboard/HomeActionShelf';
 import { DictationButton } from '@/components/ai/DictationButton';
 import { HeroActionsSlot } from '@/components/layout/PageHeaderSlot';
-import { SectionSticker } from '@/components/dashboard/SectionSticker';
+import { SectionSticker, STICKER_BAND_BG } from '@/components/dashboard/SectionSticker';
 import { deriveTitleSticker } from '@/lib/title-sticker';
 import { getPageMeta } from '@/lib/page-registry';
 
@@ -387,7 +387,7 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
     <section
       aria-labelledby={greeting ? `${boxId}-title` : undefined}
       aria-label={greeting ? undefined : bilingualAria('Ask the assistant', 'Ρωτήστε τον βοηθό')}
-      className={hero ? 'relative rounded-3xl bg-primary p-4 text-primary-foreground sm:p-7' : band ? 'relative rounded-3xl bg-primary/10 p-4 sm:p-6' : 'space-y-3'}
+      className={hero ? 'relative rounded-3xl bg-primary p-4 text-primary-foreground sm:p-7' : band ? cn('relative rounded-3xl p-4 sm:p-6', STICKER_BAND_BG[bandSticker?.tint ?? 'primary']) : 'space-y-3'}
       data-home-ask={greeting ? 'greeting' : 'box'}
       data-hero={hero || undefined}
       data-band={band || undefined}

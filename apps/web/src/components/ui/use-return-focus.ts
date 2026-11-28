@@ -4,6 +4,7 @@ type AutoFocusHandler = (event: Event) => void;
 
 const OVERLAY = '[role="dialog"], [role="alertdialog"]';
 let lastOutside: HTMLElement | null = null;
+const lastInOverlay = new WeakMap<Element, HTMLElement>();
 let tracking = false;
 
 /**
@@ -17,7 +18,10 @@ function trackOutsideFocus() {
   tracking = true;
   document.addEventListener('focusin', (event) => {
     const el = event.target;
-    if (el instanceof HTMLElement && el !== document.body && !el.closest(OVERLAY)) lastOutside = el;
+    if (!(el instanceof HTMLElement) || el === document.body) return;
+    const overlay = el.closest(OVERLAY);
+    if (overlay) lastInOverlay.set(overlay, el);
+    else lastOutside = el;
   }, true);
 }
 if (typeof document !== 'undefined') trackOutsideFocus();
@@ -26,7 +30,17 @@ if (typeof document !== 'undefined') trackOutsideFocus();
 export function overlayOpener(container?: Element | null): HTMLElement | null {
   trackOutsideFocus();
   const active = document.activeElement;
-  if (active instanceof HTMLElement && active !== document.body && !active.closest(OVERLAY) && !container?.contains(active)) return active;
+  if (active instanceof HTMLElement && active !== document.body && (container ? !container.contains(active) : !active.closest(OVERLAY))) return active;
+  // A portaled child with autoFocus may already own focus. Return to the
+  // last control in the still-open parent sheet, not to the page behind it.
+  if (container) {
+    const parent = Array.from(document.querySelectorAll<HTMLElement>(OVERLAY)).reverse()
+      .find(el => !container.contains(el) && el.dataset.state === 'open');
+    if (parent) {
+      const control = lastInOverlay.get(parent);
+      return control && parent.contains(control) ? control : parent;
+    }
+  }
   return lastOutside?.isConnected ? lastOutside : null;
 }
 

@@ -8,16 +8,17 @@ import { useAskAssistant } from '@/hooks/useAskAssistant';
 import type { AskPrompt } from '@/lib/page-questions';
 import { BilingualText } from '@/components/common/BilingualText';
 import { EmptyIllustration, type IllustrationType } from '@/components/common/EmptyIllustration';
+import { STATUS, type StatusTone } from '@/lib/semantic-colors';
 
 /** The disc's tint by the illustration the caller names (B1.4). */
-const DISC_TONE: Record<NonNullable<EmptyStateProps['illustration']>, string> = {
-  search: 'bg-status-info-bg',
-  connection: 'bg-status-accent-bg',
-  message: 'bg-status-accent-bg',
-  rocket: 'bg-status-success-bg',
-  profile: 'bg-status-info-bg',
-  calendar: 'bg-status-warning-bg',
-  default: 'bg-status-accent-bg',
+const DISC_TONE: Record<IllustrationType, StatusTone> = {
+  search: 'info',
+  connection: 'accent',
+  message: 'accent',
+  rocket: 'success',
+  profile: 'info',
+  calendar: 'warning',
+  default: 'accent',
 };
 
 type EmptyStateProps = {
@@ -43,11 +44,13 @@ export function EmptyState({
 }: EmptyStateProps) {
   const { ask, hrefFor, inPlace } = useAskAssistant();
   const sizeClasses = { sm: 'p-4', md: 'p-6', lg: 'p-8' };
+  const disc = illustration ? STATUS[DISC_TONE[illustration]] : null;
 
   return (
     <div
+      data-empty-state=""
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-border bg-card/80 text-center',
+        'relative overflow-hidden rounded-2xl border border-dashed border-border bg-card/80 text-center',
         sizeClasses[size],
         className,
       )}
@@ -64,8 +67,8 @@ export function EmptyState({
               // 96px, from 160: the disc was the largest thing in the empty
               // state, above the sentence and the one action that are its
               // point (docs §156).
-              'flex h-24 w-24 shrink-0 items-center justify-center rounded-full text-muted-foreground',
-              DISC_TONE[illustration],
+              'flex h-24 w-24 shrink-0 items-center justify-center rounded-full',
+              disc?.bg, disc?.text,
             )}
           >
             <div className="h-16 w-16">

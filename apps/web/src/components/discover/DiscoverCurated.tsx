@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { BilingualText } from '@/components/common/BilingualText';
 import { SectionLink } from '@/components/home/SectionLink';
+import { useCoverFailed } from '@/hooks/useCoverFailed';
 import { listEvents, listGroups } from '@/lib/api';
 import { discoverEl, discoverEn } from '@/lib/i18n/strings-discover';
 import { formatShortDate } from '@/lib/i18n/format';
@@ -11,6 +12,12 @@ import { useLanguagePreference } from '@/lib/i18n/LanguagePreferenceContext';
 import { qk } from '@/lib/query-keys';
 
 type Row = { id: string; href: string; title: string; fact: string; image: string | null };
+
+function CuratedPhoto({ src }: { src: string }) {
+  const { ref, onError, failed } = useCoverFailed(src);
+  if (failed) return null;
+  return <img ref={ref} onError={onError} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-28 w-full object-cover" />;
+}
 
 /**
  * One picked row: a picture, a name, one fact. A person who does not yet know
@@ -30,9 +37,7 @@ function CuratedRow({ title, titleEl, href, rows }: { title: string; titleEl: st
         {rows.map((row) => (
           <li key={row.id} className="w-60 shrink-0 snap-start sm:w-auto">
             <Link href={row.href} className="block h-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/30">
-              {row.image ? (
-                <img src={row.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-28 w-full object-cover" />
-              ) : null}
+              {row.image ? <CuratedPhoto key={row.image} src={row.image} /> : null}
               <div className="space-y-0.5 p-3">
                 <p className="line-clamp-2 text-sm font-medium text-foreground">{row.title}</p>
                 <p className="truncate text-xs text-muted-foreground">{row.fact}</p>

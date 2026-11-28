@@ -17,6 +17,9 @@ const config: Config = {
       },
     },
     extend: {
+      // Sheets and dialogs are both modal. Portal order, not kind, decides
+      // which one is in front when an action in a sheet opens a dialog.
+      zIndex: { modal: '60' },
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',

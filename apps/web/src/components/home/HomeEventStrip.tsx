@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { BilingualText } from '@/components/common/BilingualText';
 import { DateBadge } from '@/components/common/DateBadge';
+import { EventCoverPrint } from '@/components/events/EventCoverPrint';
 import { SectionLink } from '@/components/home/SectionLink';
 import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { useCoverFailed } from '@/hooks/useCoverFailed';
@@ -35,7 +36,7 @@ function StripCard({ event }: { event: EventItem }) {
         {event.coverImageUrl && !cover.failed ? (
           <img ref={cover.ref} onError={cover.onError} src={event.coverImageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" data-fill="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
         ) : (
-          <div className="absolute inset-0 bg-status-warning-bg" aria-hidden="true" />
+          <EventCoverPrint eventId={event.id} />
         )}
         <DateBadge date={start} size="sm" />
         {/* What the reader already said yes to, on the cover itself (docs §143). */}
@@ -76,7 +77,7 @@ export function HomeEventStrip() {
         </div>
         <SectionLink href="/events" en="All" el="Όλες" />
       </div>
-      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-gutter:stable]" data-home-events="" aria-label="Coming up">
+      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-gutter:stable]" data-home-events="" role="group" aria-labelledby="home-events">
         {events.map((event) => <StripCard key={event.id} event={event} />)}
       </div>
     </section>
