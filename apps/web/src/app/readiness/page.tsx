@@ -1156,11 +1156,14 @@ export default function ReadinessPage() {
         <div className="grid min-w-0 flex-[1_1_36rem] grid-cols-1 gap-5">
           {/* The page's own card, as the radar beside it and the six below: a
               borderless tinted block read as another kind of thing (docs §148). */}
-          <Card className="min-w-0 overflow-hidden lg:col-span-1">
+          <Card className="flex h-full min-w-0 flex-col overflow-hidden lg:col-span-1">
             {/* The card's head first, on the card's axis; the emblem and what
                 to do next under it. Beside the emblem the title started 310px
-                in from the card's edge at 1440. */}
-            <CardContent className="space-y-5">
+                in from the card's edge at 1440. `justify-between`: the radar
+                column beside stretches this cell, and the space used to pool
+                under the content (a 66px dead band at 1920) — now it opens
+                between the head and the emblem, like the radar's own air. */}
+            <CardContent className="flex flex-1 flex-col justify-between gap-5">
               <div className="min-w-0">
                 <h2 className="card-title"><BilingualText en={readinessEn('overall_readiness')} el={readinessEl('overall_readiness')} /></h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
