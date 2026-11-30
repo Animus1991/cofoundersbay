@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BilingualText } from '@/components/common/BilingualText';
 import { MetricTile } from '@/components/dashboard/MetricTile';
-import { EmptyLine, SectionCard } from '@/components/dashboard/SectionCard';
+import { EmptyLine, FailedLine, SectionCard } from '@/components/dashboard/SectionCard';
 import { useTenant } from '@/components/providers/TenantContext';
 import { useCurrentOrg } from '@/hooks/useCurrentOrg';
 import {
@@ -61,14 +61,14 @@ export default function TenantAnalyticsPage() {
   const { slug, membership } = useCurrentOrg();
   const organizationId = membership?.organizationId ?? null;
 
-  const { data, isLoading: membersLoading } = useQuery({
+  const { data, isLoading: membersLoading, isError: membersFailed, refetch: retryMembers, isFetching: membersFetching } = useQuery({
     queryKey: qk('tenant', 'members', tenantId),
     queryFn: () => getTenantMembers(tenantId!, { limit: 500 }),
     enabled: Boolean(tenantId),
     staleTime: 60_000,
     retry: 0,
   });
-  const { data: programData, isLoading: programsLoading } = useQuery({
+  const { data: programData, isLoading: programsLoading, isError: programsFailed, refetch: retryPrograms, isFetching: programsFetching } = useQuery({
     queryKey: qk('programs', 'organization', organizationId),
     queryFn: () => listOrganizationPrograms(organizationId!),
     enabled: Boolean(organizationId),
@@ -84,7 +84,7 @@ export default function TenantAnalyticsPage() {
       retry: 0,
     })),
   });
-  const { data: cohortsData } = useQuery({
+  const { data: cohortsData, isSuccess: cohortsReady, isError: cohortsFailed, refetch: retryCohorts } = useQuery({
     queryKey: qk('org', 'cohorts', slug),
     queryFn: () => getOrgCohorts(slug!, { limit: 50 }),
     enabled: Boolean(slug),
@@ -108,6 +108,8 @@ export default function TenantAnalyticsPage() {
     retry: 0,
   });
 
+  const membersReady = Boolean(tenantId) && !membersLoading && !membersFailed && data !== undefined;
+  const memberReadFailure = <FailedLine en="Workspace members could not be read just now." el="Τα μέλη του χώρου δεν διαβάστηκαν αυτή τη στιγμή." onRetry={() => void retryMembers()} busy={membersFetching} />;
   const members = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const now = Date.now();
   const inWindow = (iso: string) => {
@@ -118,6 +120,8 @@ export default function TenantAnalyticsPage() {
   const joinedInWindow = members.filter((m) => inWindow(m.joinedAt)).length;
   const founders = members.filter((m) => m.role === 'founder').length;
   const sessions = cohortQueries.flatMap((q) => q.data?.sessions ?? []);
+  const sessionsReady = cohortsReady && cohortQueries.every((query) => query.isSuccess);
+  const participantsReady = programData !== undefined && !programsFailed && participantQueries.every((query) => query.isSuccess);
   const heldInWindow = sessions.filter((s) => s.status === 'completed' && inWindow(s.scheduledAt)).length;
   const ahead = sessions.filter((s) => s.status === 'scheduled' && Date.parse(s.scheduledAt) >= now).length;
   const participantRows = participantQueries.flatMap((q, i) => (q.data?.participants ?? []).map((row) => ({ row, program: programs[i] })));
@@ -136,7 +140,7 @@ export default function TenantAnalyticsPage() {
         enrolled: p.participantCount,
         capacity: p.capacity,
         applications: p.applicationCount,
-        graduated,
+        graduated: participantQueries[programs.indexOf(p)]?.isSuccess ? graduated : '—',
         fill: p.capacity ? Math.min(100, Math.round((p.participantCount / p.capacity) * 100)) : 0,
       };
     });
@@ -176,8 +180,8 @@ export default function TenantAnalyticsPage() {
       id: 'tenant_programs',
       labelEn: 'Program performance',
       labelEl: 'Απόδοση προγραμμάτων',
-      rows: programsLoading ? undefined : programPerformance.map((p) => `${p.name} · ${p.status} · ${p.enrolled}/${p.capacity ?? '—'} places · ${p.graduated} graduated · ${p.applications} applications`),
-      rowsEl: programsLoading ? undefined : programPerformance.map((p) => `${p.name} · ${elWord(p.status)} · ${p.enrolled}/${p.capacity ?? '—'} θέσεις · ${p.graduated} αποφοίτησαν · ${p.applications} αιτήσεις`),
+      rows: programsLoading || programsFailed || !organizationId ? undefined : programPerformance.map((p) => `${p.name} · ${p.status} · ${p.enrolled}/${p.capacity ?? '—'} places · ${p.graduated} graduated · ${p.applications} applications`),
+      rowsEl: programsLoading || programsFailed || !organizationId ? undefined : programPerformance.map((p) => `${p.name} · ${elWord(p.status)} · ${p.enrolled}/${p.capacity ?? '—'} θέσεις · ${p.graduated} αποφοίτησαν · ${p.applications} αιτήσεις`),
     },
   ]);
   usePageControls([
@@ -198,8 +202,8 @@ export default function TenantAnalyticsPage() {
     <AppShell
       title="Analytics"
       titleEl="Αναλυτικά"
-      description="Member growth, engagement, and program activity. Filter by time range to compare periods."
-      descriptionEl="Αύξηση μελών, συμμετοχή και δραστηριότητα προγραμμάτων. Φιλτράρετε ανά χρονικό διάστημα για να συγκρίνετε περιόδους."
+      description="The period applies to new members and completed sessions. Program totals and the six-month member history stay unchanged."
+      descriptionEl="Η περίοδος αφορά νέα μέλη και ολοκληρωμένες συνεδρίες. Τα σύνολα προγραμμάτων και το εξάμηνο ιστορικό μελών παραμένουν ίδια."
       actions={(
         <Select value={period} onValueChange={(v) => setPeriod(v as typeof period)}>
           <SelectTrigger aria-label={bilingualAria('Time period', 'Χρονική περίοδος')} className="w-[150px]">
@@ -207,7 +211,7 @@ export default function TenantAnalyticsPage() {
           </SelectTrigger>
           <SelectContent>
             {PERIODS.map((p) => (
-              <SelectItem key={p.value} value={p.value}>{p.en}</SelectItem>
+              <SelectItem key={p.value} value={p.value}><BilingualText en={p.en} el={p.el} compact /></SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -215,7 +219,7 @@ export default function TenantAnalyticsPage() {
     >
       <div className="space-y-6">
         {/* What the figures say, before the figures: the month just gone against the one before. */}
-        {growthLine ? (
+        {membersReady && growthLine ? (
           <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground" data-analytics-conclusion="">
             <BilingualText en={growthLine.en} el={growthLine.el} compact wrap />
           </p>
@@ -225,18 +229,18 @@ export default function TenantAnalyticsPage() {
             icon={Users}
             label="Members"
             labelEl="Μέλη"
-            value={data ? members.length : '—'}
-            caption={`${joinedInWindow} joined, ${periodLabel?.en.toLowerCase()}`}
-            captionEl={`${joinedInWindow} νέα, ${periodLabel?.el.toLowerCase()}`}
+            value={membersReady ? members.length : '—'}
+            caption={membersReady ? `${joinedInWindow} joined, ${periodLabel?.en.toLowerCase()}` : undefined}
+            captionEl={membersReady ? `${joinedInWindow} νέα, ${periodLabel?.el.toLowerCase()}` : undefined}
             href="/tenant/members"
           />
-          <MetricTile icon={Rocket} label="Founders" labelEl="Ιδρυτές" value={data ? founders : '—'} caption="Members with the founder role" captionEl="Μέλη με ρόλο ιδρυτή" href="/tenant/members" />
-          <MetricTile icon={Award} label="Programs run" labelEl="Προγράμματα" value={programData ? programsRun : '—'} caption={`${programs.filter((p) => p.status === 'upcoming').length} upcoming`} captionEl={`${programs.filter((p) => p.status === 'upcoming').length} προσεχώς`} href="/tenant/programs" />
+          <MetricTile icon={Rocket} label="Founders" labelEl="Ιδρυτές" value={membersReady ? founders : '—'} caption="Members with the founder role" captionEl="Μέλη με ρόλο ιδρυτή" href="/tenant/members" />
+          <MetricTile icon={Award} label="Programs run" labelEl="Προγράμματα" value={programData && !programsFailed ? programsRun : '—'} caption={programData && !programsFailed ? `${programs.filter((p) => p.status === 'upcoming').length} upcoming` : undefined} captionEl={programData && !programsFailed ? `${programs.filter((p) => p.status === 'upcoming').length} προσεχώς` : undefined} href="/tenant/programs" />
           <MetricTile
             icon={CalendarCheck}
             label="Mentor sessions"
             labelEl="Συνεδρίες μεντόρων"
-            value={cohortsData ? heldInWindow : '—'}
+            value={sessionsReady ? heldInWindow : '—'}
             caption={`held, ${periodLabel?.en.toLowerCase()}`}
             captionEl={`πραγματοποιήθηκαν, ${periodLabel?.el.toLowerCase()}`}
             href="/org/cohorts"
@@ -246,28 +250,30 @@ export default function TenantAnalyticsPage() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           <SectionCard title="Program performance" titleEl="Απόδοση προγραμμάτων" action={{ href: '/tenant/programs', label: 'Programs', labelEl: 'Προγράμματα' }} contentClassName="space-y-4">
             {programsLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}
-            {programPerformance.map((program) => (
+            {programsFailed && <FailedLine en="Programs could not be read just now." el="Τα προγράμματα δεν διαβάστηκαν αυτή τη στιγμή." onRetry={() => void retryPrograms()} busy={programsFetching} />}
+            {!programsFailed && programPerformance.map((program) => (
               <div key={program.key} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate font-medium">{program.name}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {program.enrolled}/{program.capacity ?? '—'} places
+                    <BilingualText en={`${program.enrolled}/${program.capacity ?? '—'} places`} el={`${program.enrolled}/${program.capacity ?? '—'} θέσεις`} compact />
                   </span>
                 </div>
-                <Progress value={program.fill} className="h-1.5" aria-label={`${program.name}: ${program.fill}% of places filled`} />
+                <Progress value={program.fill} className="h-1.5" aria-label={bilingualAria(`${program.name}: ${program.fill}% of places filled`, `${program.name}: ${program.fill}% πληρότητα θέσεων`)} />
                 <p className="text-xs tabular-nums text-muted-foreground">
-                  {program.applications} applications · {program.graduated} graduated
+                  <BilingualText en={`${program.applications} applications · ${program.graduated} graduated`} el={`${program.applications} αιτήσεις · ${program.graduated} αποφοίτησαν`} wrap />
                 </p>
               </div>
             ))}
-            {!programsLoading && programPerformance.length === 0 && (
+            {organizationId && !programsLoading && !programsFailed && programPerformance.length === 0 && (
               <EmptyLine en="Programs appear here once one is published." el="Τα προγράμματα εμφανίζονται μόλις δημοσιευτεί ένα." />
             )}
           </SectionCard>
 
           <SectionCard title="Member distribution" titleEl="Κατανομή μελών" action={{ href: '/tenant/members', label: 'Members', labelEl: 'Μέλη' }} contentClassName="space-y-3">
             {membersLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}
-            {distribution.map((item) => (
+            {membersFailed && memberReadFailure}
+            {membersReady && members.length > 0 && distribution.map((item) => (
               <div key={item.en} className="space-y-1">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
@@ -277,21 +283,32 @@ export default function TenantAnalyticsPage() {
                     {item.count} <span className="text-xs text-muted-foreground">({item.percentage}%)</span>
                   </span>
                 </div>
-                <Progress value={item.percentage} className="h-1.5" aria-label={`${item.en}: ${item.percentage}% of members`} />
+                <Progress value={item.percentage} className="h-1.5" aria-label={bilingualAria(`${item.en}: ${item.percentage}% of members`, `${item.el}: ${item.percentage}% των μελών`)} />
               </div>
             ))}
-            {!membersLoading && members.length === 0 && (
+            {membersReady && members.length === 0 && (
               <EmptyLine en="Invite members to see how the workspace is made up." el="Προσκαλέστε μέλη για να δείτε τη σύνθεση του χώρου." />
             )}
           </SectionCard>
 
-          <SectionCard title="Engagement" titleEl="Συμμετοχή">
+          <SectionCard title="Engagement" titleEl="Συμμετοχή" contentClassName="space-y-3">
+            {(cohortsFailed || cohortQueries.some((query) => query.isError) || participantQueries.some((query) => query.isError)) && (
+              <FailedLine
+                en="Some session or application details could not be read. Their totals remain unknown."
+                el="Ορισμένα στοιχεία συνεδριών ή αιτήσεων δεν διαβάστηκαν. Τα αντίστοιχα σύνολα παραμένουν άγνωστα."
+                onRetry={() => {
+                  if (cohortsFailed) void retryCohorts();
+                  [...cohortQueries, ...participantQueries].filter((query) => query.isError).forEach((query) => void query.refetch());
+                }}
+                busy={[...cohortQueries, ...participantQueries].some((query) => query.isFetching)}
+              />
+            )}
             <dl className="grid grid-cols-2 gap-3">
               {[
-                { en: 'Sessions held', el: 'Συνεδρίες', value: cohortsData ? heldInWindow : '—', note: periodLabel?.en, noteEl: periodLabel?.el },
-                { en: 'Sessions ahead', el: 'Προγραμματισμένες', value: cohortsData ? ahead : '—', note: 'Scheduled', noteEl: 'Στο πρόγραμμα' },
+                { en: 'Sessions held', el: 'Συνεδρίες', value: sessionsReady ? heldInWindow : '—', note: periodLabel?.en, noteEl: periodLabel?.el },
+                { en: 'Sessions ahead', el: 'Προγραμματισμένες', value: sessionsReady ? ahead : '—', note: 'Scheduled', noteEl: 'Στο πρόγραμμα' },
                 { en: 'Upcoming events', el: 'Επόμενες εκδηλώσεις', value: eventsData ? (eventsData.events ?? []).length : '—', note: 'Next on the calendar', noteEl: 'Επόμενες στο ημερολόγιο' },
-                { en: 'Applications waiting', el: 'Αιτήσεις σε αναμονή', value: programData ? waiting : '—', note: 'For a decision', noteEl: 'Για απόφαση' },
+                { en: 'Applications waiting', el: 'Αιτήσεις σε αναμονή', value: participantsReady ? waiting : '—', note: 'For a decision', noteEl: 'Για απόφαση' },
               ].map((cell) => (
                 <div key={cell.en} className="min-w-0">
                   <dt className="text-xs text-muted-foreground">
@@ -306,7 +323,9 @@ export default function TenantAnalyticsPage() {
           </SectionCard>
 
           <SectionCard title="Member growth" titleEl="Αύξηση μελών" contentClassName="space-y-2.5">
-            {growth.map((month, index) => {
+            {membersLoading && <Skeleton className="h-32" />}
+            {membersFailed && memberReadFailure}
+            {membersReady && growth.map((month, index) => {
               const prev = index > 0 ? growth[index - 1].count : null;
               const change = prev ? Math.round(((month.count - prev) / prev) * 100) : null;
               return (

@@ -281,9 +281,12 @@ function ProfileCardInner({
             )}
             subtitle={profile.headline ? <span className="line-clamp-2">{profile.headline}</span> : undefined}
             aside={profile.matchScore ? (
-              <Badge variant="outline" className="border-primary/30 bg-primary/10 text-xs tabular-nums text-primary-accessible">
-                <BilingualText en={`${profile.matchScore}% match`} el={`${profile.matchScore}% ταίριασμα`} compact />
-              </Badge>
+              /* The match reads the way the scout's does: points out of 100
+                 on the primary-subtle chip, not a percentage pill (docs §154). */
+              <span className="whitespace-nowrap rounded-md border border-primary-muted bg-primary-subtle px-2 py-0.5 text-xs tabular-nums text-foreground">
+                <span className="text-muted-foreground"><BilingualText en="Fit" el="Ταίριασμα" compact /></span>{' '}
+                <span className="font-bold">{profile.matchScore}</span><span className="text-muted-foreground">/100</span>
+              </span>
             ) : undefined}
           />
 

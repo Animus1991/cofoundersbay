@@ -220,7 +220,7 @@ function MilestoneCard({
                 <div
                   className={cn(
                     'h-full rounded-full transition-all',
-                    item.status === 'completed' ? 'bg-status-success-mark' : 'bg-primary',
+                    item.status === 'completed' ? 'bg-status-success' : 'bg-primary',
                   )}
                   style={{ width: `${item.progress}%` }}
                 />
@@ -424,7 +424,7 @@ function SummaryBar({ summary }: { summary: { counts?: Record<string, number>; t
           aria-valuemax={100}
           aria-label={bilingualAria(milestoneEn('stat_rate'), milestoneEl('stat_rate'))}
         >
-          <div className="h-full rounded-full bg-status-success-mark transition-all" style={{ width: `${rate}%` }} />
+          <div className="h-full rounded-full bg-status-success transition-all" style={{ width: `${rate}%` }} />
         </div>
       </div>
     </div>

@@ -30,7 +30,7 @@ const relations = (list: IntroRelation[]) => ({
  * be for. The request goes to the intermediary, who decides whether to
  * forward it; nothing reaches the person until they do.
  */
-export function AskIntroButton({ targetId, targetName, className }: { targetId: string; targetName: string; className?: string }) {
+export function AskIntroButton({ targetId, targetName, className, initialNote }: { targetId: string; targetName: string; className?: string; initialNote?: string }) {
   const me = useStoredUser();
   const [open, setOpen] = useState(false);
   if (!me?.id || me.id === targetId) return null;
@@ -40,18 +40,18 @@ export function AskIntroButton({ targetId, targetName, className }: { targetId: 
       <Button size="sm" variant="outline" className={className} onClick={() => setOpen(true)} aria-label={bilingualAria(`Ask for an introduction to ${targetName}`, `Ζητήστε γνωριμία προς ${targetName}`)}>
         <BilingualText en="Ask for an introduction" el="Ζητήστε γνωριμία" compact />
       </Button>
-      {open ? <AskIntroDialog open={open} onOpenChange={setOpen} targetId={targetId} targetName={targetName} /> : null}
+      {open ? <AskIntroDialog open={open} onOpenChange={setOpen} targetId={targetId} targetName={targetName} initialNote={initialNote} /> : null}
     </>
   );
 }
 
-export function AskIntroDialog({ open, onOpenChange, targetId, targetName }: { open: boolean; onOpenChange: (v: boolean) => void; targetId: string; targetName: string }) {
+export function AskIntroDialog({ open, onOpenChange, targetId, targetName, initialNote }: { open: boolean; onOpenChange: (v: boolean) => void; targetId: string; targetName: string; /** A draft the page already wrote for this request (the scout's note): the field asks for one, so it opens filled and stays editable. */ initialNote?: string }) {
   const queryClient = useQueryClient();
   const { success } = useToast();
   const paths = useQuery({ queryKey: qk('intros', 'paths', targetId), queryFn: () => getIntroPaths(targetId), enabled: open });
   const [intermediaryId, setIntermediaryId] = useState('');
   const [cardId, setCardId] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initialNote ?? '');
   const [problem, setProblem] = useState<{ en: string; el: string } | null>(null);
   const data = paths.data;
   // The button names the person it goes to: «Αποστολή στον ενδιάμεσο» named

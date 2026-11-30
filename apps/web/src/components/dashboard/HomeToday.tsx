@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CfbGlyph, type CfbGlyphName } from '@/components/icons/CfbGlyph';
-import { SectionSticker, glyphStickerTint } from '@/components/dashboard/SectionSticker';
+import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { useLiveNotices, type LiveNotice } from '@/components/notifications/LiveNotices';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -100,7 +100,7 @@ export function HomeToday() {
     <Card data-home-today="">
       <CardContent className="space-y-2">
         <div className="flex items-center gap-2">
-          <SectionSticker glyph="update" tint="info" />
+          <SectionSticker glyph="update" />
           <h2 className="card-title"><BilingualText en="Today" el="Σήμερα" compact /></h2>
         </div>
         {since ? <p className="text-xs text-muted-foreground" data-home-since=""><BilingualText en={since.en} el={since.el} compact wrap /></p> : null}
@@ -110,7 +110,7 @@ export function HomeToday() {
         <ul className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-8" data-today-list="">
           {rows.map((row, index) => (
             <li key={row.key} data-row="" className={cn('flex items-center gap-3 border-border py-2', index > 0 && 'border-t', index === 1 && 'lg:border-t-0')}>
-              <SectionSticker glyph={row.glyph} tint={glyphStickerTint(row.glyph)} />
+              <SectionSticker glyph={row.glyph} />
               <Link href={row.href} className="tap-extend-y min-w-0 flex-1 text-sm text-foreground hover:text-primary-accessible">
                 <BilingualText en={row.en} el={row.el} compact wrap />
                 {/* The count as a small pill, the way the menu shows one, so

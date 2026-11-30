@@ -340,7 +340,7 @@ export default function MatchComparePage() {
                           <div key={person.userId} className="flex items-center gap-2 text-sm">
                             <span className="w-24 shrink-0 truncate text-foreground">{person.displayName.split(' ')[0]}</span>
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                              <span className={cn('block h-full rounded-full', lead === i ? 'bg-status-success-mark' : 'bg-primary/60')} style={{ width: `${values[i] ?? 0}%` }} />
+                              <span className={cn('block h-full rounded-full', lead === i ? 'bg-status-success' : 'bg-primary/60')} style={{ width: `${values[i] ?? 0}%` }} />
                             </span>
                             <span className={cn('w-10 text-right tabular-nums', lead === i ? 'font-semibold text-status-success' : 'text-muted-foreground')}>
                               {values[i] == null ? '—' : `${values[i]}%`}
@@ -384,7 +384,7 @@ export default function MatchComparePage() {
                         <td key={people[i].userId} className="px-4 py-3 align-middle">
                           <div className="flex items-center gap-3">
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                              <span className={cn('block h-full rounded-full', lead === i ? 'bg-status-success-mark' : 'bg-primary/60')} style={{ width: `${value ?? 0}%` }} />
+                              <span className={cn('block h-full rounded-full', lead === i ? 'bg-status-success' : 'bg-primary/60')} style={{ width: `${value ?? 0}%` }} />
                             </span>
                             <span className={cn('w-10 text-right tabular-nums', lead === i ? 'font-semibold text-status-success' : 'text-muted-foreground')}>
                               {value == null ? '—' : `${value}%`}

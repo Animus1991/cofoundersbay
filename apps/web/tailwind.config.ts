@@ -56,6 +56,7 @@ const config: Config = {
           // like every faint tint above. docs §54.
           subtle: 'hsl(var(--primary-mid) / 0.04)',
           muted: 'hsl(var(--primary-mid) / 0.18)',
+          soft: 'var(--primary-soft, hsl(var(--primary-mid) / 0.1))',
         },
         /** Dark ink for a label on any lively mark (status chips, dots with text). */
         ink: 'hsl(var(--ink))',

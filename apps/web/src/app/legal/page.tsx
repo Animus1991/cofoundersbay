@@ -139,7 +139,7 @@ export default function LegalHubPage() {
         {/* What to sort out, in the order it comes up: the reader's own list
             first (docs §115), the two documents to sign under it. */}
         <Card data-testid="legal-checklist">
-          <CardContent className="space-y-4 pt-5">
+          <CardContent className="space-y-5 pt-5">
             <CardHead
               title={<BilingualText en="Your legal checklist" el="Η νομική σας λίστα" compact />}
               subtitle={<BilingualText en="What a founding team in Greece usually sorts out, in the order it comes up. General guidance, not legal or tax advice: check each step with your lawyer and accountant. Ticks stay in this browser." el="Όσα συνήθως τακτοποιεί μια ιδρυτική ομάδα στην Ελλάδα, με τη σειρά που προκύπτουν. Γενική καθοδήγηση, όχι νομική ή φορολογική συμβουλή: ελέγξτε κάθε βήμα με τον δικηγόρο και τον λογιστή σας. Οι σημειώσεις μένουν σε αυτόν τον browser." wrap />}
@@ -155,7 +155,7 @@ export default function LegalHubPage() {
                     const template = item.template ? LEGAL_TEMPLATES.find((t) => t.id === item.template) : undefined;
                     const ticked = done.includes(item.id);
                     return (
-                      <li key={item.id} className="flex flex-wrap items-start gap-3 px-3 py-2.5">
+                      <li key={item.id} className="flex flex-wrap items-start gap-3 px-3 py-3">
                         <input
                           id={`legal-step-${item.id}`}
                           type="checkbox"
@@ -188,15 +188,15 @@ export default function LegalHubPage() {
         {/* The two things to do first, before any template. */}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[2fr_1fr]">
           <Card className="border-status-danger-border/40">
-            <CardContent className="space-y-3 pt-5">
+            <CardContent className="space-y-4 pt-5">
               <CardHead
                 mark={<ShieldAlert className={cn('icon-md', STATUS.danger.icon)} aria-hidden="true" />}
                 title={<BilingualText en="Sign these first" el="Υπογράψτε πρώτα αυτά" compact />}
                 subtitle={<BilingualText en="The two documents a lawyer asks about before anything else." el="Τα δύο έγγραφα που ρωτά πρώτα ένας δικηγόρος." wrap />}
               />
-              <ul className="space-y-2" data-testid="legal-critical-list">
+              <ul className="space-y-3" data-testid="legal-critical-list">
                 {critical.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 px-3 py-2">
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 px-3 py-3">
                     <span className="min-w-0 text-sm font-medium">{say(t.name)}</span>
                     <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => ask(draftPrompt(t))} data-testid={`legal-critical-draft-${t.id}`}>
                       <Sparkles className="icon-sm" aria-hidden="true" />
@@ -209,7 +209,7 @@ export default function LegalHubPage() {
           </Card>
 
           <Card>
-            <CardContent className="space-y-3 pt-5">
+            <CardContent className="space-y-4 pt-5">
               <CardHead
                 mark={<CalendarClock className="icon-md text-primary-accessible" aria-hidden="true" />}
                 title={<BilingualText en="Legal office hours" el="Νομικές ώρες γραφείου" compact />}
@@ -250,7 +250,7 @@ export default function LegalHubPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="legal-template-grid">
             {templates.map((t) => (
               <Card key={t.id} className="flex flex-col" data-testid={`legal-template-${t.id}`}>
-                <CardContent className="flex flex-1 flex-col gap-3 pt-5">
+                <CardContent className="flex flex-1 flex-col gap-5 pt-5">
                   <CardHead
                     mark={<FileText className="icon-md text-muted-foreground" aria-hidden="true" />}
                     title={say(t.name)}
@@ -263,7 +263,7 @@ export default function LegalHubPage() {
                     asideStays
                   />
                   <p className="card-body text-muted-foreground">{say(t.description)}</p>
-                  <p className="rounded-xl bg-secondary/60 px-3 py-2 text-xs leading-snug">
+                  <p className="rounded-xl bg-secondary/60 px-3 py-2.5 text-xs leading-snug">
                     <span className="font-medium"><BilingualText en="Decide first:" el="Αποφασίστε πρώτα:" compact /></span>{' '}
                     {say(t.decide)}
                   </p>

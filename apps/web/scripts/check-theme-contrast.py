@@ -75,6 +75,10 @@ for m in re.finditer(r'(?m)^\s*([^{}]+?)\s*\{', css_noc):
         aliases.append((vm.group(1), vm.group(2)))
     for vm in re.finditer(r'--([\w-]+)\s*:\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%', body):
         vars_[vm.group(1)] = hsl_to_rgb(float(vm.group(2)), float(vm.group(3)), float(vm.group(4)))
+    # A token may also be written as a resolved colour (`--primary-soft:
+    # hsl(150 34.375% 87.451%)`) where a theme names a solid tint.
+    for vm in re.finditer(r'--([\w-]+)\s*:\s*hsl\(\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%\s*\)', body):
+        vars_[vm.group(1)] = hsl_to_rgb(float(vm.group(2)), float(vm.group(3)), float(vm.group(4)))
     if not vars_ and not aliases:
         continue
     for sel in header.split(','):

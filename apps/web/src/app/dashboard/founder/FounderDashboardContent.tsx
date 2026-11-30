@@ -744,7 +744,7 @@ export default function FounderDashboardContent() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
-                  <SectionSticker glyph="flag" tint="success" />
+                  <SectionSticker glyph="flag" />
                   <BilingualText en={dashboardEn('milestones')} el={dashboardEl('milestones')} compact />
                   {/* No "5/12" here: the Milestones tile above says it and the
                       line under the rows says what is beyond them (docs §124Α). */}
@@ -837,7 +837,7 @@ export default function FounderDashboardContent() {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
-            <SectionSticker glyph="wallet" tint="success" />
+            <SectionSticker glyph="wallet" />
             <BilingualText en={dashboardEn('fundraising')} el={dashboardEl('fundraising')} compact />
           </CardTitle>
           <AIInsightButton
@@ -921,7 +921,7 @@ export default function FounderDashboardContent() {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
-            <SectionSticker glyph="matches" tint="accent" />
+            <SectionSticker glyph="matches" />
             <BilingualText en={dashboardEn('top_matches')} el={dashboardEl('top_matches')} compact />
           </CardTitle>
           <AIInsightButton
@@ -980,7 +980,7 @@ export default function FounderDashboardContent() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
-                  <SectionSticker glyph="shield" tint="neutral" />
+                  <SectionSticker glyph="shield" />
                   <BilingualText en={dashboardEn('profile_strength')} el={dashboardEl('profile_strength')} />
                 </CardTitle>
                 <AIInsightButton
@@ -1110,7 +1110,7 @@ export default function FounderDashboardContent() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-start gap-2">
-                <SectionSticker glyph="spark" tint="info" />
+                <SectionSticker glyph="spark" />
                 <BilingualText en={dashboardEn('recent_activity')} el={dashboardEl('recent_activity')} compact wrap />
               </CardTitle>
             </CardHeader>
@@ -1141,7 +1141,7 @@ export default function FounderDashboardContent() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-start gap-2">
-                <SectionSticker glyph="calendar" tint="warning" />
+                <SectionSticker glyph="calendar" />
                 <BilingualText en={dashboardEn('upcoming')} el={dashboardEl('upcoming')} compact wrap />
               </CardTitle>
             </CardHeader>

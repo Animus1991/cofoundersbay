@@ -99,46 +99,68 @@ export function BookingCard({
   };
 
   return (
-    <Card className="card-interactive">
+    <Card className="card-interactive [container-type:inline-size]">
       <CardContent className="space-y-3">
-        <CardHead
-          mark={<SessionDateTile date={start} face={other ? { src: other.avatarUrl, name: other.displayName } : null} />}
-          title={(
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              <PersonHovercard userId={otherUserId}><Link href={`/profiles/${otherUserId}`}
-                className="transition-colors hover:text-primary-accessible"
-              >{other.displayName}</Link></PersonHovercard>
-              <span className="text-xs font-normal text-muted-foreground">
-                {isMentor
-                  ? <BilingualText en="(mentee)" el="(καθοδηγούμενο μέλος)" compact />
-                  : <BilingualText en="(mentor)" el="(μέντορας)" compact />}
-              </span>
-            </span>
-          )}
-          subtitle={(
-            <>
-              <LocalTime value={start} />
-              {' – '}
-              <LocalTime value={end} />
-              {/* Where the session lives, beside its time: after the state
-                  pill it wrapped alone onto a line of its own («· Κράτηση»),
-                  and two pills side by side read as one phrase (docs §70). */}
-              {showSource && (
-                <> · <BilingualText en="Booking" el="Κράτηση" compact /></>
+        {/* The card reads as eight equal widths (`.card-eighths`), like the
+            scout proposal's: the session's date and person hold the first
+            two; the details zone holds the rest — the status at its right
+            edge while the booking's note is bound to the middle five eighths.
+            Inside a card-grid-lg cell (two across) it stays stacked. */}
+        <div className="card-eighths">
+          <div className="eighths-head space-y-3">
+            <CardHead
+              mark={<SessionDateTile date={start} face={other ? { src: other.avatarUrl, name: other.displayName } : null} />}
+              title={(
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <PersonHovercard userId={otherUserId}><Link href={`/profiles/${otherUserId}`}
+                    className="transition-colors hover:text-primary-accessible"
+                  >{other.displayName}</Link></PersonHovercard>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {isMentor
+                      ? <BilingualText en="(mentee)" el="(καθοδηγούμενο μέλος)" compact />
+                      : <BilingualText en="(mentor)" el="(μέντορας)" compact />}
+                  </span>
+                </span>
               )}
-            </>
-          )}
-          aside={showStatus ? <StatusText value={booking.status} tone={STATUS_TONES[booking.status]} /> : undefined}
-        />
-        <div>
+              subtitle={(
+                <>
+                  <LocalTime value={start} />
+                  {' – '}
+                  <LocalTime value={end} />
+                  {/* Where the session lives, beside its time: after the state
+                      pill it wrapped alone onto a line of its own («· Κράτηση»),
+                      and two pills side by side read as one phrase (docs §70). */}
+                  {showSource && (
+                    <> · <BilingualText en="Booking" el="Κράτηση" compact /></>
+                  )}
+                </>
+              )}
+            />
+          </div>
+          <div className="eighths-zone">
+            {showStatus ? (
+              <div className="flex items-center justify-end gap-2">
+                <StatusText value={booking.status} tone={STATUS_TONES[booking.status]} />
+              </div>
+            ) : null}
             {isMentor && booking.status === 'requested' && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 <BilingualText en="Awaiting your confirmation" el="Περιμένει την επιβεβαίωσή σας" compact />
               </p>
             )}
-
+            {/* `.eighths-text`: the note's five eighths are the zone's own
+                columns (3–7 of the card's eight), so the bound is a column
+                line, not a percentage approximation of one. */}
+            {booking.notes && (
+              <p className="eighths-text card-body italic text-muted-foreground line-clamp-2">
+                <Quoted>{booking.notes}</Quoted>
+              </p>
+            )}
+          </div>
+          {/* Duration and meeting type read as one dotted-facts row under the
+              columns — the card's facts row, from the left edge. */}
+          <div className="card-eighths-facts">
             <FactLine
-              className="mt-1"
               items={[
                 <BilingualText key="len" en={`${Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000))} min`} el={`${Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000))} λεπτά`} compact />,
                 MEETING_TYPE_LABEL[booking.meetingType]
@@ -146,12 +168,9 @@ export function BookingCard({
                   : booking.meetingType,
               ]}
             />
-
-            {booking.notes && (
-              <p className="card-body mt-2 italic text-muted-foreground line-clamp-2">
-                <Quoted>{booking.notes}</Quoted>
-              </p>
-            )}
+          </div>
+        </div>
+        <div>
 
             {isPast && (booking.status === 'completed' || booking.status === 'confirmed') && (
               <div className="mt-3">

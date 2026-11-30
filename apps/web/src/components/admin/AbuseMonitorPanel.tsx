@@ -56,7 +56,7 @@ const STATUSES = ['pending', 'reviewed', 'actioned', 'dismissed'];
 
 function SeverityBar({ v }: { v: number }) {
   const pct = Math.round(v * 100);
-  const color = pct >= 70 ? 'bg-status-danger-mark' : pct >= 40 ? 'bg-status-warning-mark' : 'bg-status-success-mark';
+  const color = pct >= 70 ? 'bg-status-danger' : pct >= 40 ? 'bg-status-warning' : 'bg-status-success';
   return (
     // The figure first, on the row's axis, then its bar.
     <div className="flex items-center gap-2">

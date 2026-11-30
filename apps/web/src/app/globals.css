@@ -559,23 +559,17 @@ html {
     --ring: 198.05 37% 43.5%;
   }
   html[data-theme="minimal"] {
-    /* The button fill is the lightest this green can be while white
-       letters still clear 4.5:1 (rgb(56, 134, 58), 4.53:1). The pale
-       rgb(188, 227, 189) left white at 1.4:1. */
-    --primary: 121.54 41.05% 37.3%;       /* #38863a, buttons, white label */
-    --mint-mark: 138.7 30.3% 56.2%;       /* #6db183 rgb(109, 177, 131): #71b687, 2% darker in OKLab lightness. Bay and profile fills */
-    --mint-ring: 162.7 20.4% 43.3%;       /* Original mint outlines and rings. */
-    --mint-action: 162.7 20.4% 40.5%;     /* Same hue; white labels now clear 4.5:1. */
-    --mint-button-ink: 138.5 36% 18.5%;   /* #1e4029, kept for the contrast record. Buttons no longer use it: white on the pastel is 2.27:1 */
-    --mint-ring-hover: 138.2 33.9% 55.5%; /* leftover hover of the pastel fill; buttons now darken --primary */
-    --meter-apricot: 22.6 81.4% 68.5%;    /* #f09f6d, the Apricot theme's apricot */
-    --meter-lilac: 250 74% 63.9%;         /* #765fe7, the Light theme's lilac */
-    --primary-foreground: 0 0% 100%;      /* white letters on mint buttons */
-    --primary-mid: 120 41.74% 58%;        /* tints only (/5../40); the same green, 20% more chroma */
-    --primary-accessible: 120 32% 30.5%;  /* #356735, links, >=5:1 on a card */
+    /* One mint in two steps: the ink carries actions (buttons, switches,
+       the chosen option, links, focus); the pale tint carries surfaces
+       (header bands, icon wells, initials). */
+    --primary: 154.7368 32.7586% 22.7451%;        /* #274d3d; white label 9.48:1, 8.58:1 on the card */
+    --primary-foreground: 0 0% 100%;
+    --primary-mid: 150 45% 40%;                   /* tints only (/5../40), the same hue */
+    --primary-accessible: 154.7368 32.7586% 22.7451%;
+    --primary-soft: hsl(150 34.375% 87.451%);     /* #d4eadf, the owner's mint; the ink on it 7.51:1 */
     --accent: 43 24.1% 82.9%;             /* Windsurf active nav #ded8c9 */
     --accent-foreground: 30 9% 18%;
-    --ring: 120 32% 36%;
+    --ring: 154.7368 32.7586% 22.7451%;
   }
   html[data-theme="apricot"] {
     --primary: 28 76% 39.5%;              /* white label, 4.62:1 */
@@ -3905,14 +3899,6 @@ a[class~="inline-flex"]:has(> :not(svg):not(.sr-only):not(.hidden):not([class~="
   flex-shrink: 0;
 }
 
-/* Progress tracks: a thin grey rail, a quiet fill. */
-#main-content [role="progressbar"] {
-  background-color: hsl(var(--foreground) / 0.06);
-}
-#main-content [role="progressbar"] > * {
-  background-color: hsl(var(--foreground) / 0.22);
-}
-
 /* ── Fields: a whisper at rest, the accent while typing ──────────────────
    --input sits at the card's own hairline (~1.18), so a field at rest is
    found by its fill, label and placeholder, as on windsurf.com. While it has
@@ -4760,165 +4746,25 @@ h2.card-title {
   scale: 0.97;
 }
 
-/* Mint marks and outlines keep their original hues; lettering uses action ink. */
-html[data-theme="minimal"] [data-logotype] [class~='text-primary'] {
-  color: hsl(var(--primary));
-}
+/* Mint: round marks, rings and thin theme edges get the solid ink edge —
+   a wash of the tint would read as nothing on the cream card. */
 html[data-theme="minimal"] [class~='rounded-full'][class*='ring-primary'] {
-  --tw-ring-color: hsl(var(--mint-ring));
+  --tw-ring-color: hsl(var(--primary));
 }
-html[data-theme="minimal"] :not(button):not(a)[class~='rounded-full'][class~='bg-primary'] {
-  background-color: hsl(var(--mint-mark));
-}
-html[data-theme="minimal"] :not(button):not(a)[class~='rounded-full'][class~='bg-primary'][class~='text-primary-foreground'] {
-  background-color: hsl(var(--mint-action));
-  color: hsl(var(--primary-foreground));
-}
-html[data-theme="minimal"] :not(button):not(a)[class~='h-full']:is([class~='bg-primary'], [class~='bg-primary/50'], [class~='bg-primary/60'], [class~='bg-primary/70'], [class~='bg-primary/80'], [class*='bg-status-success-mark'], [class*='bg-status-warning-mark']) {
-  background-color: hsl(var(--meter-apricot));
-}
-html[data-theme="minimal"] #main-content [role='progressbar'] > * {
-  background-color: hsl(var(--meter-apricot));
-}
-html[data-theme="minimal"] #main-content [data-meter='lilac'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-lilac));
-}
-
-/* Achievement meters borrow the other themes' lively accents and never the
-   accent of the theme they sit in. Mint already does this above (apricot
-   for ordinary bars, lilac for data-meter="lilac") and is left as it is.
-   Light is lilac #765fe7, so its bars are mint, apricot and cyan.
-   Apricot's bars are mint, lilac and cyan. Cyan's bars are mint, apricot
-   and lilac. Slots 0, 1 and 2 are those three colours in that order.
-   Type sizes and the space between lines are not part of these rules. */
-:root {
-  --meter-mint: 138.7 30.3% 56.2%;      /* #6db183, the Mint mark */
-  --meter-apricot: 22.6 81.4% 68.5%;    /* #f09f6d, the Apricot accent */
-  --meter-lilac: 250 74% 63.9%;         /* #765fe7, the Light lilac */
-  --meter-cyan: 198.05 67.21% 64.12%;   /* #66bce1, the Cyan accent */
-}
-html.light:not([data-theme]) #main-content [role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html.light:not([data-theme]) #main-content [data-meter-slot='0'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html.light:not([data-theme]) #main-content [data-meter-slot='1'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-apricot));
-}
-html.light:not([data-theme]) #main-content [data-meter-slot='2'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-cyan));
-}
-html.light:not([data-theme]) :not(button):not(a)[class~='h-full']:is([class~='bg-primary'], [class~='bg-primary/50'], [class~='bg-primary/60'], [class~='bg-primary/70'], [class~='bg-primary/80']) {
-  background-color: hsl(var(--meter-cyan));
-}
-html[data-theme="apricot"] #main-content [role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="apricot"] #main-content [data-meter-slot='0'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="apricot"] #main-content [data-meter-slot='1'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-lilac));
-}
-html[data-theme="apricot"] #main-content [data-meter-slot='2'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-cyan));
-}
-html[data-theme="apricot"] :not(button):not(a)[class~='h-full']:is([class~='bg-primary'], [class~='bg-primary/50'], [class~='bg-primary/60'], [class~='bg-primary/70'], [class~='bg-primary/80']) {
-  background-color: hsl(var(--meter-lilac));
-}
-html[data-theme="alliance"] #main-content [role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="alliance"] #main-content [data-meter-slot='0'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="alliance"] #main-content [data-meter-slot='1'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-apricot));
-}
-html[data-theme="alliance"] #main-content [data-meter-slot='2'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-lilac));
-}
-html[data-theme="alliance"] :not(button):not(a)[class~='h-full']:is([class~='bg-primary'], [class~='bg-primary/50'], [class~='bg-primary/60'], [class~='bg-primary/70'], [class~='bg-primary/80']) {
-  background-color: hsl(var(--meter-apricot));
-}
-/* Terracotta bars borrow mint, lilac and cyan — hues far from the mauve
-   accent, so a bar never reads as the theme's own colour. */
-html[data-theme="terra"] #main-content [role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="terra"] #main-content [data-meter-slot='0'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="terra"] #main-content [data-meter-slot='1'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-lilac));
-}
-html[data-theme="terra"] #main-content [data-meter-slot='2'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-cyan));
-}
-html[data-theme="terra"] :not(button):not(a)[class~='h-full']:is([class~='bg-primary'], [class~='bg-primary/50'], [class~='bg-primary/60'], [class~='bg-primary/70'], [class~='bg-primary/80']) {
-  background-color: hsl(var(--meter-lilac));
-}
-html[data-theme="minimal"] .avatar-initials[class*='bg-primary/10'] {
-  background-color: hsl(var(--mint-mark) / 0.38);
-}
-html[data-theme="minimal"] .avatar-initials[class*='bg-primary/15'] {
-  background-color: hsl(var(--mint-mark) / 0.53);
-}
-html[data-theme="minimal"] .avatar-initials[class*='bg-primary/20'] {
-  background-color: hsl(var(--mint-mark) / 0.68);
-}
-html[data-theme="minimal"] :is([class~='h-6'], [class~='h-7'], [class~='h-8']) > .avatar-initials[class*='bg-primary/10'] {
-  background-color: hsl(var(--mint-mark) / 0.55);
-}
-html[data-theme="minimal"] :is([class~='h-6'], [class~='h-7'], [class~='h-8']) > .avatar-initials[class*='bg-primary/15'] {
-  background-color: hsl(var(--mint-mark) / 0.77);
-}
-html[data-theme="minimal"] :is([class~='h-6'], [class~='h-7'], [class~='h-8']) > .avatar-initials[class*='bg-primary/20'] {
-  background-color: hsl(var(--mint-mark) / 0.99);
-}
-/* A circle whose edge is the green, not a filled button: the help book,
-   and the same border on a profile-sized mark. The edge is #588578.
-   Filled buttons use the same green with white letters, set below. */
 html[data-theme="minimal"] [class~='rounded-full']:is([class~='border-primary'], [class~='border-primary/15'], [class~='border-primary/20'], [class~='border-primary/30']):not([class~='bg-primary']),
 html[data-theme="minimal"] #main-content [class~='rounded-full']:is([class~='border-primary'], [class~='border-primary/15'], [class~='border-primary/20'], [class~='border-primary/30']):not([class~='bg-primary']) {
-  border-color: hsl(var(--mint-ring));
-}
-html[data-theme="minimal"] [class~='rounded-full']:is([class~='border-primary'], [class~='border-primary/15'], [class~='border-primary/20'], [class~='border-primary/30']):not([class~='bg-primary']):is([class~='h-7'], [class~='h-8'], [class~='h-9'], [class~='h-11'], [class~='w-7'], [class~='w-8'], [class~='w-9'], [class~='w-11']),
-html[data-theme="minimal"] #main-content [class~='rounded-full']:is([class~='border-primary'], [class~='border-primary/15'], [class~='border-primary/20'], [class~='border-primary/30']):not([class~='bg-primary']):is([class~='h-7'], [class~='h-8'], [class~='h-9'], [class~='h-11'], [class~='w-7'], [class~='w-8'], [class~='w-9'], [class~='w-11']) {
-  border-color: hsl(var(--mint-ring));
-}
-html[data-theme="minimal"] circle.stroke-primary {
-  stroke: hsl(var(--mint-ring));
-}
-html[data-theme="minimal"] [class~='rounded-full']:is([class~='border-primary'], [class~='border-primary/15'], [class~='border-primary/20'], [class~='border-primary/30']):not([class~='bg-primary']) [class~='text-primary'] {
-  color: hsl(var(--mint-ring));
-}
-html[data-theme="minimal"] [data-card-mark] circle[stroke='hsl(var(--primary))'] {
-  stroke: hsl(var(--mint-ring));
+  border-color: hsl(var(--primary));
 }
 html[data-theme="minimal"] [data-card-mark] circle[stroke*='0.45'] {
-  stroke: hsl(var(--mint-ring));
+  stroke: hsl(var(--primary));
 }
-/* Mint has a separate action fill: its decorative ring gives white text only 4.17:1. */
-html[data-theme="minimal"] :is(button, a, [role='button'], [data-slot='button'])[class~='bg-primary'] {
-  background-color: hsl(var(--mint-action));
-  color: hsl(var(--primary-foreground));
-  border-color: hsl(var(--mint-action));
+html[data-theme="minimal"] .avatar-initials:is([class*='bg-primary/10'], [class*='bg-primary/15'], [class*='bg-primary/20']) {
+  background-color: var(--primary-soft);
 }
-html[data-theme="minimal"] :is(button, a, [role='button'], [data-slot='button'])[class~='bg-primary']:hover {
-  background-color: color-mix(in hsl, hsl(var(--mint-action)) 86%, black);
-  color: hsl(var(--primary-foreground));
-  border-color: color-mix(in hsl, hsl(var(--mint-action)) 86%, black);
-}
+/* Chat's own bubble is a primary/10 wash in markup (ChatWindow); in Mint
+   it carries the ink like the other chat panes' own bubbles do. */
 html[data-theme="minimal"] [data-own-message] {
-  background-color: hsl(var(--mint-action));
-  color: hsl(var(--primary-foreground));
-}
-/* The active tab's solid fill is the same green the theme repaints filled
-   buttons to; without this it would render in --primary's dark teal. */
-html[data-theme="minimal"] .tab-strip [role='tab'][data-state='active'] {
-  background-color: hsl(var(--mint-action));
+  background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
 }
 
@@ -4981,6 +4827,28 @@ button[aria-pressed='true'][class~='border-primary']:not([role='combobox']):not(
 ):is([class~='rounded-full'], [class~='rounded-md']):is(:not([class~='border']), [class~='border-transparent'], [class~='border-0']):not(.avatar-initials):not([aria-pressed='true']):not([data-state='active']):not([data-slot='button']) {
   padding-left: 0;
   padding-right: 0;
+}
+
+/* In a card a state or kind word is ink, same as the badge rule above: the
+   tinted field behind "In discussion", "Need" or "Part time" was a stain on
+   the prose. The word keeps its colour, its dot or glyph; a control, a
+   count chip and a round icon well keep their shape (the well's fill is the
+   icon's ground, not a label behind a word). */
+:is([data-card], article) :is(
+  [data-status-pill],
+  [data-kind-pill],
+  [class*='bg-status-success-bg'],
+  [class*='bg-status-warning-bg'],
+  [class*='bg-status-danger-bg'],
+  [class*='bg-status-info-bg'],
+  [class*='bg-status-accent-bg'],
+  [class*='bg-status-neutral-bg']
+):is([data-status-pill], [data-kind-pill], [class~='rounded-full']):not(:has(> svg:only-child)):not(button):not(a):not([role='button']):not([data-chip]):not(.avatar-initials):not([aria-pressed='true']):not([data-state='active']):not([data-slot='button']) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 /* A description inside a card (a muted sentence that clamps or reads
@@ -5301,8 +5169,8 @@ html[data-theme="studio"] aside[data-sidenav] {
 }
 
 /* The selected destination is an ink pill with white words, as in the
-   prototype's sidebar and drawer; the thin left bar it replaces is hidden,
-   and a count on it turns white so it does not vanish into the ink. */
+   prototype's sidebar and drawer; a count on it turns white so it does not
+   vanish into the ink. */
 html[data-theme="studio"] [data-sidenav] a[aria-current='page'] {
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
@@ -5313,12 +5181,26 @@ html[data-theme="studio"] [data-sidenav] a[aria-current='page'] :is(.text-foregr
 html[data-theme="studio"] [data-sidenav] a[aria-current='page'] .cfb-glyph [data-accent] {
   color: inherit;
 }
-html[data-theme="studio"] [data-sidenav] a[aria-current='page'] [data-active-bar] {
-  display: none;
-}
 html[data-theme="studio"] [data-sidenav] a[aria-current='page'] [class~='bg-primary'] {
   background-color: hsl(var(--primary-foreground));
   color: hsl(var(--primary));
+}
+html[data-theme="studio"] [data-sidenav] a[aria-current='page'] [data-nav-well] {
+  background-color: hsl(0 0% 100% / 0.1);
+  color: inherit;
+}
+
+/* Every other theme marks the selected destination with the soft wash, but
+   the wash alone sits ~1.1:1 on the rail — a one-pixel line of the theme's
+   ink inside the row says "you are here", and the well deepens a step so its
+   shape survives on the wash. Studio keeps its own ink pill and white well
+   above; its selectors are more specific and win. */
+[data-sidenav] a[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px hsl(var(--primary-accessible) / 0.35);
+}
+[data-sidenav] a[aria-current='page'] [data-nav-well] {
+  background-color: hsl(var(--primary-accessible) / 0.14);
+  color: hsl(var(--primary-accessible));
 }
 
 /* What comes next is the one inverted surface on a home: an ink card with
@@ -5358,32 +5240,6 @@ html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-
 html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-next-ask]:hover {
   background-color: hsl(0 0% 100% / 0.1);
   color: hsl(var(--primary-foreground));
-}
-
-/* Achievement meters keep the lively accents of the other themes (lilac,
-   mint, apricot); an ordinary progress bar is ink, as in the prototype. */
-html[data-theme="studio"] #main-content [data-meter-slot='0'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-lilac));
-}
-html[data-theme="studio"] #main-content [data-meter-slot='1'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html[data-theme="studio"] #main-content [data-meter-slot='2'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-apricot));
-}
-
-/* Dark had no meter rules, so every slotted meter drew foreground at 22%
-   (about 1.6:1 against its track), below the 3:1 a graphic that carries a
-   reading needs (docs §124Α). The same three accents as the light themes;
-   lilac #765fe7 is about 3.9:1 on the dark card. */
-html.dark:not([data-theme]) #main-content [data-meter-slot='0'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-lilac));
-}
-html.dark:not([data-theme]) #main-content [data-meter-slot='1'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-mint));
-}
-html.dark:not([data-theme]) #main-content [data-meter-slot='2'][role='progressbar'] > * {
-  background-color: hsl(var(--meter-apricot));
 }
 
 html[data-theme="studio"] ::selection {
@@ -5569,15 +5425,66 @@ html[data-theme="studio"][data-variant="graphite"] {
    One utility for every "column of full-width card rows" list: as many
    --card-min columns as fit, equal gaps, cards top-aligned. `.card-grid-lg`
    is for wide cards that want two across from ~1100px of content. Headings
-   between groups span the row with `col-span-full`. */
+   between groups span the row with `col-span-full`.
+   28rem is the min a card wants for its head line, a body row and a fact row
+   in both languages — at 26rem four-across card reads wrapped every line. */
 .card-grid {
   display: grid;
   gap: 1rem;
   align-items: start;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 26rem)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 28rem)), 1fr));
 }
 .card-grid-lg {
   --card-min: 40rem;
+}
+
+/* ── Card eighths (docs §135 A1.4) ──────────────────────────────────────
+   One utility for the "person beside their text" anatomy the scout proposal
+   card set: `.card-eighths` wraps the card body as a grid — the identity
+   (`.eighths-head`) holds the first two eighths, the content zone
+   (`.eighths-zone`) the other six. Inside the zone every child runs to the
+   card's right edge except `.eighths-text`, bound to the middle five
+   eighths (card columns 3–7); `.card-eighths-facts` is a full-width row
+   (dotted facts) from the card's left edge under both columns.
+   The split needs a real card width, so it answers the card's own
+   container (the card carries `[container-type:inline-size]`): inside a
+   `card-grid` cell the card stays stacked. 640px sits between a grid cell
+   (~520–580px) and a full column (690px+); rem would drift with the
+   platform's scaled root font size. */
+.card-eighths {
+  display: grid;
+  gap: 1rem;
+}
+.card-eighths > * {
+  min-width: 0;
+}
+.card-eighths-facts {
+  grid-column: 1 / -1;
+}
+.eighths-zone {
+  display: grid;
+  gap: 0.375rem;
+}
+.eighths-zone > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+@container (min-width: 640px) {
+  .card-eighths {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .eighths-head {
+    grid-column: span 2 / span 2;
+  }
+  .eighths-zone {
+    grid-column: span 6 / span 6;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 1rem;
+    align-content: start;
+  }
+  .eighths-zone > .eighths-text {
+    grid-column: span 5 / span 5;
+  }
 }
 
 /* A printed spine identifies the section without a layout border. */
@@ -5589,8 +5496,8 @@ html[data-theme="studio"][data-variant="graphite"] {
 }
 
 .choice-strip > button[aria-pressed="true"] {
-  color: hsl(var(--status-info-fg));
-  background-color: hsl(var(--status-info-bg));
+  color: hsl(var(--primary-accessible));
+  background-color: var(--primary-soft, hsl(var(--primary-mid) / 0.1));
   box-shadow: inset 0 -2px currentColor;
 }
 /* A failed read is not an empty list: preserve the user's retry action

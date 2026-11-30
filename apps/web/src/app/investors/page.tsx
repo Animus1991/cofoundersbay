@@ -279,7 +279,7 @@ export default function InvestorsPage() {
   ];
 
   return (
-    <AppShell showHelp rail={rail} titleSticker={{ glyph: 'scout', tint: 'success' }}>
+    <AppShell showHelp rail={rail} titleSticker={{ glyph: 'scout' }}>
       <div className="space-y-6 pb-10">
         {showDemoData && (
           <SampleDataNotice
@@ -356,7 +356,9 @@ export default function InvestorsPage() {
                 </Card>
               ))
             : (
-              // A card grid from ~26rem columns at wide widths (docs §135 A2).
+              // A card grid from ~28rem columns (docs §135 A2): the card
+              // carries a type·firm·role line that runs three lines in
+              // Greek, the thesis, the cheque and the actions.
               <div className="card-grid">
                 {filtered.map((inv) => (
                   <InvestorCard key={inv.id} investor={inv} saved={isSaved(inv)} onToggleSave={() => void toggleSave(inv)} />

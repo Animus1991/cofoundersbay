@@ -70,7 +70,7 @@ export function HomeEventStrip() {
     <section className="space-y-3" aria-labelledby="home-events">
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <SectionSticker glyph="calendar" tint="warning" />
+          <SectionSticker glyph="calendar" />
           {/* "Coming up", not "for you": the strip is the next six, in date
               order, for everyone (docs §143). */}
           <h2 id="home-events" className="card-title"><BilingualText en="Coming up" el="Επόμενες εκδηλώσεις" compact /></h2>

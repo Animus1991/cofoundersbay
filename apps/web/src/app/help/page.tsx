@@ -516,7 +516,7 @@ export default function HelpPage() {
 
         {/* Contact Support */}
         <Card>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-4">
             <CardHead
               titleAs="h2"
               mark={

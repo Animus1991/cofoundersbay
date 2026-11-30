@@ -282,7 +282,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
     <section ref={section} className="space-y-3" aria-labelledby="home-around-you" data-home-feed="">
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <SectionSticker glyph="feed" tint="primary" />
+          <SectionSticker glyph="feed" />
           <h2 id="home-around-you" className="card-title"><BilingualText en="Around you" el="Γύρω σας" compact /></h2>
         </div>
         <SectionLink href="/feed" en="The whole feed" el="Όλη η ροή" />

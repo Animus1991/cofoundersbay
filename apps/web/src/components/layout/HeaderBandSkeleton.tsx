@@ -1,8 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { deriveTitleSticker } from '@/lib/title-sticker';
-import { STICKER_BAND_BG } from '@/components/dashboard/SectionSticker';
+import { PAGE_BAND } from '@/components/dashboard/SectionSticker';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -13,12 +11,10 @@ import { cn } from '@/lib/utils';
  * and nothing jumps when the header arrives.
  */
 export function HeaderBandSkeleton({ className }: { className?: string }) {
-  const pathname = usePathname() ?? '/';
-  const tint = deriveTitleSticker(pathname)?.tint ?? 'neutral';
   return (
     <div
       data-header-band-skeleton=""
-      className={cn('rounded-2xl px-3 py-3 sm:rounded-3xl sm:px-6 sm:py-5', STICKER_BAND_BG[tint], className)}
+      className={cn('rounded-2xl px-3 py-3 sm:rounded-3xl sm:px-6 sm:py-5', PAGE_BAND, className)}
     >
       <div className="flex items-center gap-2.5">
         <Skeleton className="h-9 w-9 rounded-2xl sm:h-11 sm:w-11" />

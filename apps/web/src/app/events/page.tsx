@@ -339,7 +339,7 @@ export default function EventsPage() {
     <AppShell
       rail={rail}
       showHelp
-      titleSticker={{ glyph: 'calendar', tint: 'warning' }}
+      titleSticker={{ glyph: 'calendar' }}
       askAi={ASK.events}
       actions={
         <Button className="gap-2" asChild>
@@ -504,7 +504,7 @@ export default function EventsPage() {
                 {featured && (
                   <div className="mb-6">
                     <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
-                      <SectionSticker glyph="calendar" tint="warning" />
+                      <SectionSticker glyph="calendar" />
                       <BilingualText en={firstLabel.en} el={firstLabel.el} compact />
                     </h2>
                     {/* The photo hero from md; the wave-1 compact row on a

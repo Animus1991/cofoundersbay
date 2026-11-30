@@ -163,7 +163,7 @@ function EndorsementCard({
       // Waiting on the reader: a warning edge, not an amber-filled card.
       waitingOnMe && 'border-l-2 border-l-status-warning',
     )}>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
         <CardHead
           mark={(
             <Link href={`/profiles/${user.id}`} aria-label={bilingualInline(`Open ${user.name}'s profile`, `Άνοιγμα προφίλ: ${user.name}`)}>
@@ -198,7 +198,7 @@ function EndorsementCard({
         />
         {/* The skill, the quote and what the platform saw of the work all
             start on the avatar's edge, like every card's content. */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {endorsement.skill ? <p className="text-xs font-medium text-muted-foreground">{endorsement.skill}</p> : null}
           <blockquote className="card-body italic text-muted-foreground">{endorsement.content}</blockquote>
           <EndorsementBasisLine basis={endorsement.basis} />

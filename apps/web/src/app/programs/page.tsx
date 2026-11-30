@@ -612,7 +612,7 @@ export default function ProgramsPage() {
     <AppShell
       showHelp
       rail={rail}
-      titleSticker={{ icon: Rocket, tint: 'success' }}
+      titleSticker={{ icon: Rocket }}
       actions={
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isRefetching}>
           {isRefetching ? <Loader2 className="icon-sm animate-spin mr-1.5" /> : <RefreshCw className="icon-sm mr-1.5" />}

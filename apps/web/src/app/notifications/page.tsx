@@ -649,7 +649,7 @@ export default function NotificationsPage() {
     <AppShell
       title={notificationsEn('page_title')}
       titleEl={notificationsEl('page_title')}
-      titleSticker={{ glyph: 'bell', tint: 'warning' }}
+      titleSticker={{ glyph: 'bell' }}
       description={notificationsEn('page_description')}
       descriptionEl={notificationsEl('page_description')}
       rail={rail}

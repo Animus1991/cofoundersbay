@@ -95,7 +95,8 @@ function IntroCard({
   // time, then the answers) on the avatar's edge.
   return (
     <Card id={`intro-${intro.id}`} className={highlight ? 'scroll-mt-20 border-primary/40' : 'scroll-mt-20'}>
-      <CardContent className="space-y-4">
+      {/* Seven stacked rows read tight at space-y-4; one ladder step up. */}
+      <CardContent className="space-y-5">
         <div className="space-y-2">
           <CardHead
             mark={(

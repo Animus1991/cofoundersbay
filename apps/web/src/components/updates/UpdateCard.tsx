@@ -42,66 +42,75 @@ export function UpdateCard({
       id={update.id ? `update-${update.id}` : undefined}
       aria-labelledby={update.id ? `update-title-${update.id}` : undefined}
     >
-      <Card className={cn('card-interactive transition-all hover:border-primary/20', highlight && 'border-primary/40')}>
+      <Card className={cn('card-interactive transition-all hover:border-primary/20 [container-type:inline-size]', highlight && 'border-primary/40')}>
         <CardContent className="space-y-3">
-          <CardHead
-            mark={update.author?.logoUrl ? (
-              // The company's logo with the founder's face on its corner
-              // (docs §115): an update is about the company, sent by a person.
-              <span className="relative block h-10 w-10 shrink-0" data-keep-icon="" data-update-logo="">
-                <Avatar className="h-10 w-10 rounded-xl">
-                  <AvatarImage src={update.author.logoUrl} alt="" className="rounded-xl" />
-                  <AvatarFallback className="rounded-xl bg-primary/10 font-semibold text-primary-accessible">{initialsOf(update.author.displayName)}</AvatarFallback>
-                </Avatar>
-                <Avatar className="absolute -bottom-1 -right-1 h-5 w-5 border-2 border-card">
-                  {update.author.avatarUrl ? <AvatarImage src={update.author.avatarUrl} alt="" /> : null}
-                  <AvatarFallback className="bg-primary/10 text-2xs font-semibold text-primary-accessible">{initialsOf(update.author.displayName)}</AvatarFallback>
-                </Avatar>
-              </span>
-            ) : (
-              <Avatar className="h-10 w-10" data-keep-icon="">
-                {update.author?.avatarUrl ? <AvatarImage src={update.author.avatarUrl} alt="" /> : null}
-                <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(update.author?.displayName ?? '')}</AvatarFallback>
-              </Avatar>
-            )}
-            title={<span id={update.id ? `update-title-${update.id}` : undefined}>{update.title}</span>}
-            subtitle={(
-              <>
-                <span className="font-medium text-foreground">{update.author?.displayName}</span>
-                {update.createdAt ? <> · <RelativeTime date={update.createdAt} /></> : null}
-              </>
-            )}
-            meta={update.author?.headline ?? undefined}
-            aside={(
-              <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
-                {/* Who may read it: a bare «Ακόλουθοι» under the headline read as a count. */}
-                <BilingualText en={update.visibility === 'public' ? 'Public' : 'Followers only'} el={update.visibility === 'public' ? 'Δημόσια' : 'Μόνο για ακολούθους'} compact />
-              </Badge>
-            )}
-          />
-          {/* The sentence, the figures and the asks sit under the head, on
-              the avatar's edge, a notch under the title and the author line. */}
-          <p className="card-body whitespace-pre-line text-foreground first-letter:uppercase">{update.body}</p>
-          {update.metrics?.length ? (
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-              {update.metrics.map((m, i) => (
-                <div key={i} className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{m.label}</dt>
-                  <dd className="card-body font-semibold tabular-nums text-foreground">{m.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {update.asks?.length ? (
-            <div>
-              <p className="text-xs font-medium text-muted-foreground"><BilingualText en="What would help" el="Τι θα βοηθούσε" compact /></p>
-              <ul className="card-body mt-0.5 space-y-0.5 text-foreground">
-                {update.asks.map((a, i) => (
-                  <li key={i}>{a}</li>
-                ))}
-              </ul>
+          {/* The card reads as eight equal widths (`.card-eighths`): the
+              author's identity holds the first two; the update's zone holds
+              the rest — the title and the visibility pill run to the card's
+              edge while the body is bound to the middle five eighths. */}
+          <div className="card-eighths">
+            <div className="eighths-head space-y-2">
+              <CardHead
+                mark={update.author?.logoUrl ? (
+                  // The company's logo with the founder's face on its corner
+                  // (docs §115): an update is about the company, sent by a person.
+                  <span className="relative block h-10 w-10 shrink-0" data-keep-icon="" data-update-logo="">
+                    <Avatar className="h-10 w-10 rounded-xl">
+                      <AvatarImage src={update.author.logoUrl} alt="" className="rounded-xl" />
+                      <AvatarFallback className="rounded-xl bg-primary/10 font-semibold text-primary-accessible">{initialsOf(update.author.displayName)}</AvatarFallback>
+                    </Avatar>
+                    <Avatar className="absolute -bottom-1 -right-1 h-5 w-5 border-2 border-card">
+                      {update.author.avatarUrl ? <AvatarImage src={update.author.avatarUrl} alt="" /> : null}
+                      <AvatarFallback className="bg-primary/10 text-2xs font-semibold text-primary-accessible">{initialsOf(update.author.displayName)}</AvatarFallback>
+                    </Avatar>
+                  </span>
+                ) : (
+                  <Avatar className="h-10 w-10" data-keep-icon="">
+                    {update.author?.avatarUrl ? <AvatarImage src={update.author.avatarUrl} alt="" /> : null}
+                    <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(update.author?.displayName ?? '')}</AvatarFallback>
+                  </Avatar>
+                )}
+                title={<span className="font-medium text-foreground">{update.author?.displayName}</span>}
+                subtitle={update.author?.headline ?? undefined}
+                meta={update.createdAt ? <RelativeTime date={update.createdAt} /> : undefined}
+              />
             </div>
-          ) : null}
+            <div className="eighths-zone">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 id={update.id ? `update-title-${update.id}` : undefined} className="card-title break-words text-foreground">{update.title}</h3>
+                <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
+                  {/* Who may read it: a bare «Ακόλουθοι» under the headline read as a count. */}
+                  <BilingualText en={update.visibility === 'public' ? 'Public' : 'Followers only'} el={update.visibility === 'public' ? 'Δημόσια' : 'Μόνο για ακολούθους'} compact />
+                </Badge>
+              </div>
+              {/* `.eighths-text`: the body's five eighths are the zone's own
+                  columns (3–7 of the card's eight), so the bound is a column
+                  line, not a percentage approximation of one. */}
+              <p className="eighths-text card-body whitespace-pre-line text-foreground first-letter:uppercase">{update.body}</p>
+              {update.metrics?.length ? (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                  {update.metrics.map((m, i) => (
+                    <div key={i} className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{m.label}</dt>
+                      <dd className="card-body font-semibold tabular-nums text-foreground">{m.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </div>
+            {update.asks?.length ? (
+              /* The asks read as one dotted-facts row under the columns — the
+                 card's facts row, from the left edge, not a stacked list. */
+              <div className="card-eighths-facts space-y-1">
+                <p className="text-xs font-medium text-muted-foreground"><BilingualText en="What would help" el="Τι θα βοηθούσε" compact /></p>
+                <ul className="facts-dotted card-body flex flex-wrap gap-x-2 gap-y-0.5 text-foreground">
+                  {update.asks.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
           {updateMentionsMoney(update) ? <NonGuaranteeNote /> : null}
           {actions ? <CardFoot>{actions}</CardFoot> : null}
         </CardContent>

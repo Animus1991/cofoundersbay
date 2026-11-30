@@ -1153,7 +1153,7 @@ export default function MatchesPage() {
   return (
     <AppShell
       rail={rail}
-      titleSticker={{ glyph: 'matches', tint: 'accent' }}
+      titleSticker={{ glyph: 'matches' }}
       title={matchesEn('page_title')}
       titleEl={matchesEl('page_title')}
       description={matchesEn('page_description')}

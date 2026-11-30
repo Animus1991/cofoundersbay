@@ -250,7 +250,7 @@ function SessionCard({ session }: { session: CoachingSession }) {
 
   return (
     <Card className="overflow-hidden">
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
         <CardHead
           mark={<SessionDateTile date={new Date(session.scheduledAt)} face={{ src: session.coachAvatar, name: session.coachName }} />}
           title={session.title}

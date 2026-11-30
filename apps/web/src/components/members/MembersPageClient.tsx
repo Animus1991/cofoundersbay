@@ -198,7 +198,7 @@ function MemberCard({ member, viewMode, onConnect, onMessage, connection = 'none
         role={member.role}
         headline={member.bio}
         meta={member.location ?? undefined}
-        nameMark={<PersonVerifiedBadge userId={member.userId} />}
+        nameMark={<PersonVerifiedBadge userId={member.userId} variant="mark" />}
         photoMark={isOnline ? (
           <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-background" title={bilingualInline('Online', 'Σε σύνδεση')}>
             <span className="h-2.5 w-2.5 rounded-full bg-status-success-mark ring-1 ring-background" />

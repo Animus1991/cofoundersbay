@@ -58,6 +58,7 @@ export function ProjectNeedCard({ projectId, owned }: { projectId: string; owned
         <NeedCard
           card={card}
           compact
+          spread
           showOwner={!card.isMine}
           actions={
             // Outline: the project page's one filled button is "Request to

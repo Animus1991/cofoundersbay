@@ -15,7 +15,7 @@ import { VerifiedBadge } from './VerifiedBadge';
  * `fallback` renders instead when there is no platform signal, for a page
  * that already showed something of its own in that place.
  */
-export function PersonVerifiedBadge({ userId, className, fallback }: { userId: string; className?: string; fallback?: React.ReactNode }) {
+export function PersonVerifiedBadge({ userId, className, fallback, variant }: { userId: string; className?: string; fallback?: React.ReactNode; variant?: 'pill' | 'mark' }) {
   const { data } = useQuery({
     queryKey: qk('verification', 'of', userId),
     queryFn: () => getVerifiedMethods(userId),
@@ -24,6 +24,6 @@ export function PersonVerifiedBadge({ userId, className, fallback }: { userId: s
     retry: 0,
   });
   const methods: VerificationMethod[] = data ?? [];
-  if (methods.length) return <VerifiedBadge methods={methods} className={className} />;
+  if (methods.length) return <VerifiedBadge methods={methods} className={className} variant={variant} />;
   return <>{fallback ?? null}</>;
 }

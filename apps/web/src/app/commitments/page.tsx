@@ -459,7 +459,7 @@ export default function CommitmentsPage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="mine" className="card-grid card-grid-lg">
+        <TabsContent value="mine" className="space-y-4">
           {loading ? (
             <Skeleton className="col-span-full h-48 w-full rounded-2xl" />
           ) : cardsQ.isError && liveCards.length === 0 ? (
@@ -485,6 +485,7 @@ export default function CommitmentsPage() {
                   <NeedCard
                     card={card}
                     compact
+                    spread
                     showOwner={false}
                     footer={<HistoryNote settled={card.settledAt} now={at} />}
                     actions={

@@ -252,10 +252,10 @@ export default function OrgAnalyticsPage() {
   }));
 
   const funnel = [
-    { label: 'Applications', labelEl: 'Αιτήσεις', value: participants.length, bar: 'bg-status-neutral-mark' },
-    { label: 'Decided', labelEl: 'Με απόφαση', value: decided.length, bar: 'bg-status-warning-mark' },
-    { label: 'Accepted', labelEl: 'Εγκρίθηκαν', value: accepted.length, bar: 'bg-status-info-mark' },
-    { label: 'Graduated', labelEl: 'Αποφοίτησαν', value: graduated.length, bar: 'bg-status-success-mark' },
+    { label: 'Applications', labelEl: 'Αιτήσεις', value: participants.length, bar: 'bg-primary' },
+    { label: 'Decided', labelEl: 'Με απόφαση', value: decided.length, bar: 'bg-primary/80' },
+    { label: 'Accepted', labelEl: 'Εγκρίθηκαν', value: accepted.length, bar: 'bg-primary/60' },
+    { label: 'Graduated', labelEl: 'Αποφοίτησαν', value: graduated.length, bar: 'bg-status-success' },
   ];
 
   const periodLabel = PERIODS.find((p) => p.value === period)?.en.toLowerCase() ?? '';

@@ -504,7 +504,7 @@ export default function MentorDashboard() {
               </SectionCard>
             )}
 
-            <SectionCard title="Upcoming sessions" titleEl="Επόμενες συνεδρίες" icon={Calendar} iconTint="warning" action={{ href: '/mentor/sessions', label: 'All', labelEl: 'Όλες' }} contentClassName="card-rows">
+            <SectionCard title="Upcoming sessions" titleEl="Επόμενες συνεδρίες" icon={Calendar} iconTint="primary" action={{ href: '/mentor/sessions', label: 'All', labelEl: 'Όλες' }} contentClassName="card-rows">
               {upcomingAll.map((session, i) => (
                 <SessionRowItem key={session.id} session={session} next={i === 0} />
               ))}
@@ -513,7 +513,7 @@ export default function MentorDashboard() {
               ) : sessionsKnown && upcomingAll.length === 0 && <EmptyLine en="No upcoming sessions scheduled." el="Δεν υπάρχουν προγραμματισμένες συνεδρίες." />}
             </SectionCard>
 
-            <SectionCard title="Your mentees" titleEl="Οι καθοδηγούμενοί σας" icon={UserCheck} iconTint="accent" action={{ href: '/mentor/mentees', label: 'All', labelEl: 'Όλοι' }}>
+            <SectionCard title="Your mentees" titleEl="Οι καθοδηγούμενοί σας" icon={UserCheck} iconTint="primary" action={{ href: '/mentor/mentees', label: 'All', labelEl: 'Όλοι' }}>
               {/* The people rail the home draws (docs §134): the same 200px
                   portrait tiles where plain rows used to sit; Message stays
                   the verb, the profile joins the tile's menu. */}

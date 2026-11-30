@@ -335,7 +335,7 @@ export default function InvestorDashboard() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             {/* Active deals first: they are what needs a decision. */}
-            <SectionCard title="Active deals" titleEl="Ενεργές συμφωνίες" icon={BarChart3} iconTint="success" action={{ href: '/investor/pipeline', label: 'Pipeline', labelEl: 'Pipeline' }} contentClassName="card-rows">
+            <SectionCard title="Active deals" titleEl="Ενεργές συμφωνίες" icon={BarChart3} iconTint="primary" action={{ href: '/investor/pipeline', label: 'Pipeline', labelEl: 'Pipeline' }} contentClassName="card-rows">
               {dealsLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}
               {!dealsLoading && active.map((deal) => (
                 <DealRow
@@ -371,7 +371,7 @@ export default function InvestorDashboard() {
             </SectionCard>
 
             {dealsFailed ? null : (
-            <SectionCard title="Portfolio" titleEl="Χαρτοφυλάκιο" icon={PieChart} iconTint="success" action={{ href: '/investor/portfolio', label: 'All companies', labelEl: 'Όλες οι εταιρείες' }} contentClassName="card-rows">
+            <SectionCard title="Portfolio" titleEl="Χαρτοφυλάκιο" icon={PieChart} iconTint="primary" action={{ href: '/investor/portfolio', label: 'All companies', labelEl: 'Όλες οι εταιρείες' }} contentClassName="card-rows">
               {invested.map((deal) => {
                 const x = multiple(deal);
                 return (
@@ -435,7 +435,7 @@ export default function InvestorDashboard() {
               />
             ) : null}
 
-            <SectionCard title="Recent activity" titleEl="Πρόσφατη δραστηριότητα" icon={Eye} iconTint="info" contentClassName="card-rows">
+            <SectionCard title="Recent activity" titleEl="Πρόσφατη δραστηριότητα" icon={Eye} iconTint="primary" contentClassName="card-rows">
               {/* Activity rows on the section's axis: the move, then the
                   company and when, without a bullet column in front. */}
               {activity.map((a) => (

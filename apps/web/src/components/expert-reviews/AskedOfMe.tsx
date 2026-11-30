@@ -180,43 +180,61 @@ function AskedReviewCard({ review, draft, onDraftUsed, focused }: {
   const busy = move.isPending || save.isPending;
 
   return (
-    <Card ref={cardRef} id={`asked-review-${review.id}`} className={cn('scroll-mt-24', focused && 'ring-2 ring-primary/30')}>
-      <CardContent className="space-y-3">
-        <CardHead
-          mark={(
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={review.requester?.avatarUrl ?? undefined} alt="" />
-              <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(name)}</AvatarFallback>
-            </Avatar>
-          )}
-          title={name}
-          subtitle={review.requester?.headline ?? undefined}
-          aside={(
-            <Badge variant="outline" className="text-xs">
-              <BilingualText en={STATUS_COPY[review.status].en} el={STATUS_COPY[review.status].el} compact />
-            </Badge>
-          )}
-        />
-        <FactLine
-          items={[
-            <BilingualText key="type" en={type.en} el={type.el} compact />,
-            review.dueDate ? (
-              <BilingualText
-                key="due"
-                en={`Needed by ${new Date(review.dueDate).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })}`}
-                el={`Έως ${new Date(review.dueDate).toLocaleDateString('el-GR', { timeZone: 'UTC', day: 'numeric', month: 'short' })}`}
-                compact
-              />
-            ) : null,
-            review.isPaid && review.agreedFee ? <span key="fee" className="tabular-nums">€{review.agreedFee}</span> : null,
-          ]}
-        />
-        {review.requestMessage ? (
-          <p className="card-body text-muted-foreground">
-            <BilingualText en="They ask:" el="Ζητά:" compact />{' '}
-            <span className="text-foreground">{review.requestMessage}</span>
-          </p>
-        ) : null}
+    <Card ref={cardRef} id={`asked-review-${review.id}`} className={cn('scroll-mt-24 [container-type:inline-size]', focused && 'ring-2 ring-primary/30')}>
+      <CardContent className="space-y-4">
+        {/* The card reads as eight equal widths (`.card-eighths`), like the
+            scout proposal's: the requester's identity holds the first two;
+            the request's zone holds the rest — its status at the right edge
+            while the request message itself is bound to the middle five
+            eighths. */}
+        <div className="card-eighths">
+          <div className="eighths-head space-y-3">
+            <CardHead
+              mark={(
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src={review.requester?.avatarUrl ?? undefined} alt="" />
+                  <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(name)}</AvatarFallback>
+                </Avatar>
+              )}
+              title={name}
+              subtitle={review.requester?.headline ?? undefined}
+            />
+          </div>
+          <div className="eighths-zone">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Badge variant="outline" className="text-xs">
+                <BilingualText en={STATUS_COPY[review.status].en} el={STATUS_COPY[review.status].el} compact />
+              </Badge>
+            </div>
+            {review.requestMessage ? (
+              /* `.eighths-text`: the message's five eighths are the zone's own
+                 columns (3–7 of the card's eight), so the bound is a column
+                 line, not a percentage approximation of one. */
+              <p className="eighths-text card-body text-muted-foreground">
+                <BilingualText en="They ask:" el="Ζητά:" compact />{' '}
+                <span className="text-foreground">{review.requestMessage}</span>
+              </p>
+            ) : null}
+          </div>
+          {/* Kind, due date and fee read as one dotted-facts row under the
+              columns — the card's facts row, from the left edge. */}
+          <div className="card-eighths-facts">
+            <FactLine
+              items={[
+                <BilingualText key="type" en={type.en} el={type.el} compact />,
+                review.dueDate ? (
+                  <BilingualText
+                    key="due"
+                    en={`Needed by ${new Date(review.dueDate).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })}`}
+                    el={`Έως ${new Date(review.dueDate).toLocaleDateString('el-GR', { timeZone: 'UTC', day: 'numeric', month: 'short' })}`}
+                    compact
+                  />
+                ) : null,
+                review.isPaid && review.agreedFee ? <span key="fee" className="tabular-nums">€{review.agreedFee}</span> : null,
+              ]}
+            />
+          </div>
+        </div>
 
         {writing && open ? (
           <form

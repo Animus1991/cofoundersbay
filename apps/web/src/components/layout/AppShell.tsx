@@ -24,7 +24,7 @@ import { PageHeaderSlot, HeroActionsSlot } from './PageHeaderSlot';
 import { recordInAppView } from '@/lib/in-app-history';
 import { PageLead } from './PageLead';
 import { InfoHint } from '@/components/common/InfoHint';
-import { STICKER_BAND_BG, STICKER_BAND_GLYPH } from '@/components/dashboard/SectionSticker';
+import { PAGE_BAND, PAGE_BAND_GLYPH } from '@/components/dashboard/SectionSticker';
 import { CfbGlyph } from '@/components/icons/CfbGlyph';
 import { deriveTitleSticker, type TitleSticker } from '@/lib/title-sticker';
 import { bilingualAria } from '@/lib/i18n/format';
@@ -375,7 +375,7 @@ export function AppShell({
   // page opens on colour. Off only where the title itself is not painted
   // (hero mode) or the page is full-height (the header never renders there).
   const headerBanded = headerShown && !titleSrOnly;
-  const bandBg = STICKER_BAND_BG[sticker?.tint ?? 'neutral'];
+  const bandBg = PAGE_BAND;
   // The star that pins this page to the reader's own pages (docs §110):
   // every page with a header that can be one of them; never a home.
   const pinnable = isPinnablePath(pathname);
@@ -447,7 +447,7 @@ export function AppShell({
                         aria-hidden="true"
                         className={cn(
                           'flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-card shadow-sm sm:h-11 sm:w-11',
-                          STICKER_BAND_GLYPH[sticker.tint],
+                          PAGE_BAND_GLYPH,
                         )}
                       >
                         {sticker.icon ? <sticker.icon className="icon-md" /> : <CfbGlyph name={sticker.glyph ?? 'default'} className="icon-md" />}

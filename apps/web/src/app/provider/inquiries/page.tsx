@@ -87,90 +87,104 @@ function InquiryCard({
 
   return (
     // The home's Reply opens this card by its id.
-    <Card id={`inquiry-${inquiry.id}`} className="scroll-mt-24 transition-all hover:border-primary/30 target:ring-2 target:ring-primary/40">
+    <Card id={`inquiry-${inquiry.id}`} className="scroll-mt-24 transition-all hover:border-primary/30 target:ring-2 target:ring-primary/40 [container-type:inline-size]">
       <CardContent className="space-y-3">
-        <CardHead
-          mark={(
-            <Avatar className="h-14 w-14">
-              <AvatarImage src={inquiry.clientAvatar} alt="" />
-              <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(inquiry.clientName)}</AvatarFallback>
-            </Avatar>
-          )}
-          title={(
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>{inquiry.clientName}</span>
-              <Badge variant="outline" className={cn('text-xs', config.color)}>
-                <StatusIcon className="mr-1 icon-sm" />
-                <StatusText value={inquiry.status} />
-              </Badge>
-            </span>
-          )}
-          subtitle={inquiry.clientCompany || undefined}
-          asideStays
-          aside={(
-            <>
+        {/* The card reads as eight equal widths (`.card-eighths`), like the
+            scout proposal's: the client's identity holds the first two; the
+            inquiry's zone holds the rest — the time and the menu at its right
+            edge while the message itself is bound to the middle five eighths.
+            Inside a card-grid-lg cell (two across) it stays stacked. */}
+        <div className="card-eighths">
+          <div className="eighths-head space-y-3">
+            <CardHead
+              mark={(
+                <Avatar className="h-14 w-14">
+                  <AvatarImage src={inquiry.clientAvatar} alt="" />
+                  <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(inquiry.clientName)}</AvatarFallback>
+                </Avatar>
+              )}
+              title={(
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>{inquiry.clientName}</span>
+                  <Badge variant="outline" className={cn('text-xs', config.color)}>
+                    <StatusIcon className="mr-1 icon-sm" />
+                    <StatusText value={inquiry.status} />
+                  </Badge>
+                </span>
+              )}
+              subtitle={inquiry.clientCompany || undefined}
+            />
+          </div>
+          <div className="eighths-zone">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="whitespace-nowrap">
                 <RelativeTime date={inquiry.receivedAt} format={formatRelativeTime} />
               </span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={bilingualAria(`Open inquiry actions for ${inquiry.clientName}`, `Ενέργειες αιτήματος: ${inquiry.clientName}`)}>
-                      <MoreVertical className="icon-sm" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {/* All four had no handler. Replying opens a thread with the
-                        client and moves the inquiry into discussion; converting
-                        accepts it; the statuses are the API's own. */}
-                    {footed ? null : (
-                    <DropdownMenuItem
-                      disabled={!inquiry.clientId}
-                      onSelect={() => {
-                        if (!inquiry.clientId) return;
-                        onStatus?.(inquiry, 'in_discussion');
-                        router.push(`/messages?to=${inquiry.clientId}`);
-                      }}
-                    >
-                      <BilingualText en="Reply" el="Απάντηση" compact />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={bilingualAria(`Open inquiry actions for ${inquiry.clientName}`, `Ενέργειες αιτήματος: ${inquiry.clientName}`)}>
+                    <MoreVertical className="icon-sm" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* All four had no handler. Replying opens a thread with the
+                      client and moves the inquiry into discussion; converting
+                      accepts it; the statuses are the API's own. */}
+                  {footed ? null : (
+                  <DropdownMenuItem
+                    disabled={!inquiry.clientId}
+                    onSelect={() => {
+                      if (!inquiry.clientId) return;
+                      onStatus?.(inquiry, 'in_discussion');
+                      router.push(`/messages?to=${inquiry.clientId}`);
+                    }}
+                  >
+                    <BilingualText en="Reply" el="Απάντηση" compact />
+                  </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    disabled={!onStatus || inquiry.status === 'converted'}
+                    onSelect={() => onStatus?.(inquiry, 'accepted')}
+                  >
+                    <BilingualText en="Mark as Converted" el="Σήμανση ως πελάτη" compact />
+                  </DropdownMenuItem>
+                  {/* The profile is in the menu on every card: the card's foot
+                      carries Reply alone (docs §115). */}
+                  {inquiry.clientId ? (
+                    <DropdownMenuItem asChild>
+                      <Link href={`/profiles/${inquiry.clientId}`}><BilingualText en="View Profile" el="Προβολή προφίλ" compact /></Link>
                     </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      disabled={!onStatus || inquiry.status === 'converted'}
-                      onSelect={() => onStatus?.(inquiry, 'accepted')}
-                    >
-                      <BilingualText en="Mark as Converted" el="Σήμανση ως πελάτη" compact />
-                    </DropdownMenuItem>
-                    {/* The profile is in the menu on every card: the card's foot
-                        carries Reply alone (docs §115). */}
-                    {inquiry.clientId ? (
-                      <DropdownMenuItem asChild>
-                        <Link href={`/profiles/${inquiry.clientId}`}><BilingualText en="View Profile" el="Προβολή προφίλ" compact /></Link>
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem disabled><BilingualText en="View Profile" el="Προβολή προφίλ" compact /></DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      className="text-destructive-accessible"
-                      disabled={!onStatus || inquiry.status === 'declined'}
-                      onSelect={() => onStatus?.(inquiry, 'declined')}
-                    >
-                      <BilingualText en="Decline" el="Απόρριψη" compact />
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-            </>
-          )}
-        />
-        {/* The service asked about is a fact, the message the body. */}
-        {/* The budget the client named was read and never shown. */}
-        <FactLine
-          className="text-xs font-medium"
-          items={[
-            <span key="svc" className="first-letter:uppercase">{inquiry.service}</span>,
-            inquiry.budget ? <BilingualText key="budget" en={`Budget ${inquiry.budget}`} el={`Προϋπολογισμός ${inquiry.budget}`} compact /> : null,
-          ]}
-        />
-        <p className="card-body text-muted-foreground first-letter:uppercase">{inquiry.message}</p>
+                  ) : (
+                    <DropdownMenuItem disabled><BilingualText en="View Profile" el="Προβολή προφίλ" compact /></DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    className="text-destructive-accessible"
+                    disabled={!onStatus || inquiry.status === 'declined'}
+                    onSelect={() => onStatus?.(inquiry, 'declined')}
+                  >
+                    <BilingualText en="Decline" el="Απόρριψη" compact />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            {/* `.eighths-text`: the message's five eighths are the zone's own
+                columns (3–7 of the card's eight), so the bound is a column
+                line, not a percentage approximation of one. */}
+            <p className="eighths-text card-body text-muted-foreground first-letter:uppercase">{inquiry.message}</p>
+          </div>
+          {/* The service asked about is a fact, the message the body: the
+              facts read as one dotted row under the columns, from the card's
+              left edge. The budget the client named was read and never shown. */}
+          <div className="card-eighths-facts">
+            <FactLine
+              className="text-xs font-medium"
+              items={[
+                <span key="svc" className="first-letter:uppercase">{inquiry.service}</span>,
+                inquiry.budget ? <BilingualText key="budget" en={`Budget ${inquiry.budget}`} el={`Προϋπολογισμός ${inquiry.budget}`} compact /> : null,
+              ]}
+            />
+          </div>
+        </div>
         {inquiry.status === 'new' && (
           <CardFoot>
                 {/* One button (docs §115): Reply, which the menu's Reply does

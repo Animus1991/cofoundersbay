@@ -106,7 +106,7 @@ const MEMBER_STATUS_TONE: Record<string, StatusTone> = {
 };
 
 function EngagementBar({ score }: { score: number }) {
-  const color = score >= 70 ? 'bg-status-success-mark' : score >= 40 ? 'bg-status-warning-mark' : 'bg-status-danger-mark';
+  const color = score >= 70 ? 'bg-status-success' : score >= 40 ? 'bg-status-warning' : 'bg-status-danger';
   return (
     <div className="space-y-0.5">
       <div className="flex justify-between text-2xs text-muted-foreground">

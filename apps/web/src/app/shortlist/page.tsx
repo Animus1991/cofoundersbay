@@ -185,101 +185,113 @@ function ShortlistCard({
   // note, and the foot all start on the avatar's edge.
   return (
     <Card className={cn(
-      'group transition-all hover:shadow-sm',
+      'group transition-all hover:shadow-sm [container-type:inline-size]',
       isSelected ? 'border-primary ring-1 ring-primary/30' : 'border-border',
     )}>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-        <CardHead
-          mark={(
-            <Link
-              href={`/profiles/${item.userId}`}
-              className="shrink-0"
-              aria-label={profile?.displayName || say(shortlistEn('view_profile'), shortlistEl('view_profile'))}
-            >
-              {/* The shared avatar, so a photo that does not load falls back
-                  to the initials: a bare <img> left an empty 40px gap in
-                  front of the name (docs §87). */}
-              <Avatar className="h-14 w-14 ring-2 ring-border/50 transition-all hover:ring-primary/40">
-                <AvatarImage src={profile?.avatarUrl ?? undefined} alt="" />
-                <AvatarFallback className="bg-muted text-sm font-semibold text-muted-foreground">
-                  {profile?.displayName ? initialsOf(profile.displayName) : <User className="icon-md" aria-hidden="true" />}
-                </AvatarFallback>
-              </Avatar>
-            </Link>
-          )}
-          title={(
-            <PersonHovercard userId={item.userId}><Link href={`/profiles/${item.userId}`} className="transition-colors hover:text-primary-accessible">{profile?.displayName ?? 'Unknown'}</Link></PersonHovercard>
-          )}
-          // The head's right holds states only: the compare tick, the
-          // engine's score and the reader's own label. The quick actions
-          // moved to the foot, where they no longer squeeze the name on a
-          // phone.
-          aside={(compareMode || matchScore != null || statusLabel) ? (
-            <>
-              {/* Checkbox (compare mode): beside the states, never in front
-                  of the avatar. */}
-              {compareMode && (
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={isSelected}
-                  aria-label={bilingualAria(`Compare ${profile?.displayName ?? 'this profile'}`, `Σύγκριση: ${profile?.displayName ?? 'αυτό το προφίλ'}`)}
-                  onClick={() => onToggleSelect(item.userId)}
-                  className={iconAction}
-                >
-                  {isSelected
-                    ? <CheckSquare className="icon-sm text-muted-foreground" />
-                    : <Square className="icon-sm text-muted-foreground" />}
-                </button>
-              )}
-              {/* Match score badge — only for pairings the engine has scored. */}
-              {matchScore != null && (
-                <span className={cn(
-                  'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-semibold tabular-nums',
-                  matchScore >= 85 ? 'bg-status-success-bg text-status-success'
-                    : matchScore >= 70 ? 'bg-status-info-bg text-status-info'
-                    : 'bg-muted text-muted-foreground',
-                )}>
-                  <Sparkles className="h-2.5 w-2.5" />
-                  <BilingualText en={`${matchScore}% ${shortlistEn('match_suffix')}`} el={`${matchScore}% ${shortlistEl('match_suffix')}`} compact />
-                </span>
-              )}
-              {statusLabel && (
-                <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium', STATUS_CONFIG[statusLabel].color)}>
-                  {(() => { const Icon = STATUS_CONFIG[statusLabel].icon; return <Icon className="h-3 w-3" aria-hidden="true" />; })()}
-                  <BilingualText
-                    en={shortlistEn(STATUS_CONFIG[statusLabel].key)}
-                    el={shortlistEl(STATUS_CONFIG[statusLabel].key)}
-                    compact
-                  />
-                </span>
-              )}
-            </>
-          ) : undefined}
-        />
-          {/* Headline, role, place and skills are short. Beside the match
-              they stacked in a narrow column; on the card's width they
-              share one line and wrap only when they no longer fit. */}
-          <FactLine
-            items={[
-              profile?.headline ? <span key="headline" className="card-subtitle">{profile.headline}</span> : null,
-              // The badge's word for the role ("Founder"), as on every card.
-              profile?.role ? <RoleName key="role" role={profile.role} headline={profile.headline} /> : null,
-              profile?.location,
-              ...(profile?.skills?.slice(0, 5) ?? []),
-              profile?.skills && profile.skills.length > 5 ? `+${profile.skills.length - 5}` : null,
-            ]}
+        {/* In a full column the card reads as eight equal widths
+            (`.card-eighths`), like the scout proposal's: the person holds
+            the first two; the states sit at the right edge of the note's
+            zone while the note itself is bound to the middle five eighths.
+            Inside a grid cell (the card is its own container) it stays
+            stacked. */}
+        <div className="card-eighths">
+          <div className="eighths-head space-y-2">
+          <CardHead
+            mark={(
+              <Link
+                href={`/profiles/${item.userId}`}
+                className="shrink-0"
+                aria-label={profile?.displayName || say(shortlistEn('view_profile'), shortlistEl('view_profile'))}
+              >
+                {/* The shared avatar, so a photo that does not load falls back
+                    to the initials: a bare <img> left an empty 40px gap in
+                    front of the name (docs §87). */}
+                <Avatar className="h-14 w-14 ring-2 ring-border/50 transition-all hover:ring-primary/40">
+                  <AvatarImage src={profile?.avatarUrl ?? undefined} alt="" />
+                  <AvatarFallback className="bg-muted text-sm font-semibold text-muted-foreground">
+                    {profile?.displayName ? initialsOf(profile.displayName) : <User className="icon-md" aria-hidden="true" />}
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
+            )}
+            title={(
+              <PersonHovercard userId={item.userId}><Link href={`/profiles/${item.userId}`} className="transition-colors hover:text-primary-accessible">{profile?.displayName ?? 'Unknown'}</Link></PersonHovercard>
+            )}
           />
-        </div>
+          </div>
+          <div className="eighths-zone">
+            {/* The states — compare tick, the engine's score, the reader's own
+                label — hold the zone's right edge, never in front of the
+                avatar. The quick actions live in the foot, where they no
+                longer squeeze the name on a phone. */}
+            {(compareMode || matchScore != null || statusLabel) ? (
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                {compareMode && (
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    aria-label={bilingualAria(`Compare ${profile?.displayName ?? 'this profile'}`, `Σύγκριση: ${profile?.displayName ?? 'αυτό το προφίλ'}`)}
+                    onClick={() => onToggleSelect(item.userId)}
+                    className={iconAction}
+                  >
+                    {isSelected
+                      ? <CheckSquare className="icon-sm text-muted-foreground" />
+                      : <Square className="icon-sm text-muted-foreground" />}
+                  </button>
+                )}
+                {/* Match score badge — only for pairings the engine has scored. */}
+                {matchScore != null && (
+                  <span className={cn(
+                    'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-semibold tabular-nums',
+                    matchScore >= 85 ? 'bg-status-success-bg text-status-success'
+                      : matchScore >= 70 ? 'bg-status-info-bg text-status-info'
+                      : 'bg-muted text-muted-foreground',
+                  )}>
+                    <Sparkles className="h-2.5 w-2.5" />
+                    <BilingualText en={`${matchScore}% ${shortlistEn('match_suffix')}`} el={`${matchScore}% ${shortlistEl('match_suffix')}`} compact />
+                  </span>
+                )}
+                {statusLabel && (
+                  <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium', STATUS_CONFIG[statusLabel].color)}>
+                    {(() => { const Icon = STATUS_CONFIG[statusLabel].icon; return <Icon className="h-3 w-3" aria-hidden="true" />; })()}
+                    <BilingualText
+                      en={shortlistEn(STATUS_CONFIG[statusLabel].key)}
+                      el={shortlistEl(STATUS_CONFIG[statusLabel].key)}
+                      compact
+                    />
+                  </span>
+                )}
+              </div>
+            ) : null}
 
-        {/* The reader's note: a quoted sentence on the card, not a tile in it. */}
-        {!editingNote && item.note && (
-          <p className="card-body italic text-muted-foreground"><Quoted>{item.note}</Quoted></p>
-        )}
-        {editingNote && (
-          <NoteEditor initial={item.note ?? ''} onSave={handleSaveNote} onCancel={() => setEditingNote(false)} isSaving={savingNote} />
-        )}
+            {/* The reader's note: a quoted sentence on the card, not a tile in
+                it. `.eighths-text` binds it to the middle five eighths (the
+                zone's columns 1–5, the card's 3–7). */}
+            {!editingNote && item.note && (
+              <p className="eighths-text card-body italic text-muted-foreground"><Quoted>{item.note}</Quoted></p>
+            )}
+            {editingNote && (
+              <NoteEditor initial={item.note ?? ''} onSave={handleSaveNote} onCancel={() => setEditingNote(false)} isSaving={savingNote} />
+            )}
+          </div>
+
+          {/* Headline, role, place and skills read as one dotted-facts row
+              under the columns — the card's facts row, from the left edge. */}
+          <div className="card-eighths-facts">
+            <FactLine
+              items={[
+                profile?.headline ? <span key="headline" className="card-subtitle">{profile.headline}</span> : null,
+                // The badge's word for the role ("Founder"), as on every card.
+                profile?.role ? <RoleName key="role" role={profile.role} headline={profile.headline} /> : null,
+                profile?.location,
+                ...(profile?.skills?.slice(0, 5) ?? []),
+                profile?.skills && profile.skills.length > 5 ? `+${profile.skills.length - 5}` : null,
+              ]}
+            />
+          </div>
+        </div>
 
         {/* Foot: when it was saved, and the way to compare. */}
         <CardFoot

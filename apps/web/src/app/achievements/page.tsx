@@ -273,7 +273,7 @@ const DEMO_ACHIEVEMENTS: Achievement[] = [
 /** "gold" → "Gold": the tier and category keys are lower-case words. */
 const cap = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value);
 
-function AchievementCard({ achievement, meterSlot = 0 }: { achievement: Achievement; meterSlot?: number }) {
+function AchievementCard({ achievement }: { achievement: Achievement }) {
   const Icon = achievement.icon;
   const progressPercentage = (achievement.progress / achievement.total) * 100;
 
@@ -347,7 +347,7 @@ function AchievementCard({ achievement, meterSlot = 0 }: { achievement: Achievem
                 {achievement.progress} / {achievement.total}
               </span>
             </div>
-            <Progress value={progressPercentage} data-meter-slot={meterSlot % 3} className="h-2" />
+            <Progress value={progressPercentage} className="h-2" />
           </div>
         )}
 
@@ -399,7 +399,7 @@ function UserStatsCard({ stats, rank }: { stats: UserStats; rank: number | null 
                   />
                 </span>
               </div>
-              <Progress value={levelProgress} data-meter-slot={0} className="h-2" />
+              <Progress value={levelProgress} className="h-2" />
             </div>
 
             {/* The level's name, in both languages. "Top 70%" beside it was
@@ -803,8 +803,8 @@ export default function AchievementsPage() {
               {activeTab === 'all' && (
               <div className="card-grid animate-in fade-in slide-in-from-bottom-2" data-tour="achievements-list">
                 {(listed.length > 0 || nextBadge) ? (
-                  listed.map((achievement, index) => (
-                    <AchievementCard key={achievement.id} achievement={achievement} meterSlot={index % 3} />
+                  listed.map((achievement) => (
+                    <AchievementCard key={achievement.id} achievement={achievement} />
                   ))
                 ) : (
                   <EmptyState
@@ -819,8 +819,8 @@ export default function AchievementsPage() {
               {activeTab === 'unlocked' && (
               <div className="card-grid animate-in fade-in slide-in-from-bottom-2">
                 {filteredAchievements && filteredAchievements.length > 0 ? (
-                  filteredAchievements.map((achievement, index) => (
-                    <AchievementCard key={achievement.id} achievement={achievement} meterSlot={index % 3} />
+                  filteredAchievements.map((achievement) => (
+                    <AchievementCard key={achievement.id} achievement={achievement} />
                   ))
                 ) : (
                   <EmptyState
@@ -835,8 +835,8 @@ export default function AchievementsPage() {
               {activeTab === 'locked' && (
               <div className="card-grid animate-in fade-in slide-in-from-bottom-2">
                 {(listed.length > 0 || nextBadge) ? (
-                  listed.map((achievement, index) => (
-                    <AchievementCard key={achievement.id} achievement={achievement} meterSlot={index % 3} />
+                  listed.map((achievement) => (
+                    <AchievementCard key={achievement.id} achievement={achievement} />
                   ))
                 ) : (
                   <EmptyState
@@ -996,7 +996,7 @@ export default function AchievementsPage() {
                               <span className="w-20 text-xs text-muted-foreground">
                                 <BilingualText en={cap(achievementsEn(`tier_${tier}`))} el={cap(achievementsEl(`tier_${tier}`))} compact />
                               </span>
-                              <Progress value={total ? (count / total) * 100 : 0} data-meter-slot={index % 3} className="flex-1 h-1.5" />
+                              <Progress value={total ? (count / total) * 100 : 0} className="flex-1 h-1.5" />
                               <span className="text-xs text-muted-foreground w-8 text-right tabular-nums">{count}/{total}</span>
                             </div>
                           );

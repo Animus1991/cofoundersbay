@@ -1106,44 +1106,55 @@ function InvestorListView({
       {leads.map((lead) => {
         const colors = STATUS[INVESTOR_TONE[lead.status]];
         return (
-          <Card key={lead.id} className="transition-colors hover:border-primary/20">
-            {/* The Endorsements card: mark, name and the line under it, the
-                note on the mark's edge, then a foot with the last contact
-                and the controls. The controls wrap on a phone instead of
+          <Card key={lead.id} className="transition-colors hover:border-primary/20 [container-type:inline-size]">
+            {/* The card reads as eight equal widths (`.card-eighths`): the
+                investor's identity holds the first two; the note and the
+                next-step links hold the rest. The foot keeps the last
+                contact and the controls, which wrap on a phone instead of
                 squeezing the name (measured at 360px, the identity column
                 once collapsed to 18px); nothing is hidden or removed. */}
             <CardContent className="space-y-3">
-              <CardHead
-                mark={(
-                  <Avatar className={cn('h-10 w-10', !isPersonLead(lead) && 'rounded-xl')}>
-                    <AvatarImage src={lead.logoUrl} alt="" className={cn(!isPersonLead(lead) && 'rounded-xl')} />
-                    <AvatarFallback className={cn('bg-primary/10 font-semibold text-primary-accessible', !isPersonLead(lead) && 'rounded-xl')}>{initialsOf(lead.name)}</AvatarFallback>
-                  </Avatar>
-                )}
-                title={<LeadName lead={lead} as="span" />}
-                titleAs="h3"
-                subtitle={(
-                  <>
-                    {lead.firm ? `${lead.firm} · ` : ''}
-                    <BilingualText en={lead.type} el={INVESTOR_TYPE_EL[lead.type] ?? lead.type} compact />
-                    {' · '}
-                    {lead.checkSizeEl
-                      ? <BilingualText en={lead.checkSize} el={lead.checkSizeEl} compact />
-                      : lead.checkSize}
-                  </>
-                )}
-                aside={lead.isVerified ? <CfbGlyph name="award" className={cn('icon-sm', STATUS.info.icon)} /> : undefined}
-              />
-              {lead.notes && (
-                <p className="card-body line-clamp-2 text-muted-foreground">
-                  {lead.notesEl
-                    ? <BilingualText en={lead.notes} el={lead.notesEl} wrap />
-                    : lead.notes}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <LeadNextStep lead={lead} primary={primary} onEdit={onFollowUp} />
-                <LeadEmail lead={lead} onEmail={onEmail} />
+              <div className="card-eighths">
+                <div className="eighths-head space-y-2">
+                  <CardHead
+                    mark={(
+                      <Avatar className={cn('h-10 w-10', !isPersonLead(lead) && 'rounded-xl')}>
+                        <AvatarImage src={lead.logoUrl} alt="" className={cn(!isPersonLead(lead) && 'rounded-xl')} />
+                        <AvatarFallback className={cn('bg-primary/10 font-semibold text-primary-accessible', !isPersonLead(lead) && 'rounded-xl')}>{initialsOf(lead.name)}</AvatarFallback>
+                      </Avatar>
+                    )}
+                    title={(
+                      <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
+                        <LeadName lead={lead} as="span" />
+                        {lead.isVerified ? <CfbGlyph name="award" className={cn('icon-sm shrink-0', STATUS.info.icon)} /> : null}
+                      </span>
+                    )}
+                    titleAs="h3"
+                    subtitle={(
+                      <>
+                        {lead.firm ? `${lead.firm} · ` : ''}
+                        <BilingualText en={lead.type} el={INVESTOR_TYPE_EL[lead.type] ?? lead.type} compact />
+                        {' · '}
+                        {lead.checkSizeEl
+                          ? <BilingualText en={lead.checkSize} el={lead.checkSizeEl} compact />
+                          : lead.checkSize}
+                      </>
+                    )}
+                  />
+                </div>
+                <div className="eighths-zone">
+                  {lead.notes && (
+                    <p className="eighths-text card-body line-clamp-2 text-muted-foreground">
+                      {lead.notesEl
+                        ? <BilingualText en={lead.notes} el={lead.notesEl} wrap />
+                        : lead.notes}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <LeadNextStep lead={lead} primary={primary} onEdit={onFollowUp} />
+                    <LeadEmail lead={lead} onEmail={onEmail} />
+                  </div>
+                </div>
               </div>
               {/* The date says what it is, as the Kanban card does. */}
               <CardFoot

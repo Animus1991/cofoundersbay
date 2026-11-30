@@ -28,30 +28,6 @@ import { memberRole } from '@/lib/role-home';
 import { useRoleOptional } from '@/contexts/RoleContext';
 import { DemoExitInSidebar } from '@/components/common/OfflineIndicator';
 
-/* The group's tint on every nav icon well: work is the accent, overview and
-   people read in the info wash, money in the success one, talking in the
-   warning one, and admin stays quiet grey (docs §131.1). */
-const NAV_SECTION_TINT: Record<string, string> = {
-  Build: 'bg-status-accent-bg text-status-accent',
-  Work: 'bg-status-accent-bg text-status-accent',
-  Sessions: 'bg-status-accent-bg text-status-accent',
-  Services: 'bg-status-accent-bg text-status-accent',
-  Programs: 'bg-status-accent-bg text-status-accent',
-  Dashboard: 'bg-status-info-bg text-status-info',
-  Discover: 'bg-status-info-bg text-status-info',
-  Explore: 'bg-status-info-bg text-status-info',
-  Profile: 'bg-status-info-bg text-status-info',
-  Reputation: 'bg-status-info-bg text-status-info',
-  Fundraise: 'bg-status-success-bg text-status-success',
-  'Deal Flow': 'bg-status-success-bg text-status-success',
-  Portfolio: 'bg-status-success-bg text-status-success',
-  Communicate: 'bg-status-warning-bg text-status-warning',
-  Community: 'bg-status-warning-bg text-status-warning',
-  Admin: 'bg-muted text-muted-foreground',
-  Account: 'bg-muted text-muted-foreground',
-};
-const navSectionTint = (section: string): string =>
-  NAV_SECTION_TINT[section] ?? 'bg-status-accent-bg text-status-accent';
 
 export function SideNav() {
   const pathname = usePathname();
@@ -304,12 +280,12 @@ export function SideNav() {
                         'group relative flex items-center rounded-xl text-sm transition-all duration-150 min-w-0 overflow-hidden',
                         showLabels ? 'gap-2 px-2 py-1.5' : cn(railSlot, 'justify-center p-0'),
                         active
-                          ? 'bg-primary/10 text-foreground font-semibold'
+                          ? 'bg-primary-soft text-foreground font-semibold'
                           : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
                       )}
                     >
-                      {/* The group's tinted well carries the icon (docs §131.1). */}
-                      <span className={cn('relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', navSectionTint(section))}>
+                      {/* Every well is the theme's soft tint with ink inside (docs §131.1). */}
+                      <span data-nav-well="" className={cn('relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-accessible')}>
                         <NavIcon
                           href={href}
                           name={glyphs[sectionIndex]?.[linkIndex] ?? null}

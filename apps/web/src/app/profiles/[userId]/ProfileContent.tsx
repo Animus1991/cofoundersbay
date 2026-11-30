@@ -315,7 +315,7 @@ export default function PublicProfilePage({ userId }: { userId: string }) {
   // beside the facts.
   if (isLoading)
     return (
-      <AppShell titleSticker={{ glyph: 'profile', tint: 'primary' }}>
+      <AppShell titleSticker={{ glyph: 'profile' }}>
         <div className="space-y-6">
           <Skeleton className="h-64 w-full rounded-2xl" />
           <div className="[container-type:inline-size]">
@@ -336,7 +336,7 @@ export default function PublicProfilePage({ userId }: { userId: string }) {
   const notFound = !profile && (!isError || (readError instanceof ApiError && (readError.status === 404 || readError.status === 403)));
   if (isError || !profile)
     return (
-      <AppShell titleSticker={{ glyph: 'profile', tint: 'primary' }}>
+      <AppShell titleSticker={{ glyph: 'profile' }}>
         <div className="py-24">
           {notFound ? (
             <EmptyState
@@ -442,7 +442,7 @@ export default function PublicProfilePage({ userId }: { userId: string }) {
 
   return (
     <AppShell
-      titleSticker={{ glyph: 'profile', tint: 'primary' }}
+      titleSticker={{ glyph: 'profile' }}
       // The header keeps the registry's "Profile" title and line: the person's
       // name and headline are the top card's own, read once, as on a
       // professional profile. Passing them here printed both twice.

@@ -71,7 +71,7 @@ export function ReadinessSummary({ workspaceId }: { workspaceId?: string | null 
     <CardHeader className="pb-3">
       <div className="flex items-center justify-between gap-3">
         <CardTitle className="flex min-w-0 items-center gap-2">
-          <SectionSticker glyph="gauge" tint="accent" />
+          <SectionSticker glyph="gauge" />
           <BilingualText en="Investor readiness" el="Ετοιμότητα για επενδυτές" compact />
         </CardTitle>
         <SectionLink href="/readiness" en="Open Readiness" el="Άνοιγμα Ετοιμότητας" data-readiness-open="" />

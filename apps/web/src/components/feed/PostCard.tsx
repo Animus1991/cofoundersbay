@@ -103,69 +103,82 @@ export function PostCard({
     <Card
       id={`post-${post.id}`}
       tabIndex={-1}
-      className="card-interactive scroll-mt-24 transition-colors hover:border-primary/20 focus:outline-none data-[linked=true]:ring-2 data-[linked=true]:ring-primary"
+      className="card-interactive scroll-mt-24 transition-colors hover:border-primary/20 focus:outline-none data-[linked=true]:ring-2 data-[linked=true]:ring-primary [container-type:inline-size]"
     >
       <CardContent className="space-y-3">
-        <CardHead
-          mark={(
-            /* The author's ring and tint name their role's family (B2.2). */
-            <Avatar className={cn('h-10 w-10', roleRing(post.author?.role))}>
-              <AvatarImage src={post.author?.avatarUrl} alt="" />
-              <AvatarFallback className={cn('font-semibold', roleTone(post.author?.role))}>
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-          )}
-          title={(
-            <a href={`/profiles/${post.author?.id}`} className="transition-colors hover:text-primary-accessible">
-              {post.author?.displayName}
-            </a>
-          )}
-          subtitle={post.author?.headline || undefined}
-          /* Computed in an effect, not during render: the server's "now" is
-             not the browser's, and the two disagreeing is what made this page
-             fail hydration on every load. */
-          meta={(
-            <FactLine
-              items={[
-                <span key="kind" className={config.color}><BilingualText en={config.label} el={config.labelEl} compact /></span>,
-                <RelativeTime key="time" date={post.createdAt} />,
-                post.personalizationScore ? (
-                  <BilingualText key="match" en={`${Math.round(post.personalizationScore * 100)}% match`} el={`${Math.round(post.personalizationScore * 100)}% ταίριασμα`} compact />
-                ) : null,
-              ]}
+        {/* The card reads as eight equal widths (`.card-eighths`), like the
+            scout proposal's: the author's identity holds the first two; the
+            post's zone holds the rest — its meta row (kind · time · match at
+            the left, the actions menu at the right) runs to the card's edge
+            while the post text itself is bound to the middle five eighths. */}
+        <div className="card-eighths">
+          <div className="eighths-head space-y-3">
+            <CardHead
+              mark={(
+                /* The author's ring and tint name their role's family (B2.2). */
+                <Avatar className={cn('h-10 w-10', roleRing(post.author?.role))}>
+                  <AvatarImage src={post.author?.avatarUrl} alt="" />
+                  <AvatarFallback className={cn('font-semibold', roleTone(post.author?.role))}>
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              title={(
+                <a href={`/profiles/${post.author?.id}`} className="transition-colors hover:text-primary-accessible">
+                  {post.author?.displayName}
+                </a>
+              )}
+              subtitle={post.author?.headline || undefined}
             />
+          </div>
+          <div className="eighths-zone">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Computed in an effect, not during render: the server's "now" is
+                  not the browser's, and the two disagreeing is what made this page
+                  fail hydration on every load. */}
+              <FactLine
+                items={[
+                  <span key="kind" className={config.color}><BilingualText en={config.label} el={config.labelEl} compact /></span>,
+                  <RelativeTime key="time" date={post.createdAt} />,
+                  post.personalizationScore ? (
+                    <BilingualText key="match" en={`${Math.round(post.personalizationScore * 100)}% match`} el={`${Math.round(post.personalizationScore * 100)}% ταίριασμα`} compact />
+                  ) : null,
+                ]}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={bilingualAria('Open post actions', 'Άνοιγμα ενεργειών δημοσίευσης')}>
+                    <MoreHorizontal className="icon-sm" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* "Bookmark" and "Copy Link" were here too: the same Save and
+                      Share as the buttons at the foot of this card (docs §88). */}
+                  <DropdownMenuItem className="text-status-danger" onSelect={onReport}>
+                    <Flag className="icon-sm mr-2" aria-hidden="true" />
+                    <BilingualText en="Report" el="Αναφορά" compact />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            {(post.relevanceReasons?.length ?? 0) > 0 && (
+              <p className="text-xs text-muted-foreground">
+                <span className="font-medium"><BilingualText en="Why you're seeing this" el="Γιατί το βλέπετε" compact />:</span> {post.relevanceReasons?.join(', ')}
+              </p>
+            )}
+            {/* `.eighths-text`: the post's five eighths are the zone's own
+                columns (3–7 of the card's eight), so the bound is a column
+                line, not a percentage approximation of one. */}
+            <p className="eighths-text card-body text-foreground whitespace-pre-wrap first-letter:uppercase">{post.content}</p>
+          </div>
+          {(post.tags?.length ?? 0) > 0 && (
+            /* Tags read as one dotted-facts row under the columns — the card's
+               facts row, from the left edge, not a stacked list. */
+            <div className="card-eighths-facts">
+              <FactLine items={(post.tags ?? []).map((tag) => `#${tag}`)} />
+            </div>
           )}
-          asideStays
-          aside={(
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={bilingualAria('Open post actions', 'Άνοιγμα ενεργειών δημοσίευσης')}>
-                <MoreHorizontal className="icon-sm" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {/* "Bookmark" and "Copy Link" were here too: the same Save and
-                  Share as the buttons at the foot of this card (docs §88). */}
-              <DropdownMenuItem className="text-status-danger" onSelect={onReport}>
-                <Flag className="icon-sm mr-2" aria-hidden="true" />
-                <BilingualText en="Report" el="Αναφορά" compact />
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          )}
-        />
-        {(post.relevanceReasons?.length ?? 0) > 0 && (
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium"><BilingualText en="Why you're seeing this" el="Γιατί το βλέπετε" compact />:</span> {post.relevanceReasons?.join(', ')}
-          </p>
-        )}
-
-        <p className="card-body text-foreground whitespace-pre-wrap first-letter:uppercase">{post.content}</p>
-
-        {(post.tags?.length ?? 0) > 0 && (
-          <FactLine items={(post.tags ?? []).map((tag) => `#${tag}`)} />
-        )}
+        </div>
 
         {/* The counts at the left of the foot, the actions at its right. */}
         <CardFoot

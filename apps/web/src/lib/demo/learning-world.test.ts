@@ -57,7 +57,7 @@ describe('GET /api/learning in the demo', () => {
   it('searches title, description and author without regard to case, and not the tags', () => {
     expect(ids(list('?search=SEED'))).toEqual(['1']); // title
     expect(ids(list('?search=hate%20selling'))).toEqual(['4']); // description
-    expect(ids(list('?search=zhang'))).toEqual(['6']); // author
+    expect(ids(list('?search=petrou'))).toEqual(['6']); // author
     // "Validation" is a tag of the MVP course; its text says "validating", not "validation".
     expect(list('?search=validation').resources).toEqual([]);
     expect(ids(list('?search=validating'))).toEqual(['2']);
@@ -175,14 +175,14 @@ describe('the assistant reads what the page lists', () => {
     expect(result.section).toContain('The Complete Guide to Seed Fundraising');
     expect(result.section).toContain('Building Your First MVP in 30 Days');
     expect(result.section).toContain('45 min');
-    expect(result.section).toContain('Sarah Chen');
+    expect(result.section).toContain('Nikos Andreou');
     expect(result.citations.map((c) => c.label)).toEqual(['The Complete Guide to Seed Fundraising', 'Building Your First MVP in 30 Days']);
   });
 
   it('names a format and a level in the reader’s language, the guide format included', async () => {
     const greek = await AREA_READERS.get_learning({}, el);
-    expect(greek.section).toContain('• **The Complete Guide to Seed Fundraising** — οδηγός · μέσο επίπεδο · 45 λεπτά · Sarah Chen');
-    expect(greek.section).toContain('• **Building Your First MVP in 30 Days** — μάθημα · αρχάριο επίπεδο · 270 λεπτά · Alex Kumar');
+    expect(greek.section).toContain('• **The Complete Guide to Seed Fundraising** — οδηγός · μέσο επίπεδο · 45 λεπτά · Nikos Andreou');
+    expect(greek.section).toContain('• **Building Your First MVP in 30 Days** — μάθημα · αρχάριο επίπεδο · 270 λεπτά · Marcus Chen');
     // The sample vocabulary's extra format must not reach a Greek reader in English.
     expect(greek.section).not.toMatch(/— guide ·/);
   });

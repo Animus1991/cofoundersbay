@@ -202,7 +202,7 @@ function ReviewCard({ review }: { review: ExpertReview }) {
 
   return (
     <Card className="overflow-hidden">
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5">
         <div className="space-y-2">
           <CardHead
             mark={(

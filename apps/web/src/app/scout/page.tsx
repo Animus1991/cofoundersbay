@@ -11,7 +11,7 @@ import { BilingualText } from '@/components/common/BilingualText';
 import { CardFoot, CardHead } from '@/components/common/CardAnatomy';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { bilingualAria } from '@/lib/i18n/format';
-import { initialsOf } from '@/lib/utils';
+import { cn, initialsOf } from '@/lib/utils';
 import { RelativeTime } from '@/components/common/RelativeTime';
 import { statusEl } from '@/components/common/StatusText';
 import { FormDraftNotice } from '@/components/common/FormDraftNotice';
@@ -53,7 +53,6 @@ const NOTE_LANGUAGES = [
 ] as const;
 
 function ProposalCard({ p, actions }: { p: ScoutProposal; actions: React.ReactNode }) {
-  const { success, error: showError } = useToast();
   const { primary } = useLanguagePreference();
   // Subscribing re-renders the card once the Greek catalog (place names) arrives.
   const { locale, t } = useI18n();
@@ -68,77 +67,84 @@ function ProposalCard({ p, actions }: { p: ScoutProposal; actions: React.ReactNo
   // the fit at the right; the reasons, the suggested note and the foot (when
   // it was proposed, then the ways on) on the avatar's edge.
   return (
-    <Card>
+    <Card className="[container-type:inline-size]">
       <CardContent className="space-y-3">
-        <CardHead
-          mark={(
-            <Link href={`/profiles/${encodeURIComponent(p.person.id)}`} aria-label={bilingualAria(`Open ${p.person.displayName}'s profile`, `Άνοιγμα προφίλ: ${p.person.displayName}`)}>
-              <Avatar className="h-16 w-16">
-                <AvatarImage src={p.person?.avatarUrl ?? undefined} alt="" />
-                <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(p.person.displayName)}</AvatarFallback>
-              </Avatar>
-            </Link>
-          )}
-          title={(
-            <PersonHovercard userId={p.person.id}><Link href={`/profiles/${encodeURIComponent(p.person.id)}`} className="hover:text-primary-accessible">{p.person.displayName}</Link></PersonHovercard>
-          )}
-          subtitle={p.person?.headline ?? undefined}
-          meta={p.person?.location ?? undefined}
-          asideStays
-          aside={(
-            // "90" alone said nothing; the word says what it measures (docs §84).
-            <span className="rounded-md border border-primary-muted bg-primary-subtle px-2 py-0.5 text-xs tabular-nums text-foreground" title="Fit with your brief · Ταίριασμα με το σημείωμα">
-              <span className="text-muted-foreground"><BilingualText en="Fit" el="Ταίριασμα" compact /></span>{' '}
-              {/* Points out of 100, not a percentage of anything (docs §154). */}
-              <span className="font-bold">{p.score}</span><span className="text-muted-foreground">/100</span>
-            </span>
-          )}
-        />
-        {p.reasons.length ? (
-          <ul className="card-body list-disc space-y-0.5 pl-4 text-muted-foreground">
-            {p.reasons.map((r) => (
-              <li key={r.en}><BilingualText en={r.en} el={scoutReasonEl(r.el, p.person.location, placeEl)} compact /></li>
-            ))}
-          </ul>
-        ) : null}
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium text-muted-foreground"><BilingualText en="A first note you could send yourself" el="Ένα πρώτο σημείωμα που μπορείτε να στείλετε εσείς" compact /></p>
-            {p.draftNoteEl ? (
-              <div role="group" aria-label={bilingualAria(`Language of the note to ${p.person.displayName}`, `Γλώσσα του σημειώματος προς ${p.person.displayName}`)} className="flex gap-1">
-                {NOTE_LANGUAGES.map((l) => (
-                  <Button
-                    key={l.value}
-                    type="button"
-                    size="sm"
-                    variant={shownLanguage === l.value ? 'secondary' : 'ghost'}
-                    aria-pressed={shownLanguage === l.value}
-                    lang={l.value}
-                    className="h-7 px-2 text-xs"
-                    onClick={() => setNoteLanguage(l.value)}
-                  >
-                    {l.name}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
+        {/* The card reads as eight equal widths (`.card-eighths`): the person
+            holds the first two; the note's zone holds the rest — its caption
+            row (the language switch and the fit score at the right) runs to
+            the card's edge while the note text itself is bound to the middle
+            five eighths, the zone's own columns (3–7 of the eight). */}
+        <div className="card-eighths">
+          <div className="eighths-head space-y-3">
+            <CardHead
+              mark={(
+                <Link href={`/profiles/${encodeURIComponent(p.person.id)}`} aria-label={bilingualAria(`Open ${p.person.displayName}'s profile`, `Άνοιγμα προφίλ: ${p.person.displayName}`)}>
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={p.person?.avatarUrl ?? undefined} alt="" />
+                    <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(p.person.displayName)}</AvatarFallback>
+                  </Avatar>
+                </Link>
+              )}
+              title={(
+                <PersonHovercard userId={p.person.id}><Link href={`/profiles/${encodeURIComponent(p.person.id)}`} className="hover:text-primary-accessible">{p.person.displayName}</Link></PersonHovercard>
+              )}
+              subtitle={p.person?.headline ?? undefined}
+              meta={p.person?.location ?? undefined}
+            />
           </div>
-          <p className="card-body text-foreground" lang={shownLanguage}>{note}</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={bilingualAria(`Copy the note to ${p.person.displayName}`, `Αντιγραφή του σημειώματος προς ${p.person.displayName}`)}
-            onClick={() => void navigator.clipboard?.writeText(note).then(() => success('Note copied'), () => showError('Could not copy'))}
-          >
-            <BilingualText en="Copy note" el="Αντιγραφή σημειώματος" compact />
-          </Button>
+          <div className="eighths-zone">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-muted-foreground"><BilingualText en="A first note you could send yourself" el="Ένα πρώτο σημείωμα που μπορείτε να στείλετε εσείς" compact /></p>
+              <div className="flex items-center gap-1.5">
+                {p.draftNoteEl ? (
+                  <div role="group" aria-label={bilingualAria(`Language of the note to ${p.person.displayName}`, `Γλώσσα του σημειώματος προς ${p.person.displayName}`)} className="flex gap-1">
+                    {NOTE_LANGUAGES.map((l) => (
+                      <Button
+                        key={l.value}
+                        type="button"
+                        size="sm"
+                        variant={shownLanguage === l.value ? 'secondary' : 'ghost'}
+                        aria-pressed={shownLanguage === l.value}
+                        lang={l.value}
+                        className="h-7 px-2 text-xs"
+                        onClick={() => setNoteLanguage(l.value)}
+                      >
+                        {l.name}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
+                {/* "90" alone said nothing; the word says what it measures (docs §84). */}
+                <span className="whitespace-nowrap rounded-md border border-primary-muted bg-primary-subtle px-2 py-0.5 text-xs tabular-nums text-foreground" title="Fit with your brief · Ταίριασμα με το σημείωμα">
+                  <span className="text-muted-foreground"><BilingualText en="Fit" el="Ταίριασμα" compact /></span>{' '}
+                  {/* Points out of 100, not a percentage of anything (docs §154). */}
+                  <span className="font-bold">{p.score}</span><span className="text-muted-foreground">/100</span>
+                </span>
+              </div>
+            </div>
+            {/* `.eighths-text`: the note's five eighths are the zone's own
+                columns (3–7 of the card's eight), so the bound is a column
+                line, not a percentage approximation of one. */}
+            <p className="eighths-text card-body text-foreground" lang={shownLanguage}>{note}</p>
+          </div>
+          {p.reasons.length ? (
+            /* The reasons read as one line of dotted facts under the note —
+               the card's facts row, from the left edge, not a stacked list. */
+            <div className="card-eighths-facts space-y-1.5 pt-1">
+              <p className="text-xs font-medium text-muted-foreground"><BilingualText en="Why the scout proposes them" el="Γιατί τους προτείνει ο ανιχνευτής" compact /></p>
+              <ul className="facts-dotted card-body flex flex-wrap gap-x-2 gap-y-1 text-muted-foreground">
+                {p.reasons.map((r) => (
+                  <li key={r.en}><BilingualText en={r.en} el={scoutReasonEl(r.el, p.person.location, placeEl)} compact /></li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
         <CardFoot meta={<><BilingualText en="Proposed" el="Προτάθηκε" compact /> <RelativeTime date={p.createdAt} /></>}>
           <Button asChild size="sm" variant="outline">
             <Link href={`/profiles/${encodeURIComponent(p.person.id)}`} aria-label={bilingualAria(`Open ${p.person.displayName}'s profile`, `Άνοιγμα προφίλ: ${p.person.displayName}`)}><BilingualText en="Open profile" el="Άνοιγμα προφίλ" compact /></Link>
           </Button>
-          <AskIntroButton targetId={p.person.id} targetName={p.person.displayName} />
+          <AskIntroButton targetId={p.person.id} targetName={p.person.displayName} initialNote={note} />
           {actions}
         </CardFoot>
       </CardContent>

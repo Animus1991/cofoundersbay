@@ -227,7 +227,7 @@ describe('HomeAskHero band (docs §135 A4)', () => {
     const { container } = render(<HomeAskHero role="founder" name="Alex" band lead={{ en: 'Your week.', el: 'Η εβδομάδα σας.' }} />);
     const band = container.querySelector('[data-band]')!;
     expect(band).toBeTruthy();
-    expect(band.className).toContain('bg-primary/10');
+    expect(band.className).toContain('bg-primary-soft');
     // The overline repeats the page's title, aria-hidden under the sr-only h1.
     const overline = band.querySelector('[aria-hidden="true"]')!;
     expect(overline.textContent).toContain('Founder dashboard');

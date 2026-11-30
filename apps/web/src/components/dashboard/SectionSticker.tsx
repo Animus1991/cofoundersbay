@@ -3,70 +3,22 @@ import { CfbGlyph, type CfbGlyphName } from '@/components/icons/CfbGlyph';
 import { cn } from '@/lib/utils';
 
 /**
- * A section's mark as a tinted round sticker (owner, 2026-11-23): the wash
- * names the section's kind — what waits is amber, people are the accent,
- * finished steps are green, the world around you is the brand tint. The
- * same well replaces the bare glyph on a "waiting on you" row.
+ * A section's mark as a tinted round sticker: the well is the theme's own
+ * soft tint (its pale step), the glyph prints in the theme's ink. Amber is
+ * kept only where the section is what waits on the reader.
  */
-export type StickerTint = 'accent' | 'success' | 'warning' | 'info' | 'neutral' | 'primary';
+export type StickerTint = 'primary' | 'warning';
 
 export const STICKER_TINT: Record<StickerTint, string> = {
-  accent: 'bg-status-accent-bg text-status-accent',
-  success: 'bg-status-success-bg text-status-success',
+  primary: 'bg-primary-soft text-primary-accessible',
   warning: 'bg-status-warning-bg text-status-warning',
-  info: 'bg-status-info-bg text-status-info',
-  neutral: 'bg-status-neutral-bg text-status-neutral',
-  primary: 'bg-primary/10 text-primary-accessible',
 };
 
-/** The wash and the print ink travel together on the page, its skeleton and its role overview. */
-export const STICKER_BAND_BG: Record<StickerTint, string> = {
-  accent: 'page-band bg-status-accent-bg [--band-ink:var(--status-accent-fg)]',
-  success: 'page-band bg-status-success-bg [--band-ink:var(--status-success-fg)]',
-  warning: 'page-band bg-status-warning-bg [--band-ink:var(--status-warning-fg)]',
-  info: 'page-band bg-status-info-bg [--band-ink:var(--status-info-fg)]',
-  neutral: 'page-band bg-muted [--band-ink:var(--status-neutral-fg)]',
-  primary: 'page-band bg-primary/10 [--band-ink:var(--primary-accessible)]',
-};
+/** The header band's tint and the ink its left spine draws, one pair for every page. */
+export const PAGE_BAND = 'page-band bg-primary-soft [--band-ink:var(--primary-accessible)]';
 
-/** Reverse the mark, not the title text; these same ink/card pairs are contrast-tested. */
-export const STICKER_BAND_GLYPH: Record<StickerTint, string> = {
-  accent: 'bg-status-accent text-card',
-  success: 'bg-status-success text-card',
-  warning: 'bg-status-warning text-card',
-  info: 'bg-status-info text-card',
-  neutral: 'bg-status-neutral text-card',
-  primary: 'bg-primary-accessible text-card',
-};
-
-/** The row kind its glyph already names: a pact waits, a milestone is a step. */
-const GLYPH_TINT: Partial<Record<CfbGlyphName, StickerTint>> = {
-  pact: 'warning',
-  calendar: 'warning',
-  bell: 'neutral',
-  update: 'info',
-  chart: 'info',
-  spark: 'info',
-  flag: 'success',
-  wallet: 'success',
-  captable: 'success',
-  growth: 'success',
-  perk: 'success',
-  messages: 'accent',
-  intro: 'accent',
-  people: 'accent',
-  matches: 'accent',
-  mentor: 'accent',
-  profile: 'accent',
-  community: 'accent',
-  discover: 'accent',
-  feed: 'primary',
-  scout: 'primary',
-};
-
-export function glyphStickerTint(glyph: CfbGlyphName): StickerTint {
-  return GLYPH_TINT[glyph] ?? 'primary';
-}
+/** Reverse the mark, not the title text; the ink/card pair is contrast-tested. */
+export const PAGE_BAND_GLYPH = 'bg-primary-accessible text-card';
 
 export function SectionSticker({
   glyph,

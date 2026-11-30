@@ -49,9 +49,9 @@ export default function ResetPasswordPage() {
     if (/[A-Z]/.test(pw)) score++;
     if (/[0-9]/.test(pw)) score++;
     if (/[^a-zA-Z0-9]/.test(pw)) score++;
-    if (score <= 1) return { level: score, label: { en: 'Weak', el: 'Αδύναμος' }, color: 'bg-status-danger-mark' };
-    if (score <= 3) return { level: score, label: { en: 'Fair', el: 'Μέτριος' }, color: 'bg-status-warning-mark' };
-    return { level: score, label: { en: 'Strong', el: 'Ισχυρός' }, color: 'bg-status-success-mark' };
+    if (score <= 1) return { level: score, label: { en: 'Weak', el: 'Αδύναμος' }, color: 'bg-status-danger' };
+    if (score <= 3) return { level: score, label: { en: 'Fair', el: 'Μέτριος' }, color: 'bg-status-warning' };
+    return { level: score, label: { en: 'Strong', el: 'Ισχυρός' }, color: 'bg-status-success' };
   }
 
   const strength = getStrength(password);

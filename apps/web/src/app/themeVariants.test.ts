@@ -57,6 +57,25 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('Mint is one hue in two steps', () => {
+  it('sets a single minimal palette rule with the ink and the soft tint', () => {
+    const rules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((match) => match[1].trim() === 'html[data-theme="minimal"]' && match[2].includes('--primary:'));
+    expect(rules).toHaveLength(1);
+    const palette = rules[0][2];
+    const ink: [number, number, number] = [154.7368, 32.7586, 22.7451];
+    expect(token(palette, 'primary')).toEqual(ink);
+    expect(token(palette, 'primary-foreground')).toEqual([0, 0, 100]);
+    expect(token(palette, 'primary-accessible')).toEqual(ink);
+    expect(token(palette, 'ring')).toEqual(ink);
+    expect(palette).toContain('--primary-soft: hsl(150 34.375% 87.451%)');
+    expect(contrast(ink, [0, 0, 100])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(ink, [37, 57.1, 94.5])).toBeGreaterThanOrEqual(3);
+    expect(contrast(ink, [150, 34.375, 87.451])).toBeGreaterThanOrEqual(4.5);
+    expect(CSS).not.toMatch(/--mint-(mark|ring|action|button-ink|ring-hover)/);
+  });
+});
+
 describe('accent variants beside their originals', () => {
   it('ride on the base theme and keep the original as it was', () => {
     for (const v of VARIANTS) {

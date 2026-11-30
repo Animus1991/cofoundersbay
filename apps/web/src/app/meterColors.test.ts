@@ -1,66 +1,71 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Achievement meters use the other themes' accents, never the accent of the
- * theme they sit in. Mint stays on the pair it already had: apricot for an
- * ordinary bar, lilac for a weighted bar (data-meter="lilac").
+ * Progress bars take the theme's ink (owner, 2026-11-24): the indicator is
+ * `bg-primary-accessible` in every theme. The per-theme repaint rules and
+ * the --meter-* palette that borrowed the other themes' accents are gone —
+ * a bar is no longer a status colour, so no rule may repaint one.
+ *
+ * The bars that do encode a status (readiness tiers, severity, password
+ * strength, funnel stages) fill with the status' fg tone. The pale `-mark`
+ * measured ~1.8:1 on the track — it is for dots, ticks and legend keys.
  */
 
-const CSS = readFileSync('src/app/globals.css', 'utf8');
+const CSS = readFileSync('src/app/globals.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-function rule(selector: string): string {
-  const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const match of rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const selectors = match[1].split(',').map((part) => part.trim());
-    if (selectors.includes(selector)) return match[2];
+function* tsxFiles(dir: string): Generator<string> {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry === 'node_modules' || entry.startsWith('.')) continue;
+      yield* tsxFiles(full);
+    } else if (entry.endsWith('.tsx')) {
+      yield full;
+    }
   }
-  throw new Error(`Missing rule ${selector}`);
 }
 
-function fill(selector: string): string {
-  const value = /background-color:\s*([^;]+)/.exec(rule(selector))?.[1]?.trim();
-  if (!value) throw new Error(`No fill for ${selector}`);
-  return value;
-}
-
-describe('achievement meter colours', () => {
-  it('keeps Mint on apricot and lilac', () => {
-    expect(fill("html[data-theme=\"minimal\"] #main-content [role='progressbar'] > *")).toBe(
-      'hsl(var(--meter-apricot))',
-    );
-    expect(fill("html[data-theme=\"minimal\"] #main-content [data-meter='lilac'][role='progressbar'] > *")).toBe(
-      'hsl(var(--meter-lilac))',
-    );
+describe('progress bars take the theme ink', () => {
+  it('has no rule repainting a progressbar fill', () => {
+    for (const match of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selectors = match[1];
+      const body = match[2];
+      expect(
+        !(selectors.includes("role='progressbar'") || selectors.includes('role="progressbar"')) || !body.includes('background-color'),
+        `selector still repaints a progressbar: ${selectors.trim()}`,
+      ).toBe(true);
+    }
   });
 
-  it('paints Light bars with mint, apricot and cyan', () => {
-    const light = "html.light:not([data-theme]) #main-content";
-    expect(fill(`${light} [data-meter-slot='0'][role='progressbar'] > *`)).toBe('hsl(var(--meter-mint))');
-    expect(fill(`${light} [data-meter-slot='1'][role='progressbar'] > *`)).toBe('hsl(var(--meter-apricot))');
-    expect(fill(`${light} [data-meter-slot='2'][role='progressbar'] > *`)).toBe('hsl(var(--meter-cyan))');
-    expect(fill(`${light} [role='progressbar'] > *`)).not.toContain('meter-lilac');
+  it('has no --meter-* tokens left', () => {
+    expect(CSS).not.toMatch(/--meter-/);
   });
 
-  it('paints Apricot bars with mint, lilac and cyan', () => {
-    const theme = 'html[data-theme="apricot"] #main-content';
-    expect(fill(`${theme} [data-meter-slot='0'][role='progressbar'] > *`)).toBe('hsl(var(--meter-mint))');
-    expect(fill(`${theme} [data-meter-slot='1'][role='progressbar'] > *`)).toBe('hsl(var(--meter-lilac))');
-    expect(fill(`${theme} [data-meter-slot='2'][role='progressbar'] > *`)).toBe('hsl(var(--meter-cyan))');
-    expect(fill(`${theme} [role='progressbar'] > *`)).not.toContain('meter-apricot');
+  it('draws the indicator in the theme ink', () => {
+    const progress = readFileSync('src/components/ui/progress.tsx', 'utf8');
+    expect(progress).toContain('bg-primary-accessible');
+    expect(progress).not.toContain('bg-foreground/25');
   });
 
-  it('paints Cyan bars with mint, apricot and lilac', () => {
-    const theme = 'html[data-theme="alliance"] #main-content';
-    expect(fill(`${theme} [data-meter-slot='0'][role='progressbar'] > *`)).toBe('hsl(var(--meter-mint))');
-    expect(fill(`${theme} [data-meter-slot='1'][role='progressbar'] > *`)).toBe('hsl(var(--meter-apricot))');
-    expect(fill(`${theme} [data-meter-slot='2'][role='progressbar'] > *`)).toBe('hsl(var(--meter-lilac))');
-    expect(fill(`${theme} [role='progressbar'] > *`)).not.toContain('meter-cyan');
+  it('has no data-meter attributes left in the app', () => {
+    for (const file of tsxFiles('src')) {
+      expect(readFileSync(file, 'utf8'), `${file} still carries data-meter`).not.toMatch(/data-meter/);
+    }
   });
 
-  it('does not change type size inside the meter rules', () => {
-    const from = CSS.indexOf('Achievement meters borrow');
-    expect(from).toBeGreaterThan(0);
-    expect(CSS.slice(from, from + 2800)).not.toMatch(/font-size|line-height|margin|padding/);
+  it('keeps status fills on the fg tone; -mark is for dots and ticks', () => {
+    for (const file of tsxFiles('src')) {
+      const src = readFileSync(file, 'utf8');
+      src.split('\n').forEach((line, i) => {
+        if (!/bg-status-[a-z]+-mark/.test(line)) return;
+        const where = `${file}:${i + 1}`;
+        expect(line, where).not.toMatch(/\[&>div\]:bg-status-[a-z]+-mark/);
+        expect(line, where).not.toMatch(/\bbar\s*:\s*'bg-status-[a-z]+-mark/);
+        expect(line, where).not.toMatch(/\b(?:bar|color)\s*=\s*[^;\n]*'bg-status-[a-z]+-mark/);
+        expect(line, where).not.toMatch(/style=\{\{ ?width/);
+      });
+    }
   });
 });

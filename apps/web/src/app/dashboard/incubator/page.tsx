@@ -393,7 +393,7 @@ export default function IncubatorDashboard() {
         )}
 
         {programsFailed && (
-          <SectionCard title="Programs" titleEl="Προγράμματα" icon={FolderKanban} iconTint="success">
+          <SectionCard title="Programs" titleEl="Προγράμματα" icon={FolderKanban} iconTint="primary">
             <FailedLine
               en={orgFailed ? 'Your organisation could not be read just now.' : 'Your programmes could not be read just now.'}
               el={orgFailed ? 'Ο οργανισμός σας δεν διαβάστηκε αυτή τη στιγμή.' : 'Τα προγράμματά σας δεν διαβάστηκαν αυτή τη στιγμή.'}
@@ -477,7 +477,7 @@ export default function IncubatorDashboard() {
               )}
             </SectionCard>
 
-            <SectionCard title="Programs" titleEl="Προγράμματα" icon={FolderKanban} iconTint="success" action={{ href: '/org/programs', label: 'All', labelEl: 'Όλα' }} contentClassName="card-rows">
+            <SectionCard title="Programs" titleEl="Προγράμματα" icon={FolderKanban} iconTint="primary" action={{ href: '/org/programs', label: 'All', labelEl: 'Όλα' }} contentClassName="card-rows">
               {loading && [0, 1].map((i) => <Skeleton key={i} className="h-20" />)}
               {programs.map((program) => {
                 const badge = STATUS_BADGE[program.status] ?? STATUS_BADGE.draft;
@@ -512,7 +512,7 @@ export default function IncubatorDashboard() {
             </SectionCard>
 
             {!participantsFailed && (
-            <SectionCard title="Startups in programs" titleEl="Startups σε προγράμματα" icon={Rocket} iconTint="accent" action={{ href: '/org/startups', label: 'All startups', labelEl: 'Όλες οι startups' }} contentClassName="card-rows">
+            <SectionCard title="Startups in programs" titleEl="Startups σε προγράμματα" icon={Rocket} iconTint="primary" action={{ href: '/org/startups', label: 'All startups', labelEl: 'Όλες οι startups' }} contentClassName="card-rows">
               {/* Startups are rounded squares, the founder and the program
                   under the name: two columns of rows, no frame per row. */}
               {inPrograms.length > 0 && (
@@ -557,7 +557,7 @@ export default function IncubatorDashboard() {
             />
 
             {!programsFailed && (<>
-            <SectionCard title="Coming up" titleEl="Επόμενα" icon={CalendarClock} iconTint="warning" contentClassName="card-rows">
+            <SectionCard title="Coming up" titleEl="Επόμενα" icon={CalendarClock} iconTint="primary" contentClassName="card-rows">
               {comingUp.map((item) => (
                 <RowHead
                   key={item.id}

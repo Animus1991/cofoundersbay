@@ -41,7 +41,7 @@ export function FounderPaths() {
         {FOUNDER_PATHS.map((path) => (
           <Link key={path.href} href={path.href} className="flex h-full min-w-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Card className="flex h-full w-full flex-col transition-colors hover:border-primary/30">
-              <CardContent className="flex flex-1 flex-col gap-1">
+              <CardContent className="flex flex-1 flex-col gap-2">
                 <p className="text-sm font-medium text-foreground">
                   <BilingualText en={path.titleEn} el={path.titleEl} compact />
                 </p>

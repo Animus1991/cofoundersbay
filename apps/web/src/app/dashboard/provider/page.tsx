@@ -427,7 +427,7 @@ export default function ProviderDashboard() {
               )}
             </SectionCard>
 
-            <SectionCard title="Projects" titleEl="Έργα" icon={FolderKanban} iconTint="success" action={{ href: '/provider/projects', label: 'All projects', labelEl: 'Όλα τα έργα' }} contentClassName="card-rows">
+            <SectionCard title="Projects" titleEl="Έργα" icon={FolderKanban} iconTint="primary" action={{ href: '/provider/projects', label: 'All projects', labelEl: 'Όλα τα έργα' }} contentClassName="card-rows">
               {projects.slice(0, 5).map((project) => (
                 <RowHead
                   key={project.id}
@@ -509,7 +509,7 @@ export default function ProviderDashboard() {
               ]}
             />
 
-            <SectionCard title="Recent reviews" titleEl="Πρόσφατες αξιολογήσεις" icon={Star} iconTint="accent" action={{ href: '/provider/reviews', label: 'All', labelEl: 'Όλες' }} contentClassName="card-rows">
+            <SectionCard title="Recent reviews" titleEl="Πρόσφατες αξιολογήσεις" icon={Star} iconTint="primary" action={{ href: '/provider/reviews', label: 'All', labelEl: 'Όλες' }} contentClassName="card-rows">
               {reviews.map((review) => (
                 <figure key={review.id} className="space-y-1.5">
                   <figcaption>

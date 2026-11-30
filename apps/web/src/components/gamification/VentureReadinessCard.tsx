@@ -28,8 +28,8 @@ import { qk } from '@/lib/query-keys';
 function scoreTier(score: number): {
   labelEn: string; labelEl: string; color: string; ring: string; bar: string;
 } {
-  if (score >= 80) return { labelEn: 'High',     labelEl: 'Υψηλή',    color: STATUS.success.text, ring: 'stroke-status-success', bar: '[&>div]:bg-status-success-mark' };
-  if (score >= 55) return { labelEn: 'Growing',  labelEl: 'Αυξανόμενη', color: STATUS.warning.text, ring: 'stroke-status-warning', bar: '[&>div]:bg-status-warning-mark' };
+  if (score >= 80) return { labelEn: 'High',     labelEl: 'Υψηλή',    color: STATUS.success.text, ring: 'stroke-status-success', bar: '[&>div]:bg-status-success' };
+  if (score >= 55) return { labelEn: 'Growing',  labelEl: 'Αυξανόμενη', color: STATUS.warning.text, ring: 'stroke-status-warning', bar: '[&>div]:bg-status-warning' };
   if (score >= 30) return { labelEn: 'Early',    labelEl: 'Πρώιμη',   color: 'text-foreground',   ring: 'stroke-primary',        bar: '[&>div]:bg-primary'        };
   return             { labelEn: 'Building', labelEl: 'Σε δόμηση', color: 'text-muted-foreground', ring: 'stroke-muted-foreground', bar: '[&>div]:bg-muted-foreground' };
 }
@@ -160,7 +160,7 @@ export function VentureReadinessCard({ data: prefetched, compact = false, classN
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className={cn('flex min-w-0 items-center gap-2', compact && 'page-section--compact', titleClassName)}>
-            <SectionSticker glyph="chart" tint="accent" />
+            <SectionSticker glyph="chart" />
             <BilingualText en="Founder progress score" el="Βαθμός προόδου ιδρυτή" />
           </CardTitle>
           <span className="flex items-center gap-2">
@@ -252,7 +252,7 @@ export function VentureReadinessCard({ data: prefetched, compact = false, classN
                       three meter colours by position made six readings of
                       one score look like three categories (docs §124Α); with
                       no slot, studio drew them as faint ink. */}
-                  <Progress value={dim.score} label={dim.label} data-meter="lilac" data-meter-slot={0} className={cn('h-2 transition-all', bar)} />
+                  <Progress value={dim.score} label={dim.label} className={cn('h-2 transition-all', bar)} />
                 </Link>
               </li>
             );

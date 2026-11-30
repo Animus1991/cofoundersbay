@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { previewCommitmentsApi, resetDemoCommitments } from '@/lib/demo/commitments-world';
@@ -155,13 +155,20 @@ describe('NeedCard', () => {
     expect(screen.getByText('A pilot in four clinics.').className).not.toMatch(/italic/);
     expect(screen.getByText('A growth lead from regulated sales.').className).toMatch(/font-medium/);
     expect(screen.getByText('A growth lead from regulated sales.').className).not.toMatch(/italic/);
-    expect(screen.getByText('Head of growth', { selector: 'span' }).className).toMatch(/font-medium/);
     expect(screen.getByText('Clinic acquisition').className).toMatch(/text-muted-foreground/);
     expect(screen.getByText('Clinic acquisition').className).not.toMatch(/italic/);
-    expect(screen.getByText(/1–2% · 30 h\/week/)).toBeTruthy();
     expect(screen.getByText(/does not promise funding/)).toBeTruthy();
     expect(container.querySelector('[data-need-card-group="context"]')?.className).toMatch(/md:grid-cols-2/);
-    expect(container.querySelector('[data-need-card-group="needs-and-offer"]')?.className).toMatch(/md:grid-cols-2/);
+    // The offer's terms are a spec strip: labelled cells, one atom each.
+    const spec = container.querySelector('[data-need-card-spec]') as HTMLElement;
+    expect(spec).toBeTruthy();
+    for (const label of ['Role', 'Equity', 'Hours a week', 'Commitment']) expect(within(spec).getByText(label)).toBeTruthy();
+    expect(within(spec).getByText('Head of growth').className).toMatch(/font-medium/);
+    expect(within(spec).getByText('1–2%')).toBeTruthy();
+    expect(within(spec).getByText('30 h/week')).toBeTruthy();
+    expect(within(spec).getByText('Part time')).toBeTruthy();
+    // Facts stay plain words — no tinted status pills inside the card's text.
+    expect(container.querySelectorAll('[data-status-pill]').length).toBe(0);
     expect(container.querySelector('[data-card-field="offer"]')?.className).not.toMatch(/bg-/);
     rerender(<NeedCard card={{ ...base, kind: 'cofounder', offer: { ...base.offer, equity: null } }} />);
     expect(screen.queryByText(/does not promise funding/)).toBeNull();

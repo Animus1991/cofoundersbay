@@ -55,7 +55,9 @@ type ViewMode = 'grid' | 'list' | 'match';
  * beside a pinned page rail, where three cut "Elena Papadopoulos" over two
  * lines (docs §86). A base of one column stays for twMerge to replace.
  */
-const PEOPLE_GRID = 'card-grid [--card-min:24rem]';
+// The people grid: the card-grid default's 28rem min keeps the name line,
+// what they do and the place·fit line readable in both languages.
+const PEOPLE_GRID = 'card-grid';
 type RoleFilter = 'all' | 'founder' | 'cofounder' | 'mentor' | 'investor' | 'service_provider';
 
 /* The role tiles' tints — the same role filter drawn as tinted tiles when
@@ -590,7 +592,7 @@ export default function DiscoverPage() {
     <AppShell
       title={discoverEn('page_title')}
       titleEl={discoverEl('page_title')}
-      titleSticker={{ glyph: 'people', tint: 'accent' }}
+      titleSticker={{ glyph: 'people' }}
       description={discoverEn('page_description')}
       descriptionEl={discoverEl('page_description')}
       showHelp

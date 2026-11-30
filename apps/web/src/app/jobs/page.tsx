@@ -86,6 +86,10 @@ function applicationPrompt(job: JobPostingView): AskText {
   };
 }
 
+// The jobs grid: the card-grid default's 28rem min keeps the title, the
+// place·kind line and the two actions readable in both languages.
+const JOBS_GRID = 'card-grid';
+
 function JobCard({ job, featured = false, myId }: { job: JobPostingView; featured?: boolean; myId?: string | null }) {
   const sayOne = useBilingualString();
   const { ask } = useAskAssistant();
@@ -516,7 +520,7 @@ export default function JobsPage() {
     <AppShell
       showHelp
       rail={rail}
-      titleSticker={{ glyph: 'briefcase', tint: 'primary' }}
+      titleSticker={{ glyph: 'briefcase' }}
       // An empty board carries its own "Post a role"; the header's waits
       // for a list, so the page has one filled button (docs §90).
       actions={!isLoading && !isError && jobs.length === 0 ? undefined : (
@@ -556,7 +560,7 @@ export default function JobsPage() {
           />
         </div>
       ) : isLoading ? (
-        <div className="card-grid">
+        <div className={JOBS_GRID}>
           {Array.from({ length: 6 }).map((_, i) => (
             <JobSkeleton key={i} />
           ))}
@@ -622,12 +626,12 @@ export default function JobsPage() {
           {featuredJobs.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center gap-2">
-                <SectionSticker icon={Sparkles} tint="accent" />
+                <SectionSticker icon={Sparkles} />
                 <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   <BilingualText en={jobsEn('featured')} el={jobsEl('featured')} compact />
                 </h2>
               </div>
-              <div className="card-grid">{featuredJobs.map((job) => <JobCard key={job.id} job={job} featured myId={myId} />)}</div>
+              <div className={JOBS_GRID}>{featuredJobs.map((job) => <JobCard key={job.id} job={job} featured myId={myId} />)}</div>
             </section>
           )}
 
@@ -635,24 +639,24 @@ export default function JobsPage() {
           {remoteRest.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center gap-2">
-                <SectionSticker icon={Wifi} tint="success" />
+                <SectionSticker icon={Wifi} />
                 <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   <BilingualText en={jobsEn('remote_section')} el={jobsEl('remote_section')} compact />
                 </h2>
               </div>
-              <div className="card-grid">{remoteRest.map((job) => <JobCard key={job.id} job={job} myId={myId} />)}</div>
+              <div className={JOBS_GRID}>{remoteRest.map((job) => <JobCard key={job.id} job={job} myId={myId} />)}</div>
             </section>
           )}
 
           {onsiteRest.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center gap-2">
-                <SectionSticker icon={MapPin} tint="info" />
+                <SectionSticker icon={MapPin} />
                 <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   <BilingualText en={jobsEn('onsite_section')} el={jobsEl('onsite_section')} compact />
                 </h2>
               </div>
-              <div className="card-grid">{onsiteRest.map((job) => <JobCard key={job.id} job={job} myId={myId} />)}</div>
+              <div className={JOBS_GRID}>{onsiteRest.map((job) => <JobCard key={job.id} job={job} myId={myId} />)}</div>
             </section>
           )}
         </div>

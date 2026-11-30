@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, Circle } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CfbFigure, type CfbFigureId } from '@/components/illustrations/CfbCast';
-import { SectionSticker, glyphStickerTint } from '@/components/dashboard/SectionSticker';
+import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { EmptyIllustration } from '@/components/common/EmptyIllustration';
 import { HomeAskHero } from '@/components/dashboard/HomeAskHero';
 import { HomeContinue } from '@/components/home/HomeContinue';
@@ -161,7 +161,7 @@ function Home() {
     <section className="space-y-3" aria-labelledby="home-people">
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <SectionSticker glyph="people" tint="accent" />
+          <SectionSticker glyph="people" />
           <h2 id="home-people" className="card-title"><BilingualText en="People who fit" el="Άνθρωποι που ταιριάζουν" compact /></h2>
         </div>
         <SectionLink href="/matches" en="See everyone" el="Δείτε όλους" />
@@ -177,7 +177,7 @@ function Home() {
         <CardContent className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <SectionSticker glyph="flag" tint="success" />
+              <SectionSticker glyph="flag" />
               <h2 id="home-steps" className="card-title"><BilingualText en="To begin" el="Για να ξεκινήσετε" compact /></h2>
             </div>
             <div className="flex shrink-0 items-center gap-3">
@@ -285,7 +285,7 @@ function Home() {
                     {dedupeWaitingRows(waitingRows, nextMilestone).slice(0, WAITING_ON_TOP).map((row) => (
                       <li key={row.key}>
                         <Link href={row.href} className="group flex items-center gap-3 py-2.5 text-sm text-foreground transition-colors hover:text-primary-accessible" data-home-waiting-row={row.key}>
-                          <SectionSticker glyph={row.glyph} tint={glyphStickerTint(row.glyph)} />
+                          <SectionSticker glyph={row.glyph} />
                           <span className="min-w-0 flex-1">
                             <BilingualText en={row.en} el={row.el} compact wrap />
                             {row.count ? <span className="ml-1.5 tabular-nums text-muted-foreground">{row.count}</span> : null}

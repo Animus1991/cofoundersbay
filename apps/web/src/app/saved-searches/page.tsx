@@ -75,7 +75,7 @@ function SearchCard({
   // carries what it found and when, and the controls.
   return (
     <Card className="group hover:border-primary/30 transition-colors">
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
         <CardHead
           title={search.name}
           subtitle={search.query ? <span className="block truncate first-letter:uppercase">{search.query}</span> : undefined}

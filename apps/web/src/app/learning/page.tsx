@@ -146,7 +146,7 @@ function ResourceCard({ resource, saved, onToggleSave }: { resource: Resource; s
       {resource.image && !cover.failed ? (
         <img ref={cover.ref} onError={cover.onError} src={resource.image} alt="" referrerPolicy="no-referrer" className="aspect-video max-h-[240px] w-full object-cover" />
       ) : null}
-      <CardContent className="flex flex-1 flex-col gap-3">
+      <CardContent className="flex flex-1 flex-col gap-5">
         {/* The kind of resource is the card's mark; its title, then type and
             level as one line of facts. "Featured" is the card's one pill. */}
         <CardHead
@@ -256,7 +256,7 @@ function LearningPathCard({ path, onSelect }: { path: LearningPath; onSelect: (c
     // whole tile used to be one button holding a heading, tinted in a
     // status hue that meant nothing about the path.
     <Card className="flex flex-col transition-all hover:border-primary/20">
-      <CardContent className="flex flex-1 flex-col gap-3">
+      <CardContent className="flex flex-1 flex-col gap-5">
         <CardHead
           mark={(
             <div data-card-mark="" className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">

@@ -261,9 +261,9 @@ export default function ProviderAnalyticsPage() {
   const conversions = bookRead && book.inquiries > 0
     ? [
         { stage: 'Inquiries received', count: book.inquiries, color: 'bg-primary' },
-        { stage: 'Answered', count: book.answered, color: 'bg-status-accent-mark' },
-        { stage: 'Became projects', count: book.projects, color: 'bg-status-info-mark' },
-        { stage: 'Completed', count: book.completed, color: 'bg-status-success-mark' },
+        { stage: 'Answered', count: book.answered, color: 'bg-primary/80' },
+        { stage: 'Became projects', count: book.projects, color: 'bg-primary/60' },
+        { stage: 'Completed', count: book.completed, color: 'bg-status-success' },
       ].map((st) => ({ ...st, pct: Math.round((st.count / book.inquiries) * 100) }))
     : [];
 
