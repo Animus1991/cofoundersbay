@@ -25,6 +25,8 @@ export type TodayRow = {
   en: string;
   el: string;
   count?: number;
+  /** The milestone a single-overdue notice names, so /home can drop the row Continue already carries. */
+  milestoneId?: string;
   ask: { en: string; el: string };
 };
 
@@ -40,6 +42,7 @@ const fromNotice = (notice: LiveNotice, ask?: HomeAskNow): TodayRow => ({
   en: notice.en,
   el: notice.el,
   count: notice.count,
+  milestoneId: notice.milestoneId,
   ask: ask?.prompt ?? { en: `What should I do next here: ${notice.en}`, el: `Τι να κάνω στη συνέχεια εδώ: ${notice.el}` },
 });
 

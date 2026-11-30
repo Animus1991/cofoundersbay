@@ -55,6 +55,27 @@ describe('homeSuggestions', () => {
     const [today] = homeSuggestions({ events: [{ id: 'e', title: 'T', startAt: at(25, 20), viewerRsvp: 'going' }], people: [], shownAbove: new Set(), connectionOf: none, now: NOW });
     expect(today.en).toContain('is today');
   });
+
+  it('asks about an interested event in the interested words, with the localized title', () => {
+    const [s] = homeSuggestions({
+      events: [{ id: 'e', title: 'Demo Night', titleEl: 'Βραδιά παρουσιάσεων', startAt: at(27), viewerRsvp: 'interested' }],
+      people: [], shownAbove: new Set(), connectionOf: none, now: NOW,
+    });
+    expect(s.prompt.en.startsWith('I am interested in')).toBe(true);
+    expect(s.en).toContain('“Demo Night”');
+    expect(s.prompt.en).toContain('“Demo Night”');
+    expect(s.prompt.el).toContain('Με ενδιαφέρει η εκδήλωση «Βραδιά παρουσιάσεων»');
+    expect(s.el).toContain('Βραδιά παρουσιάσεων');
+  });
+
+  it('keeps the going words for a confirmed attendance', () => {
+    const [s] = homeSuggestions({
+      events: [{ id: 'e', title: 'Pitch Night', titleEl: 'Βραδιά pitch', startAt: at(27), viewerRsvp: 'going' }],
+      people: [], shownAbove: new Set(), connectionOf: none, now: NOW,
+    });
+    expect(s.prompt.en.startsWith('I am going to')).toBe(true);
+    expect(s.prompt.el.startsWith('Πηγαίνω στην εκδήλωση «Βραδιά pitch»')).toBe(true);
+  });
 });
 
 describe('readSnoozed', () => {

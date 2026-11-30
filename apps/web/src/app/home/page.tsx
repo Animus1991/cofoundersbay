@@ -7,17 +7,16 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, Circle } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CfbFigure, type CfbFigureId } from '@/components/illustrations/CfbCast';
+import { FailedLine } from '@/components/dashboard/SectionCard';
 import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { EmptyIllustration } from '@/components/common/EmptyIllustration';
 import { HomeAskHero } from '@/components/dashboard/HomeAskHero';
-import { HomeContinue } from '@/components/home/HomeContinue';
+import { HomeContinuationCard, useHomeContinuation } from '@/components/home/HomeContinue';
 import { HomeEventStrip } from '@/components/home/HomeEventStrip';
 import { HomeAssistantSuggestion } from '@/components/home/HomeAssistantSuggestion';
 import { SectionLink } from '@/components/home/SectionLink';
 import { useTodayRows } from '@/components/dashboard/HomeToday';
-import { listMilestones } from '@/lib/api';
 import { dedupeWaitingRows } from '@/lib/home-waiting';
-import { orderMilestones } from '@/lib/milestone-order';
 import { HomeFeedSection } from '@/components/home/HomeFeedSection';
 import { HomePeople } from '@/components/home/HomePeople';
 import { AppShell } from '@/components/layout/AppShell';
@@ -62,26 +61,20 @@ function Home() {
   const role = memberRole(roleContext?.primaryRole, storedUser?.role);
   const audience = homeAudience(role);
   const copy = HOME_COPY[audience];
-  const { rows: waitingRows } = useTodayRows();
-  const { data: profile, isLoading: profileLoading } = useQuery({ queryKey: queryKeys.me.profile(), queryFn: getMeProfile, staleTime: 60_000, retry: 0 });
+  const { rows } = useTodayRows();
+  const continuation = useHomeContinuation();
+  const waitingRows = dedupeWaitingRows(rows, continuation?.kind === 'milestone' ? continuation.id : null);
+  const profileQuery = useQuery({ queryKey: queryKeys.me.profile(), queryFn: getMeProfile, staleTime: 60_000, retry: 0 });
+  const { data: profile, isLoading: profileLoading } = profileQuery;
   // The key /matches and the founder dashboard read, so the three lists agree.
-  const { data: recommendations, isLoading: peopleLoading } = useQuery({
+  const peopleQuery = useQuery({
     queryKey: qk('recommendations', 'matches', { limit: 50 }),
     queryFn: () => getRecommendations({ limit: 50 }),
     staleTime: 3 * 60_000,
     retry: 0,
   });
+  const { data: recommendations, isLoading: peopleLoading } = peopleQuery;
   const { connectionWith, connectionOf, settled } = useConnectionWith(Boolean(myId), myId);
-
-  // The same read HomeContinue makes: when the next open milestone is its row,
-  // the waiting list must not repeat it (dedupe by what the row is about).
-  const { data: milestonesData } = useQuery({
-    queryKey: qk('milestones', 'all', 'all'),
-    queryFn: () => listMilestones({ limit: 100 }),
-    staleTime: 60_000,
-    retry: 0,
-  });
-  const nextMilestone = orderMilestones(milestonesData?.milestones ?? []).find((m) => m.status !== 'completed' && m.status !== 'cancelled');
 
   const me = profile?.profile;
   const steps = [
@@ -92,21 +85,23 @@ function Home() {
   const doneCount = steps.filter((step) => step.done).length;
   // Finished steps go, once the account is known: a founder who has done them
   // must not see them flash. `?first=1` shows them anyway, as a new account does.
-  const showSteps = params?.get('first') === '1' || (!profileLoading && settled && doneCount < steps.length);
+  const showSteps = profile !== undefined && settled && (params?.get('first') === '1' || doneCount < steps.length);
 
   // A brand-new account's welcome notice is not something waiting on them.
   const waiting = waitingRows.length;
   const showWaiting = waitingRows.some((row) => row.key !== 'now-notifications') || (waiting > 0 && !showSteps);
+  const visibleWaiting = waitingRows.slice(0, WAITING_ON_TOP);
 
-  // What waits, as Overview's Today lists it, and the way there.
+  // What waits, as the card shows it - never more rows than the card has.
   usePageList([
-    {
+    ...(showWaiting ? [{
       id: 'waiting_on_you',
-      labelEn: 'Waiting on you',
-      labelEl: 'Σας περιμένουν',
-      rows: waitingRows.map((row) => `${row.en}${row.count ? ` ${row.count}` : ''}`),
-      rowsEl: waitingRows.map((row) => `${row.el}${row.count ? ` ${row.count}` : ''}`),
-    },
+      labelEn: 'Needs your attention',
+      labelEl: 'Εκκρεμότητες',
+      rows: visibleWaiting.map((row) => `${row.en}${row.count ? ` ${row.count}` : ''}`),
+      rowsEl: visibleWaiting.map((row) => `${row.el}${row.count ? ` ${row.count}` : ''}`),
+      total: waiting,
+    }] : []),
   ]);
   usePageControls([
     {
@@ -114,11 +109,15 @@ function Home() {
       labelEn: 'Open what is waiting on you',
       labelEl: 'Άνοιγμα όσων σας περιμένουν',
       writes: false,
-      unavailableEn: waiting > 0 ? undefined : 'Nothing is waiting on you.',
-      unavailableEl: waiting > 0 ? undefined : 'Δεν σας περιμένει τίποτα.',
+      unavailableEn: showWaiting ? undefined : 'There is no attention list on this page.',
+      unavailableEl: showWaiting ? undefined : 'Δεν εμφανίζεται λίστα εκκρεμοτήτων σε αυτή τη σελίδα.',
       run: () => router.push(overviewPathFor(role)),
     },
   ]);
+
+  // A failed read is not an empty list: the block says so and offers the retry.
+  const unreadPeople = peopleQuery.isError && recommendations === undefined;
+  const unreadProfile = profileQuery.isError && profile === undefined;
 
   const people = useMemo(() => recommendations?.suggestions ?? [], [recommendations]);
   const shownAbove = useMemo(
@@ -134,6 +133,17 @@ function Home() {
     </div>
   ) : people.length > 0 ? (
     <HomePeople matches={people} viewer={viewer} myId={myId} limit={PEOPLE_ON_TOP} />
+  ) : unreadPeople || unreadProfile ? (
+    <Card>
+      <CardContent>
+        <FailedLine
+          en={unreadPeople ? 'Suggested people could not be loaded.' : 'Your profile could not be loaded.'}
+          el={unreadPeople ? 'Δεν φορτώθηκαν τα προτεινόμενα άτομα.' : 'Δεν φορτώθηκε το προφίλ σας.'}
+          busy={unreadPeople ? peopleQuery.isFetching : profileQuery.isFetching}
+          onRetry={() => void (unreadPeople ? peopleQuery : profileQuery).refetch()}
+        />
+      </CardContent>
+    </Card>
   ) : (
     <Card>
       <CardContent>
@@ -244,7 +254,7 @@ function Home() {
             role={audience === 'org' ? 'incubator' : audience}
             hero
             plain
-            name={me?.displayName?.split(' ')[0] ?? null}
+            name={me?.displayName ?? storedUser?.displayName ?? null}
             purposeEn={copy.description.en}
             purposeEl={copy.description.el}
           />
@@ -255,9 +265,11 @@ function Home() {
         <div className="contents xl:sticky xl:top-20 xl:col-start-3 xl:row-span-3 xl:row-start-2 xl:-mx-1 xl:flex xl:max-h-[calc(100dvh-6rem)] xl:flex-col xl:gap-6 xl:self-start xl:overflow-y-auto xl:px-1 xl:pb-1" data-home-side="">
           {/* The one thing in progress, straight under the hero on a phone.
               One row, one verb. */}
-          <div className="order-2 min-w-0">
-            <HomeContinue />
-          </div>
+          {continuation ? (
+            <div className="order-2 min-w-0">
+              <HomeContinuationCard target={continuation} />
+            </div>
+          ) : null}
           {/* What waits, here and not one page away: the first three in Today's
               order (a person first), each row its own way in; the rest on Overview. */}
           {showWaiting ? (
@@ -268,21 +280,16 @@ function Home() {
                     <div className="flex min-w-0 items-center gap-2">
                       <SectionSticker glyph="bell" tint="warning" />
                       <h2 id="home-waiting" className="card-title">
-                      <BilingualText
-                        en={`${waiting} ${waiting === 1 ? 'thing is' : 'things are'} waiting on you`}
-                        el={waiting === 1 ? 'Σας περιμένει 1 πράγμα' : `Σας περιμένουν ${waiting} πράγματα`}
-                        compact
-                        wrap
-                      />
+                        <BilingualText en="Needs your attention" el="Εκκρεμότητες" compact wrap />
                       </h2>
                     </div>
                     {waiting > WAITING_ON_TOP ? (
-                      // The title already says how many: the link only says where.
-                      <SectionLink href={overviewPathFor(role)} en="All" el="Όλα" data-home-waiting-all="" />
+                      // The link only says where the rest are.
+                      <SectionLink href={overviewPathFor(role)} en="Overview" el="Επισκόπηση" data-home-waiting-all="" />
                     ) : null}
                   </div>
                   <ul className="divide-y divide-border">
-                    {dedupeWaitingRows(waitingRows, nextMilestone).slice(0, WAITING_ON_TOP).map((row) => (
+                    {visibleWaiting.map((row) => (
                       <li key={row.key}>
                         <Link href={row.href} className="group flex items-center gap-3 py-2.5 text-sm text-foreground transition-colors hover:text-primary-accessible" data-home-waiting-row={row.key}>
                           <SectionSticker glyph={row.glyph} />

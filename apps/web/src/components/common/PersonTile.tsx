@@ -22,7 +22,7 @@ import { cn, initialsOf } from '@/lib/utils';
  * not the profile); without `userId` the name renders without a link or a
  * hovercard — the person may have no profile to open.
  */
-export function PersonTile({ userId, name, avatarUrl, role, headline, reason, meta, action, more = [], href, className }: {
+export function PersonTile({ userId, name, avatarUrl, role, headline, reason, meta, action, more = [], href, className, wrapHeadline = false }: {
   userId?: string | null;
   name: string;
   avatarUrl?: string | null;
@@ -37,6 +37,8 @@ export function PersonTile({ userId, name, avatarUrl, role, headline, reason, me
   more?: CardMoreItem[];
   href?: string;
   className?: string;
+  /** Two lines instead of one for the headline — HomePeople's rail asks for it (docs §143). */
+  wrapHeadline?: boolean;
 }) {
   const dest = href ?? (userId ? `/profiles/${userId}` : undefined);
   const face = (
@@ -81,7 +83,7 @@ export function PersonTile({ userId, name, avatarUrl, role, headline, reason, me
               {meta}
             </span>
           ) : null}
-          {headline ? <p className="truncate text-xs text-muted-foreground">{headline}</p> : null}
+          {headline ? <p className={cn('text-xs text-muted-foreground', wrapHeadline ? 'line-clamp-2 break-words' : 'truncate')}>{headline}</p> : null}
           {reason ? (
             // Three lines: at 200px two cut «Ταιριάζει με την αναζήτησή σας:»
             // right before what it matches (docs §143).

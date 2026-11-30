@@ -110,7 +110,9 @@ export function UserMenu({
       >
         <Avatar className="h-7 w-7">
           <AvatarImage src={user?.avatarUrl ?? undefined} alt="" />
-          <AvatarFallback className="bg-primary/15 text-xs font-bold text-foreground">
+          {/* An opaque pair: the hero card's white-foreground override would
+              otherwise paint the initials on a pale wash (docs §143). */}
+          <AvatarFallback className="bg-secondary text-xs font-bold text-secondary-foreground">
             {initials}
           </AvatarFallback>
         </Avatar>

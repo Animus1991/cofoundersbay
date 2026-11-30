@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
 import { CoverImage } from '@/components/common/CoverImage';
@@ -11,16 +12,18 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FailedLine } from '@/components/dashboard/SectionCard';
 import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { SectionLink } from '@/components/home/SectionLink';
 import type { MatchConnection } from '@/components/common/MatchCard';
-import { getMeProfile, getPersonalizedFeed, listEvents, listPrograms, searchProfiles, type SearchHit } from '@/lib/api';
+import { getMeProfile, getPersonalizedFeed, listPrograms, searchProfiles, type SearchHit } from '@/lib/api';
 import { listCommitmentCards } from '@/lib/commitments-api';
 import { curateFeed, type FeedItem } from '@/lib/home-feed';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { explainMatch, viewerFacts } from '@/lib/match-explain';
 import { usePageControls, usePageList } from '@/lib/page-controls';
 import { qk, queryKeys } from '@/lib/query-keys';
+import { homeEventSections, homeEventsQuery } from '@/lib/home-events';
 import { getUpdatesFeed } from '@/lib/updates-api';
 import { cn, formatRelativeTime, initialsOf } from '@/lib/utils';
 
@@ -34,37 +37,49 @@ const NEW_MEMBER_DAYS = 30;
  * says, and its cover picture closing the card at a comfortable ~220px height
  * so visual cards breathe without filling a whole screen each.
  */
-function FeedCard({ item }: { item: FeedItem }) {
+function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorElement> }) {
+  // The whole card is one link: the words and the action line name it, so
+  // there is no second, anonymous tab stop inside (docs §118).
+  const id = useId();
   return (
     <article data-feed-item={item.kind}>
       {/* From sm the cover stands beside the words, the height of the card:
           a 220px band across 1070px made a picture card three text cards
           tall (docs §143). A cover that fails leaves no column (§77). */}
-      <Card className="overflow-hidden sm:flex sm:items-stretch">
-        <CardContent className="min-w-0 flex-1 space-y-3">
-          <CardHead
-            mark={(
-              <Avatar className={cn('h-11 w-11 shrink-0', item.mark.square && 'rounded-xl')} data-keep-icon="">
-                {item.mark.src ? <AvatarImage src={item.mark.src} alt="" className={item.mark.square ? 'rounded-xl' : undefined} /> : null}
-                <AvatarFallback className={cn('bg-primary/10 font-semibold text-primary-accessible', item.mark.square && 'rounded-xl')}>{initialsOf(item.mark.name)}</AvatarFallback>
-              </Avatar>
-            )}
-            title={<Link href={item.href} className="transition-colors hover:text-primary-accessible">{item.title}</Link>}
-            subtitle={item.subtitle}
-            meta={<BilingualText en={item.why.en} el={item.why.el} compact wrap />}
-            aside={(
-              <span className="flex items-center gap-3">
-                {item.when ? <span className="whitespace-nowrap text-xs card-meta text-muted-foreground"><RelativeTime date={item.when} format={formatRelativeTime} /></span> : null}
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={item.href}><BilingualText en={item.action.en} el={item.action.el} compact /></Link>
-                </Button>
-              </span>
-            )}
-          />
-          {item.body ? <p className="card-body line-clamp-3 max-w-[80ch] text-muted-foreground first-letter:uppercase">{item.body}</p> : null}
-        </CardContent>
-        <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />
-      </Card>
+      <Link
+        ref={linkRef}
+        href={item.href}
+        className="group/feed block rounded-2xl focus-ring"
+        aria-labelledby={`${id}-action ${id}-title`}
+      >
+        <Card className="overflow-hidden transition-colors group-hover/feed:border-primary/30 sm:flex sm:items-stretch">
+          <CardContent className="min-w-0 flex-1 space-y-4">
+            <CardHead
+              roomy
+              mark={(
+                <Avatar className={cn('h-11 w-11 shrink-0', item.mark.square && 'rounded-xl')} data-keep-icon="">
+                  {item.mark.src ? <AvatarImage src={item.mark.src} alt="" className={item.mark.square ? 'rounded-xl' : undefined} /> : null}
+                  <AvatarFallback className={cn('bg-primary/10 font-semibold text-primary-accessible', item.mark.square && 'rounded-xl')}>{initialsOf(item.mark.name)}</AvatarFallback>
+                </Avatar>
+              )}
+              title={<span id={`${id}-title`} className="transition-colors group-hover/feed:text-primary-accessible">{item.title}</span>}
+              subtitle={item.subtitle}
+              meta={<BilingualText en={item.why.en} el={item.why.el} compact wrap />}
+              aside={(
+                <span className="flex items-center gap-3">
+                  {item.when ? <span className="whitespace-nowrap text-xs card-meta text-muted-foreground"><RelativeTime date={item.when} format={formatRelativeTime} /></span> : null}
+                  <span id={`${id}-action`} className="inline-flex items-center gap-1 text-sm font-medium text-primary-accessible group-hover/feed:underline">
+                    <BilingualText en={item.action.en} el={item.action.el} compact />
+                    <span data-keep-icon="" aria-hidden="true"><ArrowRight className="icon-sm" /></span>
+                  </span>
+                </span>
+              )}
+            />
+            {item.body ? <p className="card-body line-clamp-3 max-w-[80ch] text-muted-foreground first-letter:uppercase">{item.body}</p> : null}
+          </CardContent>
+          <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />
+        </Card>
+      </Link>
     </article>
   );
 }
@@ -78,6 +93,16 @@ function FeedCard({ item }: { item: FeedItem }) {
 export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: readonly SearchHit[]; shownAbove: ReadonlySet<string>; /** Where the reader stands with a post's author: only a connection is "your network". */ connectionOf?: (userId: string) => MatchConnection }) {
   const fmtDate = useDateFormat();
   const [all, setAll] = useState(false);
+  // "Show more" hands the keyboard to the first entry it reveals (docs §118).
+  const focusNew = useRef(false);
+  const firstNew = useRef<HTMLAnchorElement>(null);
+  const moreId = useId();
+  useEffect(() => {
+    if (all && focusNew.current) {
+      focusNew.current = false;
+      firstNew.current?.focus();
+    }
+  }, [all]);
   // The feed's own reads wait until the section is near the screen: the people
   // and the steps above it are what a first visit is for.
   const section = useRef<HTMLElement>(null);
@@ -97,13 +122,15 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
   const members = useQuery({ queryKey: qk('search', 'profiles', 'newest'), queryFn: () => searchProfiles({ sortBy: 'recent', limit: 8 }), ...opts });
   const updates = useQuery({ queryKey: qk('founder-updates', 'feed'), queryFn: getUpdatesFeed, ...opts });
   const needs = useQuery({ queryKey: qk('commitments', 'cards', 'home-feed'), queryFn: () => listCommitmentCards({}), ...opts });
-  const events = useQuery({ queryKey: qk('events', 'upcoming', '', 'all'), queryFn: () => listEvents({ scope: 'upcoming', limit: 4 }), ...opts });
-  // The strip above, under its own key: an event it shows is not told again here.
-  const strip = useQuery({ queryKey: qk('events', 'home-strip'), queryFn: () => listEvents({ scope: 'upcoming', limit: 6 }), staleTime: 60_000, retry: 0 });
+  // The strip's own read, under its key: the events after its six are the
+  // feed's, so the same answer serves both and nothing repeats.
+  const events = useQuery(homeEventsQuery);
   const programs = useQuery({ queryKey: qk('programs', 'home-feed'), queryFn: () => listPrograms({ limit: 6 }), ...opts });
   const posts = useQuery({ queryKey: qk('feed', 'home-feed'), queryFn: () => getPersonalizedFeed({ limit: 6 }), ...opts });
 
-  const loading = !near || [members, updates, needs, events, programs, posts].some((q) => q.isLoading);
+  const sources = [members, updates, needs, events, programs, posts];
+  const missing = sources.filter((q) => q.isError && q.data === undefined);
+  const loading = !near || sources.some((q) => q.isLoading);
 
   const items = useMemo(() => {
     const now = Date.now();
@@ -159,7 +186,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
         subtitle: u.author.displayName,
         body: u.body,
         mark: { name: u.author.displayName, src: u.author?.logoUrl ?? u.author?.avatarUrl, square: Boolean(u.author.logoUrl) },
-        href: `/updates?focus=${encodeURIComponent(u.id)}`,
+        href: `/updates?update=${encodeURIComponent(u.id)}`,
         action: { en: 'Read', el: 'Ανάγνωση' },
         when: u.createdAt,
       });
@@ -181,8 +208,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
       });
     });
 
-    const inStrip = new Set((strip.data?.events ?? []).map((e) => e.id));
-    (events.data?.events ?? []).filter((e) => !inStrip.has(e.id)).slice(0, 3).forEach((e, i) => {
+    homeEventSections(events.data?.events).feed.forEach((e, i) => {
       list.push({
         id: `event-${e.id}`,
         kind: 'event',
@@ -237,10 +263,12 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
     });
 
     return list;
-  }, [profile.data, people, shownAbove, members.data, updates.data, needs.data, events.data, programs.data, posts.data, fmtDate, connectionOf, strip.data]);
+  }, [profile.data, people, shownAbove, members.data, updates.data, needs.data, events.data, programs.data, posts.data, fmtDate, connectionOf]);
 
   const curated = useMemo(() => curateFeed(items, all ? items.length : FIRST), [items, all]);
   const more = items.length - curated.length;
+  // An all-failed read is not an empty feed: publish no rows rather than zero.
+  const canReportRows = !loading && (missing.length === 0 || curated.length > 0);
 
   // What is around the reader, as the entries say it, and the one control.
   const KIND = {
@@ -258,9 +286,9 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
       id: 'around_you',
       labelEn: 'Around you',
       labelEl: 'Γύρω σας',
-      rows: loading ? undefined : curated.map((item) => rowOf(item, 'en')),
-      rowsEl: loading ? undefined : curated.map((item) => rowOf(item, 'el')),
-      total: items.length,
+      rows: canReportRows ? curated.map((item) => rowOf(item, 'en')) : undefined,
+      rowsEl: canReportRows ? curated.map((item) => rowOf(item, 'el')) : undefined,
+      total: missing.length || loading ? undefined : items.length,
     },
   ]);
   usePageControls([
@@ -269,14 +297,15 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
       labelEn: 'Show every entry around you',
       labelEl: 'Εμφάνιση όλων των καταχωρίσεων γύρω σας',
       writes: false,
-      unavailableEn: more > 0 ? undefined : 'Every entry is already shown.',
-      unavailableEl: more > 0 ? undefined : 'Εμφανίζονται ήδη όλες οι καταχωρίσεις.',
+      unavailableEn: more > 0 ? undefined : loading ? 'The feed is loading.' : missing.length ? 'Some entries could not be loaded.' : 'Every entry is already shown.',
+      unavailableEl: more > 0 ? undefined : loading ? 'Η ροή φορτώνεται.' : missing.length ? 'Ορισμένες καταχωρίσεις δεν φορτώθηκαν.' : 'Εμφανίζονται ήδη όλες οι καταχωρίσεις.',
       run: () => setAll(true),
     },
   ]);
 
-  // With nothing to show the section is absent: the page above already says what to do next.
-  if (!loading && curated.length === 0) return null;
+  // With nothing to show the section is absent: the page above already says
+  // what to do next. A failed read is not an empty feed — it says so.
+  if (!loading && curated.length === 0 && missing.length === 0) return null;
 
   return (
     <section ref={section} className="space-y-3" aria-labelledby="home-around-you" data-home-feed="">
@@ -287,14 +316,28 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
         </div>
         <SectionLink href="/feed" en="The whole feed" el="Όλη η ροή" />
       </div>
-      <div className="space-y-4" data-home-quiet="">
+      <div className="space-y-4" id={moreId} data-home-quiet="">
         {loading && curated.length === 0
           ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
-          : curated.map((item) => <FeedCard key={item.id} item={item} />)}
+          : curated.map((item, i) => <FeedCard key={item.id} item={item} linkRef={i === FIRST ? firstNew : undefined} />)}
       </div>
+      {missing.length > 0 ? (
+        <FailedLine
+          en="Some updates could not be loaded."
+          el="Ορισμένες ενημερώσεις δεν φορτώθηκαν."
+          busy={missing.some((q) => q.isFetching)}
+          onRetry={() => { missing.forEach((q) => void q.refetch()); }}
+        />
+      ) : null}
       {more > 0 ? (
         <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={() => setAll(true)} data-feed-more="">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => { focusNew.current = true; setAll(true); }}
+            aria-controls={moreId}
+            data-feed-more=""
+          >
             <BilingualText en={`Show ${more} more`} el={`Δείτε ${more} ακόμη`} compact />
           </Button>
         </div>

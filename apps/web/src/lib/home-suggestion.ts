@@ -37,6 +37,8 @@ export interface SuggestionPerson {
 export interface SuggestionEvent {
   id: string;
   title: string;
+  /** The title as the reader's language names it, when the source has one. */
+  titleEl?: string;
   startAt: string;
   viewerRsvp: 'going' | 'interested' | 'not_going' | null;
 }
@@ -70,14 +72,16 @@ export function homeSuggestions({ events, people, shownAbove, connectionOf, now 
     .sort((a, b) => a.startAt.localeCompare(b.startAt))[0];
   if (going) {
     const when = inDays(going.startAt, now);
+    const titleEl = going.titleEl ?? going.title;
+    const attending = going.viewerRsvp === 'going';
     out.push({
       id: `event:${going.id}`,
       en: `“${going.title}” is ${when.en}. Shall I tell you who to meet there?`,
-      el: `Η εκδήλωση «${going.title}» είναι ${when.el}. Να σας πω ποιους να συναντήσετε εκεί;`,
+      el: `Η εκδήλωση «${titleEl}» είναι ${when.el}. Να σας πω ποιους να συναντήσετε εκεί;`,
       yes: { en: 'Tell me', el: 'Πείτε μου' },
       prompt: {
-        en: `I am going to “${going.title}” ${when.en}. Who there fits what I am looking for, and what should I say to each of them?`,
-        el: `Πηγαίνω στην εκδήλωση «${going.title}» ${when.el}. Ποιοι εκεί ταιριάζουν με ό,τι ψάχνω, και τι να πω στον καθένα;`,
+        en: `${attending ? 'I am going to' : 'I am interested in'} “${going.title}” ${when.en}. Who there fits what I am looking for, and what should I say to each of them?`,
+        el: `${attending ? 'Πηγαίνω στην εκδήλωση' : 'Με ενδιαφέρει η εκδήλωση'} «${titleEl}» ${when.el}. Ποιοι εκεί ταιριάζουν με ό,τι ψάχνω, και τι να πω στον καθένα;`,
       },
     });
   }

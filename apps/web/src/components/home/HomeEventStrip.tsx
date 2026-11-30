@@ -8,12 +8,10 @@ import { EventCoverPrint } from '@/components/events/EventCoverPrint';
 import { SectionLink } from '@/components/home/SectionLink';
 import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { useCoverFailed } from '@/hooks/useCoverFailed';
-import { listEvents, type EventItem } from '@/lib/api';
+import type { EventItem } from '@/lib/api';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { bilingualAria } from '@/lib/i18n/format';
-import { qk } from '@/lib/query-keys';
-
-const STRIP_LIMIT = 6;
+import { homeEventSections, homeEventsQuery } from '@/lib/home-events';
 
 function StripCard({ event }: { event: EventItem }) {
   const fmtDate = useDateFormat();
@@ -57,13 +55,8 @@ function StripCard({ event }: { event: EventItem }) {
  * lists begin. Hidden when nothing is on; all of them one tap away.
  */
 export function HomeEventStrip() {
-  const { data, isLoading } = useQuery({
-    queryKey: qk('events', 'home-strip'),
-    queryFn: () => listEvents({ scope: 'upcoming', limit: STRIP_LIMIT }),
-    staleTime: 60_000,
-    retry: 0,
-  });
-  const events = (data?.events ?? []).slice(0, STRIP_LIMIT);
+  const { data, isLoading } = useQuery(homeEventsQuery);
+  const events = homeEventSections(data?.events).strip;
   if (isLoading || events.length === 0) return null;
 
   return (

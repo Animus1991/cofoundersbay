@@ -13,7 +13,16 @@ import { qk } from '@/lib/query-keys';
 import { useRoleOptional } from '@/contexts/RoleContext';
 import { starterAudience } from '@/lib/copilot-starters';
 
-export type LiveNotice = { key: string; href: string; en: string; el: string; /** Shown after the words, as every waiting row shows its count. */ count?: number };
+export type LiveNotice = {
+  key: string;
+  href: string;
+  en: string;
+  el: string;
+  /** Shown after the words, as every waiting row shows its count. */
+  count?: number;
+  /** Set only when the notice names one milestone, so /home can dedupe its waiting row against Continue. */
+  milestoneId?: string;
+};
 
 /**
  * What is due now, worked out from the data rather than sent: finishing the
@@ -52,6 +61,7 @@ export function liveNotices({ followUps, milestones, threads }: {
       href: '/milestones',
       en: late.length === 1 ? `Overdue milestone: ${late[0].title}` : `${late.length} milestones are overdue`,
       el: late.length === 1 ? `Εκπρόθεσμο ορόσημο: ${PREVIEW_MILESTONE_EL[late[0].title]?.title ?? late[0].title}` : `Εκπρόθεσμα ορόσημα: ${late.length}`,
+      milestoneId: late.length === 1 ? late[0].id : undefined,
     });
   }
   return notices;

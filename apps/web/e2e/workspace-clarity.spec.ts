@@ -157,3 +157,22 @@ for (const route of [
     await page.screenshot({ path: testInfo.outputPath('workspace.png'), fullPage: true });
   });
 }
+
+test('Home feed expansion keeps the keyboard at the first new entry', async ({ page }) => {
+  await page.goto('/home');
+  const feed = page.locator('[data-home-feed]');
+  await feed.scrollIntoViewIfNeeded();
+  const more = feed.locator('[data-feed-more]');
+  const update = feed.locator('[data-feed-item="update"] a').first();
+  const target = new URL((await update.getAttribute('href'))!, page.url());
+  expect(target.pathname).toBe('/updates');
+  expect(target.searchParams.get('update')).toBeTruthy();
+  await more.scrollIntoViewIfNeeded();
+  await expect(more).toBeVisible();
+  const cards = feed.locator('[data-feed-item]');
+  const before = await cards.count();
+  await expect(cards.first().getByRole('link')).toHaveCount(1);
+  await more.focus();
+  await more.press('Enter');
+  await expect(cards.nth(before).getByRole('link')).toBeFocused();
+});

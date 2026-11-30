@@ -34,6 +34,8 @@ describe('what is due now, worked out from the data', () => {
     expect(notices.map((notice) => notice.key)).toEqual(['commitment', 'follow-up', 'milestone']);
     expect(notices[0].href).toBe('/commitments/card-1?thread=t1');
     expect(notices[2].el).toBe('Εκπρόθεσμο ορόσημο: Ship the beta');
+    // A single overdue milestone names its id so /home can dedupe its row.
+    expect(notices[2].milestoneId).toBe('m1');
   });
 
   it('goes to the list when there is more than one', () => {
@@ -41,5 +43,7 @@ describe('what is due now, worked out from the data', () => {
     // The count travels apart from the words, as every waiting row shows it (docs §143).
     expect(notices[0]).toMatchObject({ href: '/commitments', el: 'Δεσμεύσεις που θέλουν απάντησή σας', count: 2 });
     expect(notices[1]).toMatchObject({ href: '/milestones', en: '2 milestones are overdue' });
+    // The aggregate names no single milestone, so nothing is deduped for it.
+    expect(notices[1].milestoneId).toBeUndefined();
   });
 });

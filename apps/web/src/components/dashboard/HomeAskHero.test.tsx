@@ -214,6 +214,17 @@ describe('HomeAskHero hero card (docs §131.2, §133.4)', () => {
     expect(within(form).getByTestId('home-ask-submit')).toBeTruthy();
   });
 
+  it.each(['cofounder', 'raise'] as const)('opens a menu for the hero chip %s without losing the typed draft', (id) => {
+    render(<HomeAskHero role="founder" hero />);
+    fireEvent.change(box(), { target: { value: 'Keep my draft' } });
+    const action = HOME_ASK.founder.actions.find((a) => a.id === id)!;
+    const menu = openMenu(new RegExp(action.en));
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(action.items!.length);
+    fireEvent.click(within(menu).getAllByRole('menuitem')[0]);
+    expect(state.ask).toHaveBeenCalledWith(action.items![0].prompt!.en);
+    expect((box() as HTMLTextAreaElement).value).toBe('Keep my draft');
+  });
+
   it('offers the corner slot for the header tools and draws no role well (docs §145)', () => {
     const { container } = render(<HomeAskHero role="founder" hero />);
     expect(container.querySelector('[data-hero-actions]')).toBeTruthy();

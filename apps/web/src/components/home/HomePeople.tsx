@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, MessageCircle, UserPlus } from 'lucide-react';
+import { ArrowRight, UserPlus } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import type { CardMoreItem } from '@/components/common/CardMoreMenu';
 import { PersonTile, PersonTileRail } from '@/components/common/PersonTile';
@@ -100,8 +100,9 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
     )
   );
 
-  const moreOf = (person: SearchHit, state: string): CardMoreItem[] => [
-    ...(state === 'connected' ? [{ key: 'message', en: 'Message', el: 'Μήνυμα', icon: MessageCircle, href: `/messages?to=${encodeURIComponent(person.userId)}` } as CardMoreItem] : []),
+  // The connected tile's primary action already opens the thread; the menu
+  // keeps the profile alone. Every tile keeps that one.
+  const moreOf = (person: SearchHit): CardMoreItem[] => [
     { key: 'profile', en: 'Full profile', el: 'Πλήρες προφίλ', icon: ArrowRight, href: `/profiles/${person.userId}` },
   ];
 
@@ -125,7 +126,8 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
               headline={person.headline}
               reason={reason}
               action={actionOf(person, state, name)}
-              more={moreOf(person, state)}
+              more={moreOf(person)}
+              wrapHeadline
             />
           );
         })}

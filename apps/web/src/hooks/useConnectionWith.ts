@@ -42,8 +42,9 @@ export function useConnectionWith(enabled: boolean, myId: string | null | undefi
     [connectionWith],
   );
 
-  // Answered, so a missing connection means there is none.
-  const settled = enabled && !accepted.isLoading;
+  // Answered, so a missing connection means there is none. A failed read is
+  // not proof of no connections: only a real answer settles it.
+  const settled = enabled && accepted.data !== undefined;
 
   return { connectionWith, connectionOf, settled };
 }

@@ -77,6 +77,16 @@ describe('HomeEventStrip (docs §131.2)', () => {
     expect(card.querySelector('p')!.className).toContain('line-clamp-2');
   });
 
+  it('shows only the first six of a longer list — the feed tells the rest', () => {
+    state.events = { events: Array.from({ length: 9 }, (_, i) => event(`ev-${i + 1}`)) };
+    render(<Strip />);
+    for (let i = 1; i <= 6; i += 1) {
+      expect(screen.getByRole('link', { name: new RegExp(`Demo day ev-${i} `) })).toBeTruthy();
+    }
+    expect(screen.queryByRole('link', { name: /Demo day ev-7 / })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Demo day ev-9 / })).toBeNull();
+  });
+
   it('marks on the cover an event the reader is going to (docs §143)', () => {
     state.events = { events: [{ ...event('ev-1'), viewerRsvp: 'going' }, event('ev-2')] };
     render(<Strip />);

@@ -7,11 +7,12 @@ import { CfbGlyph } from '@/components/icons/CfbGlyph';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAskAssistant } from '@/hooks/useAskAssistant';
-import { listEvents } from '@/lib/api';
+import { useLanguagePreference } from '@/lib/i18n/LanguagePreferenceContext';
+import { ensureExtraCatalog, translate } from '@/lib/i18n/translate';
+import { homeEventSections, homeEventsQuery } from '@/lib/home-events';
 import { homeSuggestions, readSnoozed, SNOOZE_MS, SUGGESTION_STORAGE_KEY, type SuggestionPerson } from '@/lib/home-suggestion';
 import { bilingualAria } from '@/lib/i18n/format';
 import { usePageControls, usePageList } from '@/lib/page-controls';
-import { qk } from '@/lib/query-keys';
 
 /**
  * The assistant offers one thing before it is asked (docs §142, after Parea's
@@ -27,13 +28,17 @@ export function HomeAssistantSuggestion({ people, shownAbove, connectionOf, clas
   className?: string;
 }) {
   const { ask } = useAskAssistant();
-  // The strip's own read, under its key: one request for both.
-  const { data } = useQuery({
-    queryKey: qk('events', 'home-strip'),
-    queryFn: () => listEvents({ scope: 'upcoming', limit: 6 }),
-    staleTime: 60_000,
-    retry: 0,
-  });
+  const { primary, showSecondary, mounted } = useLanguagePreference();
+  const needsGreek = mounted && (primary === 'el' || showSecondary);
+  const [greekReady, setGreekReady] = useState(false);
+  useEffect(() => {
+    if (!needsGreek || greekReady) return;
+    let active = true;
+    void ensureExtraCatalog('el').then(() => { if (active) setGreekReady(true); }).catch(() => { /* Keep the original title if the catalog is unavailable. */ });
+    return () => { active = false; };
+  }, [needsGreek, greekReady]);
+  // The strip's own read, under its key: one request for all three.
+  const { data } = useQuery(homeEventsQuery);
   const [now] = useState(() => new Date());
   // Read after mount: storage is the browser's, and the first paint matches the server's.
   const [snoozed, setSnoozed] = useState<Record<string, number> | null>(null);
@@ -45,8 +50,9 @@ export function HomeAssistantSuggestion({ people, shownAbove, connectionOf, clas
 
   const suggestion = useMemo(() => {
     if (!snoozed) return null;
-    return homeSuggestions({ events: data?.events ?? [], people, shownAbove, connectionOf, now }).find((s) => !snoozed[s.id]) ?? null;
-  }, [snoozed, data, people, shownAbove, connectionOf, now]);
+    const events = homeEventSections(data?.events).strip.map((e) => ({ ...e, titleEl: greekReady ? translate('el', e.title) : undefined }));
+    return homeSuggestions({ events, people, shownAbove, connectionOf, now }).find((s) => !snoozed[s.id]) ?? null;
+  }, [snoozed, data, people, shownAbove, connectionOf, now, greekReady]);
 
   const putAway = (id: string) => {
     const next = { ...(snoozed ?? {}), [id]: Date.now() + SNOOZE_MS };
