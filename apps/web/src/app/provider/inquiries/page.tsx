@@ -37,6 +37,7 @@ import { choiceControl, ROW_GONE, rowOptions, usePageControls, usePageList, type
 import { BilingualText } from '@/components/common/BilingualText';
 import { EmptyState } from '@/components/common/EmptyState';
 import { CardFoot, CardHead } from '@/components/common/CardAnatomy';
+import { Quoted } from '@/components/common/Quoted';
 import { bilingualInline } from '@/lib/i18n/format';
 import { StatusText } from '@/components/common/StatusText';
 import { Counter } from '@/components/ui/counter';
@@ -116,7 +117,10 @@ function InquiryCard({
             />
           </div>
           <div className="eighths-zone">
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* `eighths-aside`: when the card stacks (three across at 1910),
+                the time and the menu join the name's row instead of standing
+                alone under it (docs §170). */}
+            <div className="eighths-aside flex flex-wrap items-center justify-end gap-2">
               <span className="whitespace-nowrap">
                 <RelativeTime date={inquiry.receivedAt} format={formatRelativeTime} />
               </span>
@@ -170,7 +174,7 @@ function InquiryCard({
             {/* `.eighths-text`: the message's five eighths are the zone's own
                 columns (3–7 of the card's eight), so the bound is a column
                 line, not a percentage approximation of one. */}
-            <p className="eighths-text card-body text-muted-foreground first-letter:uppercase">{inquiry.message}</p>
+            <p className="eighths-text card-body text-muted-foreground"><Quoted>{inquiry.message}</Quoted></p>
           </div>
           {/* The service asked about is a fact, the message the body: the
               facts read as one dotted row under the columns, from the card's

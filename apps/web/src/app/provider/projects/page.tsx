@@ -3,7 +3,7 @@
 import { StatusText } from '@/components/common/StatusText';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Search, MoreVertical, Clock, CheckCircle, AlertCircle, MessageSquare, Info, Pencil } from 'lucide-react';
+import { Search, MoreVertical, MessageSquare, Info, Pencil } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,7 +19,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { WithDisabledReason } from '@/components/common/UnavailableButton';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -127,17 +126,8 @@ function DueFact({ project }: { project: Project }) {
 }
 
 function ProjectCard({ project, onView, onComplete, onUpdateProgress }: { project: Project } & ProjectActions) {
-  const statusConfig: Record<string, { color: string; icon: React.ElementType }> = {
-    active: { color: 'bg-status-success-bg text-status-success border-status-success-border', icon: Clock },
-    completed: { color: 'bg-status-info-bg text-status-info border-status-info-border', icon: CheckCircle },
-    on_hold: { color: 'bg-status-warning-bg text-status-warning border-status-warning-border', icon: AlertCircle },
-  };
-
-  const config = statusConfig[project.status];
-  const StatusIcon = config.icon;
-
-  // The Connections card: the client's avatar and name with the state beside
-  // it and the company under it, the menu at the right; the service, the
+  // The Connections card: the client's avatar and name with the company
+  // under it, the menu at the right; the service, the
   // progress, the facts and the actions start on the avatar's edge.
   return (
     <Card className="transition-all hover:border-primary/20">
@@ -149,15 +139,9 @@ function ProjectCard({ project, onView, onComplete, onUpdateProgress }: { projec
               <AvatarFallback className="bg-primary/10 font-semibold text-primary-accessible">{initialsOf(project.clientName)}</AvatarFallback>
             </Avatar>
           )}
-          title={(
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="min-w-0 break-words">{project.clientName}</span>
-              <Badge variant="outline" className={cn('text-xs', config.color)}>
-                <StatusIcon className="mr-1 icon-sm" aria-hidden="true" />
-                <StatusText value={project.status} />
-              </Badge>
-            </span>
-          )}
+          // The state is the tab's («Ενεργά», «Ολοκληρωμένα»): every card
+          // under it repeated the same pill. The details still say it.
+          title={<span className="min-w-0 break-words">{project.clientName}</span>}
           subtitle={project.clientCompany || undefined}
           asideStays
           aside={(

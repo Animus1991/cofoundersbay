@@ -3193,7 +3193,29 @@ export function resolvePreviewApiNow(path: string, init?: RequestInit): unknown 
       /* not JSON: pass through */
     }
   }
-  return shiftPreviewDates(resolvePreviewApi(path, shiftedInit), offset);
+  return shiftPreviewDates(resolvePreviewApi(shiftPreviewQuery(path, -offset), shiftedInit), offset);
+}
+
+/**
+ * A date in the query string moves back with the body's dates. Provider
+ * analytics asks for inquiries `since` a day on the reader's calendar; read on
+ * the seed's calendar that day lay in the future, so every inquiry fell
+ * outside the window and the page said 0 beside a home that counted 6
+ * (docs §170).
+ */
+export function shiftPreviewQuery(path: string, offsetMs: number): string {
+  const at = path.indexOf('?');
+  if (at < 0 || !offsetMs) return path;
+  const params = new URLSearchParams(path.slice(at + 1));
+  let moved = false;
+  for (const [key, value] of [...params.entries()]) {
+    const shifted = shiftIso(value, offsetMs);
+    if (shifted !== value) {
+      params.set(key, shifted);
+      moved = true;
+    }
+  }
+  return moved ? `${path.slice(0, at)}?${params.toString()}` : path;
 }
 
 /** Returns a payload for preview, or null to fall through (never used — always resolve). */

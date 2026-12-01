@@ -5490,6 +5490,30 @@ html[data-theme="studio"][data-variant="graphite"] {
   }
 }
 
+/* A stacked eighths card (a grid cell narrower than 640px) keeps an
+   `.eighths-aside` row - the time and the menu - on the identity's row,
+   where a card head keeps its aside; alone under the name it left an empty
+   band at the left (docs §170). Opt-in: other zones open with a labelled
+   row that needs the width. */
+@container (max-width: 639.98px) {
+  .card-eighths:has(> .eighths-zone > .eighths-aside) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+  }
+  .card-eighths:has(> .eighths-zone > .eighths-aside) > .eighths-head {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .card-eighths:has(> .eighths-zone > .eighths-aside) > .eighths-zone {
+    display: contents;
+  }
+  .card-eighths > .eighths-zone > .eighths-aside {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+}
+
 /* A printed spine identifies the section without a layout border. */
 .page-band {
   box-shadow: inset 3px 0 hsl(var(--band-ink));

@@ -21,7 +21,7 @@ import { BilingualText } from '@/components/common/BilingualText';
 import { HomeNextStep } from '@/components/dashboard/HomeNextStep';
 import { MetricTile } from '@/components/dashboard/MetricTile';
 import { EmptyLine, FailedLine, QuickLinks, RowHead, SectionCard } from '@/components/dashboard/SectionCard';
-import { bilingualAria } from '@/lib/i18n/format';
+import { bilingualAria, decimalEl, decimalEn } from '@/lib/i18n/format';
 import { StatusText } from '@/components/common/StatusText';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -362,7 +362,7 @@ export default function ProviderDashboard() {
             icon={Star}
             label="Rating"
             labelEl="Βαθμολογία"
-            value={avgRating == null ? EM_DASH : avgRating.toFixed(1)}
+            value={avgRating == null ? EM_DASH : <BilingualText en={decimalEn(avgRating)} el={decimalEl(avgRating)} compact />}
             caption={reviewCount ? `From ${reviewCount} reviews` : !summary && reviewsFailed ? undefined : 'No reviews yet'}
             captionEl={reviewCount ? `Από ${reviewCount} αξιολογήσεις` : !summary && reviewsFailed ? undefined : 'Καμία αξιολόγηση ακόμα'}
             href="/provider/reviews"
@@ -375,7 +375,8 @@ export default function ProviderDashboard() {
             tone="waiting"
             kickerEn="Waiting on you"
             kickerEl="Σας περιμένει"
-            title={waiting[0].service !== EM_DASH ? `${waiting[0].clientName} · ${waiting[0].service}` : waiting[0].clientName}
+            title={waiting[0].clientName}
+            reasonEn={waiting[0].service !== EM_DASH ? waiting[0].service : undefined}
             // Opens that inquiry, not the top of the list.
             href={`/provider/inquiries#inquiry-${waiting[0].id}`}
             actionEn="Reply"
@@ -427,7 +428,7 @@ export default function ProviderDashboard() {
               )}
             </SectionCard>
 
-            <SectionCard title="Projects" titleEl="Έργα" icon={FolderKanban} iconTint="primary" action={{ href: '/provider/projects', label: 'All projects', labelEl: 'Όλα τα έργα' }} contentClassName="card-rows">
+            <SectionCard title="Client projects" titleEl="Έργα πελατών" icon={FolderKanban} iconTint="primary" action={{ href: '/provider/projects', label: 'All projects', labelEl: 'Όλα τα έργα' }} contentClassName="card-rows">
               {projects.slice(0, 5).map((project) => (
                 <RowHead
                   key={project.id}
@@ -544,7 +545,7 @@ export default function ProviderDashboard() {
               ) : (<>
               {[
                 { en: 'Answered', el: 'Απαντημένα', value: responseRate, aria: 'Share of inquiries answered', ariaEl: 'Μερίδιο αιτημάτων που απαντήθηκαν' },
-                { en: 'Became projects', el: 'Έγιναν έργα', value: conversionRate, aria: 'Share of inquiries that became projects', ariaEl: 'Μερίδιο αιτημάτων που έγιναν έργα' },
+                { en: 'Became clients', el: 'Έγιναν πελάτες', value: conversionRate, aria: 'Share of inquiries that became clients', ariaEl: 'Μερίδιο αιτημάτων που έγιναν πελάτες' },
               ].map((row) => (
                 <div key={row.en} className="space-y-2">
                   <div className="flex items-baseline justify-between gap-3 text-sm">

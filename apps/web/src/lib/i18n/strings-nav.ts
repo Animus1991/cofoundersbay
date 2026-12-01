@@ -154,7 +154,7 @@ export const NAV_LABEL_EL: Record<string, string> = {
   '/provider/inquiries': 'Αιτήματα',
   '/provider/profile': 'Προφίλ παρόχου',
   '/provider/projects': 'Έργα πελατών',
-  '/provider/reviews': 'Κριτικές',
+  '/provider/reviews': 'Αξιολογήσεις',
   '/provider/services': 'Οι υπηρεσίες μου',
   '/readiness': 'Ετοιμότητα',
   '/recommendations': 'Για εσάς',

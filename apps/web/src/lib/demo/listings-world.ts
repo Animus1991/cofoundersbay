@@ -39,15 +39,17 @@ const SEED: State = {
     isAcceptingRequests: true,
   },
   provider: {
+    // Harbor Advisory: the name the showcase's services and inquiries carry
+    // (preview-api), so the profile says who the provider home is about.
     serviceType: 'consulting',
-    companyName: null,
-    companyWebsite: null,
-    headline: null,
-    description: null,
+    companyName: 'Harbor Advisory',
+    companyWebsite: 'https://harboradvisory.example',
+    headline: 'Financial models, company set-up and a part-time CFO for seed-stage founders',
+    description: 'One desk for the money side of a seed round: the model investors will test, the company and shareholder agreement behind it, and a monthly close once the round lands. Greece and Cyprus.',
     pricingModel: 'project',
-    startingPrice: null,
+    startingPrice: 400,
     yearsInBusiness: 3,
-    clientsServed: null,
+    clientsServed: 18,
     isAcceptingClients: true,
     industries: ['SaaS', 'Fintech'],
     startupStages: ['Seed', 'Series A'],

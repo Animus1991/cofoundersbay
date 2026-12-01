@@ -19,7 +19,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import type { PageRailSection } from '@/components/layout/PageRail';
 import { BilingualText } from '@/components/common/BilingualText';
 import { EmptyState } from '@/components/common/EmptyState';
-import { bilingualAria } from '@/lib/i18n/format';
+import { bilingualAria, decimalEl, decimalEn } from '@/lib/i18n/format';
 import { downloadCsv } from '@/lib/csv';
 import { choiceControl, usePageControls } from '@/lib/page-controls';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -227,8 +227,7 @@ export default function ProviderAnalyticsPage() {
   const services = serviceRows(bookRows, nowMs - windowMs, nowMs + 1);
   const money = (amount: number | null, currency: string | null) => {
     if (amount == null) return '—';
-    const fmt = (locale: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: currency ?? 'EUR', maximumFractionDigits: 0 }).format(amount);
-    return sayOne(fmt('en-GB'), fmt('el-GR'));
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency ?? 'EUR', maximumFractionDigits: 0 }).format(amount);
   };
   const inquiryChange = changeVs(book.inquiries, bookBefore.inquiries);
   // What the figures say, before the figures (docs §115): the window's
@@ -248,7 +247,7 @@ export default function ProviderAnalyticsPage() {
         { icon: Users, label: 'Active Projects', value: activeProjectCount as number | string, change: null },
         { icon: DollarSign, label: 'Agreed value', value: money(book.agreedValue, book.currency) as number | string, change: valueChange },
         { icon: Clock, label: 'Response Rate', value: (book.responseRate == null ? '—' : `${book.responseRate}%`) as number | string, change: responseChange },
-        { icon: Star, label: 'Avg. Rating', value: (rating.value == null ? '—' : rating.value.toFixed(1)) as number | string, change: null },
+        { icon: Star, label: 'Avg. Rating', value: (rating.value == null ? '—' : sayOne(decimalEn(rating.value), decimalEl(rating.value))) as number | string, change: null },
       ]
     : [];
   // Unread, the page said "0 profile views" and "No profile views recorded

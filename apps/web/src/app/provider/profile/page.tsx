@@ -345,11 +345,11 @@ export default function ProviderProfilePage() {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="provider-company-name"><BilingualText en="Company Name" el="Επωνυμία" compact /></Label>
-                    <Input id="provider-company-name" value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Acme Legal Partners" />
+                    <Input id="provider-company-name" value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder={sayOne('e.g. Aegean Legal Partners', 'π.χ. Aegean Legal Partners')} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="provider-website"><BilingualText en="Website" el="Ιστότοπος" compact /></Label>
-                    <Input id="provider-website" value={companyWebsite} onChange={e => setCompanyWebsite(e.target.value)} placeholder="https://acmelegal.com" />
+                    <Input id="provider-website" value={companyWebsite} onChange={e => setCompanyWebsite(e.target.value)} placeholder="https://example.com" />
                   </div>
                 </div>
                 <div className="space-y-2">

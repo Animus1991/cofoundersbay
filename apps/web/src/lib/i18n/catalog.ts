@@ -1131,6 +1131,15 @@ const el: Record<string, string> = {
   'sales partnerships': 'συνεργασίες πωλήσεων',
   'Co-founder cards': 'Κάρτες συνιδρυτών',
   'Fundraising mentors': 'Μέντορες για χρηματοδότηση',
+  // The provider showcase (§170): the founders' inquiries and the provider's own listing.
+  'Raising a €1.2M seed for Ledgerly in Q1. Our model is a spreadsheet of hopes - can you build one investors will trust?': 'Αντλούμε seed €1,2M για τη Ledgerly το πρώτο τρίμηνο. Το μοντέλο μας είναι ένα φύλλο ευχών - μπορείτε να φτιάξετε ένα που θα εμπιστευτούν οι επενδυτές;',
+  'Two founders, one angel committed. We need the company set up and a shareholder agreement before the money lands.': 'Δύο ιδρυτές, ένας angel έχει δεσμευτεί. Χρειαζόμαστε σύσταση εταιρείας και συμφωνία μετόχων πριν φτάσουν τα χρήματα.',
+  'Meltemi needs a monthly close and a runway view we can show the board.': 'Το Meltemi χρειάζεται μηνιαίο κλείσιμο και εικόνα του runway που να μπορούμε να δείξουμε στο ΔΣ.',
+  'Kolo Labs seed model, with the hardware revenue split out.': 'Μοντέλο seed για την Kolo Labs, με τα έσοδα από hardware χωριστά.',
+  "Thalia incorporation in Cyprus and a founders' agreement.": 'Σύσταση της Thalia στην Κύπρο και συμφωνία ιδρυτών.',
+  'Orion Grid needs a CFO for the utility pilots, two days a month.': 'Η Orion Grid χρειάζεται CFO για τους πιλότους με τις εταιρείες ενέργειας, δύο μέρες τον μήνα.',
+  'Financial models, company set-up and a part-time CFO for seed-stage founders': 'Οικονομικά μοντέλα, σύσταση εταιρείας και CFO μερικής απασχόλησης για ιδρυτές πριν και μετά το seed',
+  'One desk for the money side of a seed round: the model investors will test, the company and shareholder agreement behind it, and a monthly close once the round lands. Greece and Cyprus.': 'Ένα γραφείο για την οικονομική πλευρά ενός γύρου seed: το μοντέλο που θα ελέγξουν οι επενδυτές, η εταιρεία και η συμφωνία μετόχων πίσω του, και μηνιαίο κλείσιμο μόλις κλείσει ο γύρος. Ελλάδα και Κύπρος.',
   // The investor's showcase (lib/demo/deals-world, §167): the startups Scouting shows, their tags and sectors.
   'Carbon accounting inside the books of small businesses.': 'Λογιστική άνθρακα μέσα στα βιβλία των μικρών επιχειρήσεων.',
   'Battery storage for island microgrids.': 'Αποθήκευση ενέργειας σε μπαταρίες για τα μικροδίκτυα των νησιών.',

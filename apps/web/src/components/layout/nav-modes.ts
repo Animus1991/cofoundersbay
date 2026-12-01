@@ -250,7 +250,7 @@ export const providerWorkSections: NavSection[] = [
     links: [
       { href: '/provider/services', label: 'My Services', icon: Store },
       { href: '/provider/inquiries', label: 'Inquiries', icon: Inbox },
-      { href: '/provider/projects', label: 'Projects', icon: FolderKanban },
+      { href: '/provider/projects', label: 'Client projects', icon: FolderKanban },
     ],
   },
   {

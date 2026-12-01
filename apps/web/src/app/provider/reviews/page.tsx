@@ -24,7 +24,7 @@ import { useDemoData } from '@/contexts/DemoDataContext';
 import { cn } from '@/lib/utils';
 import { qk } from '@/lib/query-keys';
 import { BilingualText } from '@/components/common/BilingualText';
-import { bilingualInline } from '@/lib/i18n/format';
+import { bilingualInline, decimalEl, decimalEn } from '@/lib/i18n/format';
 import { usePageList } from '@/lib/page-controls';
 import { CardFoot, CardHead } from '@/components/common/CardAnatomy';
 import { StarRating } from '@/components/common/StarRating';
@@ -280,7 +280,7 @@ export default function ProviderReviewsPage() {
             <CardContent>
               <div className="flex items-center gap-4">
                 <div className="text-center">
-                  <p className="text-3xl font-bold">{avgRating.toFixed(1)}</p>
+                  <p className="text-3xl font-bold">{sayOne(decimalEn(avgRating), decimalEl(avgRating))}</p>
                   <div className="flex items-center gap-0.5 mt-1">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star

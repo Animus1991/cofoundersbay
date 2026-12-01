@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { previewClockOffsetMs, resolvePreviewApiNow, shiftPreviewDates } from './preview-api';
+import { previewClockOffsetMs, resolvePreviewApiNow, shiftPreviewDates, shiftPreviewQuery } from './preview-api';
 
 /**
  * The demo world keeps time with the reader's calendar.
@@ -84,5 +84,21 @@ describe('the demo clock', () => {
     expect(Math.abs(Date.parse(created.createdAt) - Date.now())).toBeLessThan(WEEK);
     const { milestones } = resolvePreviewApiNow('/api/milestones') as { milestones: Array<{ id: string; dueDate: string }> };
     expect(milestones.find((m) => m.id === created.id)?.dueDate).toBe('2026-11-03T17:00:00.000Z');
+  });
+
+  it('moves a date in the query string back with the body (docs §170)', () => {
+    expect(shiftPreviewQuery('/api/x?side=provider&since=2026-11-01T00:00:00.000Z', -WEEK))
+      .toBe('/api/x?side=provider&since=2026-10-25T00%3A00%3A00.000Z');
+    expect(shiftPreviewQuery('/api/x?limit=100', -WEEK)).toBe('/api/x?limit=100');
+
+    // Provider analytics reads the book "since" a day on the reader's
+    // calendar: every recent inquiry counts, as on the provider home.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T09:00:00Z'));
+    const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+    const windowed = resolvePreviewApiNow(`/api/services/inquiries?side=provider&limit=100&since=${since}`) as { inquiries: unknown[] };
+    const all = resolvePreviewApiNow('/api/services/inquiries?side=provider&limit=100') as { inquiries: unknown[] };
+    expect(windowed.inquiries.length).toBeGreaterThan(0);
+    expect(windowed.inquiries.length).toBeLessThanOrEqual(all.inquiries.length);
   });
 });
