@@ -31,11 +31,10 @@ describe('FeedPostComposer', () => {
     expect(box().value).toBe('Draft text');
   });
 
-  it('wraps the toolbar and keeps a visible focus ring', () => {
+  it('wraps the toolbar and draws no frame around the text being written (docs §172)', () => {
     render(<FeedPostComposer onPost={vi.fn()} />);
     fireEvent.focus(box());
-    expect(box().className).toMatch(/focus-visible:ring-2/);
-    expect(box().className).not.toMatch(/focus-visible:ring-0/);
+    expect(box().className).not.toMatch(/focus-visible:ring-2|focus:ring-2/);
     expect(screen.getByRole('group', { name: /Post type/ }).parentElement?.className).toMatch(/flex-wrap/);
     expect((screen.getByRole('button', { name: /Attach an image/ }) as HTMLButtonElement).disabled).toBe(true);
   });

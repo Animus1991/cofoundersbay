@@ -259,7 +259,6 @@ function MatchCardInner({
       avatarUrl={avatarUrl}
       role={role}
       headline={headline}
-      edge={stroke}
       onOpen={onClick}
       selected={Boolean(isSelected)}
       className={className}

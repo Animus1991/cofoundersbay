@@ -217,10 +217,10 @@ function LanguageCard() {
                       success(t('Display updated'));
                     }}
                     className={cn(
-                      'flex min-h-10 flex-col items-start gap-1 rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors',
+                      'flex min-h-10 flex-col items-start gap-1 rounded-md border border-transparent px-3 py-2 text-left text-sm font-medium transition-colors',
                       active
-                        ? 'border-primary bg-primary/10 text-primary-accessible'
-                        : 'border-border bg-card text-foreground hover:border-primary/50',
+                        ? 'bg-primary/10 text-primary-accessible'
+                        : 'text-foreground hover:bg-secondary/60',
                     )}
                   >
                     <BilingualText en={choice.en} el={choice.el} compact />
@@ -297,10 +297,10 @@ function AppearanceCard() {
                 aria-pressed={active}
                 onClick={() => choose(option.name)}
                 className={cn(
-                  'flex min-h-10 items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors',
+                  'flex min-h-10 items-center gap-3 rounded-md border border-transparent px-3 py-2 text-left transition-colors',
                   active
-                    ? 'border-primary bg-primary/[0.03]'
-                    : 'border-border bg-card hover:border-primary/50',
+                    ? 'bg-primary/10'
+                    : 'hover:bg-secondary/60',
                 )}
               >
                 <span className="flex h-7 w-9 shrink-0 overflow-hidden rounded-md border border-border" aria-hidden="true">
@@ -636,8 +636,8 @@ function PrivacyCard() {
                   disabled={!me.data?.profile || save.isPending}
                   onClick={() => { if (!on) void setMessages(o.value); }}
                   className={cn(
-                    'min-w-0 rounded-lg border px-3 py-2 text-left transition-colors disabled:opacity-60',
-                    on ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/40',
+                    'min-w-0 rounded-lg border border-transparent px-3 py-2 text-left transition-colors disabled:opacity-60',
+                    on ? 'bg-primary/10' : 'hover:bg-secondary/60',
                   )}
                 >
                   <span className={cn('block text-sm font-medium', on ? 'text-primary-accessible' : 'text-foreground')}>
@@ -1484,7 +1484,7 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border p-4 flex items-center justify-between gap-4">
+              <div className="rounded-xl bg-muted/50 p-4 flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-foreground"><BilingualText en="Export your data" el="Εξαγωγή των δεδομένων σας" compact /></p>
                   <p className="text-xs text-muted-foreground"><BilingualText en="A JSON file of the categories you choose on the export page. Nothing is stored after the download." el="Αρχείο JSON με τις κατηγορίες που διαλέγετε στη σελίδα εξαγωγής. Τίποτα δεν φυλάσσεται μετά τη λήψη." wrap /></p>
@@ -1498,7 +1498,7 @@ export default function SettingsPage() {
                   </Link>
                 </Button>
               </div>
-              <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex items-center justify-between gap-4">
+              <div className="rounded-xl bg-destructive/5 p-4 flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-destructive-accessible"><BilingualText en="Delete account" el="Διαγραφή λογαριασμού" compact /></p>
                   <p className="text-xs text-muted-foreground"><BilingualText en="Permanently remove your account and its data. It cannot be undone." el="Οριστική διαγραφή του λογαριασμού σας και των δεδομένων του. Δεν αναιρείται." wrap /></p>

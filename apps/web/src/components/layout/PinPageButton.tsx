@@ -74,10 +74,11 @@ export function PinPageButton() {
       disabled={!ready}
       data-keep-icon=""
       className={cn(
-        'inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors focus-ring md:h-9 md:w-9 lg:h-[calc(36px*var(--chrome-y))] lg:w-[36px]',
+        'inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors focus-ring md:h-9 md:w-9 lg:h-[calc(36px*var(--chrome-y))] lg:w-[36px]',
+        // No ring (docs §172): the bell and the globe beside it have none.
         pinned
-          ? 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
-          : 'border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground',
+          ? 'bg-primary/10 text-primary hover:bg-primary/15'
+          : 'text-foreground/80 hover:bg-secondary/60 hover:text-foreground',
       )}
     >
       <Star className={cn('icon-sm', pinned && 'fill-current')} aria-hidden="true" />

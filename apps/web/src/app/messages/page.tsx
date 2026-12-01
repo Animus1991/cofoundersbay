@@ -1175,7 +1175,7 @@ export default function MessagesPage() {
                 <button
                   type="button"
                   onClick={openInboxAi}
-                  className="flex min-h-11 min-w-0 w-full flex-col items-start justify-center gap-0 overflow-hidden rounded-xl border border-border px-3 py-2 text-left transition-colors hover:bg-muted/40 sm:min-h-0"
+                  className="flex min-h-11 min-w-0 w-full flex-col items-start justify-center gap-0 overflow-hidden rounded-xl bg-muted/50 px-3 py-2 text-left transition-colors hover:bg-muted sm:min-h-0"
                 >
                   <span className="block text-sm font-medium text-foreground">
                     {t(messagesEn('ask_ai'), messagesEl('ask_ai'))}
@@ -1193,7 +1193,7 @@ export default function MessagesPage() {
             </div>
             <Tabs value={sidebarTab} onValueChange={(v) => setSidebarTab(v as 'chats' | 'intros')} className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
               <div className="shrink-0 px-3 pb-1">
-                <TabsList className="flex h-11 w-full overflow-hidden rounded-full bg-background/70 p-1 shadow-sm ring-1 ring-border/40">
+                <TabsList className="flex h-11 w-full overflow-hidden rounded-full p-1">
                   <TabsTrigger value="chats" className="min-w-0 flex-1 shrink gap-1.5 rounded-full data-[state=active]:shadow-sm">
                     <CfbGlyph name="messages" className="icon-sm" />
                     {t(messagesEn('chats'), messagesEl('chats'))}
@@ -1236,7 +1236,7 @@ export default function MessagesPage() {
                 {introsState === 'loading' ? (
                   <div className="space-y-3 p-4">
                     {[...Array(3)].map((_, i) => (
-                      <div key={i} className="animate-pulse rounded-2xl bg-background/60 p-4 ring-1 ring-border/40">
+                      <div key={i} className="animate-pulse rounded-2xl p-4">
                         <div className="flex gap-3">
                           <div className="h-10 w-10 rounded-full bg-secondary" />
                           <div className="flex-1 space-y-2">

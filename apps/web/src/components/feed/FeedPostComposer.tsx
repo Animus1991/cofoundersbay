@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { BilingualText } from '@/components/common/BilingualText';
 import { bilingualAria } from '@/lib/i18n/format';
 import { cn, initialsOf } from '@/lib/utils';
-import { roleRing, roleTone } from '@/lib/role-tone';
+import { roleTone } from '@/lib/role-tone';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { useStoredUser } from '@/hooks/useStoredUser';
 
@@ -66,7 +66,7 @@ export function FeedPostComposer({ onPost }: Props) {
         <div className="flex gap-3">
           {/* The writer's avatar wears their role's ring and tint, as on
               every person card (B2.2). */}
-          <Avatar className={cn('h-10 w-10 shrink-0', roleRing(me?.role))}>
+          <Avatar className="h-10 w-10 shrink-0">
             <AvatarImage src={me?.avatarUrl ?? undefined} alt="" />
             <AvatarFallback className={cn('font-semibold', roleTone(me?.role))}>{me?.displayName ? initialsOf(me.displayName) : 'ME'}</AvatarFallback>
           </Avatar>
@@ -79,8 +79,8 @@ export function FeedPostComposer({ onPost }: Props) {
               onFocus={() => setIsExpanded(true)}
               aria-describedby={failed ? errorId : undefined}
               className={cn(
+                // No frame while typing (docs §172): the caret is the cue.
                 'resize-none border-0 bg-transparent px-2 py-1 -mx-2 rounded-md',
-                'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
                 isExpanded ? 'min-h-[100px]' : 'min-h-[40px]',
               )}
             />

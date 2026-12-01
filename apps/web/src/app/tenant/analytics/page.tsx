@@ -220,7 +220,7 @@ export default function TenantAnalyticsPage() {
       <div className="space-y-6">
         {/* What the figures say, before the figures: the month just gone against the one before. */}
         {membersReady && growthLine ? (
-          <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground" data-analytics-conclusion="">
+          <p className="text-sm text-foreground" data-analytics-conclusion="">
             <BilingualText en={growthLine.en} el={growthLine.el} compact wrap />
           </p>
         ) : null}

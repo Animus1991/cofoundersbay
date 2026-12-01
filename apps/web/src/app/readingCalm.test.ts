@@ -49,11 +49,21 @@ describe('calm reading', () => {
     expect(body.match(/Sample investor: there is no profile or inbox behind it/g)?.length).toBe(1);
   });
 
-  it('keeps a search bar focus as a hairline, not the brand frame', () => {
-    const rule = CSS.slice(CSS.indexOf('input[data-search-field]:focus'));
-    expect(rule.startsWith('input[data-search-field]:focus')).toBe(true);
-    expect(rule.slice(0, 280)).toMatch(/outline: 1px solid hsl\(var\(--foreground\) \/ 0\.28\) !important;/);
-    expect(rule.slice(0, 280)).toMatch(/outline-offset: 0 !important;/);
-    expect(rule.slice(0, 280)).not.toMatch(/var\(--ring\)/);
+  it('lets a text field show focus by its caret and a quiet edge, not a frame (docs §172)', () => {
+    // Clicking a field matched :focus-visible and drew the 2px brand frame,
+    // square inside the rounded ask and search fields. A field you type into
+    // gets no outline and no ring...
+    const at = CSS.indexOf("[contenteditable]:not([contenteditable='false'])");
+    expect(at).toBeGreaterThan(-1);
+    const field = CSS.slice(at, at + 260);
+    expect(field).toMatch(/\):is\(:focus, :focus-visible\) \{/);
+    expect(field).toMatch(/outline: none !important;/);
+    expect(field).toMatch(/box-shadow: none !important;/);
+    // ...and its edge darkens one neutral step, never the brand ring colour.
+    for (const start of ['input[class~="border-input"]:focus', 'form[data-ask-ai]:focus-within', 'input[data-search-field][class~="border-input"]:focus']) {
+      const rule = CSS.slice(CSS.indexOf(start), CSS.indexOf(start) + 320);
+      expect(rule, start).toMatch(/border-color: hsl\(var\(--foreground\) \/ 0\.2\);/);
+      expect(rule, start).not.toMatch(/var\(--ring\)/);
+    }
   });
 });

@@ -181,7 +181,7 @@ function MermaidGenTab({
           value={mermaidPrompt}
           onChange={(e) => setMermaidPrompt(e.target.value)}
           placeholder={`e.g. "User registration flow with email verification and onboarding steps"`}
-          className="w-full resize-none text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-status-accent/60 placeholder:text-muted-foreground/50 leading-relaxed"
+          className="w-full resize-none text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-foreground/20 placeholder:text-muted-foreground/50 leading-relaxed"
         />
       </div>
 
@@ -512,7 +512,7 @@ export function CanvasCopilotPanel({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={`Ask ${activeAgent.name}…`}
-                className="flex-1 resize-none text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-status-accent/60 placeholder:text-muted-foreground/50 leading-relaxed"
+                className="flex-1 resize-none text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-foreground/20 placeholder:text-muted-foreground/50 leading-relaxed"
               />
               <button
                 type="button"
@@ -570,7 +570,7 @@ export function CanvasCopilotPanel({
               value={targetWorkspaceId}
               onChange={(e) => setTargetWorkspaceId(e.target.value)}
               placeholder={sayOne("Paste workspace UUID…", "Επικολλήστε το UUID του χώρου εργασίας…")}
-              className="w-full text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-status-accent/60 placeholder:text-muted-foreground/50"
+              className="w-full text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-foreground/20 placeholder:text-muted-foreground/50"
             />
           </div>
 
@@ -580,7 +580,7 @@ export function CanvasCopilotPanel({
             <select id="ccp-f3"
               value={exportDocType}
               onChange={(e) => setExportDocType(e.target.value)}
-              className="w-full text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-status-accent/60"
+              className="w-full text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-foreground/20"
             >
               {EXPORT_DOC_TYPES.map((d) => (
                 <option key={d.value} value={d.value}>{d.label}</option>
@@ -595,7 +595,7 @@ export function CanvasCopilotPanel({
               value={exportTitle}
               onChange={(e) => setExportTitle(e.target.value)}
               placeholder={sayOne("Auto-generated if empty", "Δημιουργείται αυτόματα αν μείνει κενό")}
-              className="w-full text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-status-accent/60 placeholder:text-muted-foreground/50"
+              className="w-full text-xs bg-muted/30 border border-border rounded-lg px-2.5 py-2 focus:outline-none focus:border-foreground/20 placeholder:text-muted-foreground/50"
             />
           </div>
 

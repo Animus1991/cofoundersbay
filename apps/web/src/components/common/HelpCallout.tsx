@@ -64,8 +64,10 @@ export function HelpCallout({
       aria-expanded={open}
       aria-label={bilingualAria(title, titleEl)}
       className={cn(
-        'inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary-accessible transition-colors hover:bg-primary/10',
-        compact && 'h-11 w-11 justify-center p-0 md:h-9 md:w-9 lg:h-[calc(36px*var(--chrome-y))] lg:w-[36px]',
+        // The tint is the chip; an edge on top of it said nothing more (docs §172).
+        'inline-flex items-center gap-2 rounded-full bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary-accessible transition-colors hover:bg-primary/10',
+        // Among the page's tools it is one more icon, drawn like the bell.
+        compact && 'h-11 w-11 justify-center bg-transparent p-0 hover:bg-secondary/60 md:h-9 md:w-9 lg:h-[calc(36px*var(--chrome-y))] lg:w-[36px]',
       )}
     >
       <CfbGlyph name="book" className="icon-sm text-primary" />

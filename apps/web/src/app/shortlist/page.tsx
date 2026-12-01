@@ -587,11 +587,11 @@ export default function ShortlistPage() {
                 <SelectItem value="match_score"><BilingualText en={shortlistEn('sort_match')} el={shortlistEl('sort_match')} compact /></SelectItem>
               </SelectContent>
             </Select>
-            <div className="flex items-center rounded-lg border border-border p-0.5">
-              <button type="button" aria-label={bilingualAria('List view', 'Προβολή λίστας')} aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={cn('rounded-xl p-1.5 transition-colors', viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            <div data-segmented="" className="flex items-center rounded-lg bg-muted/70 p-0.5">
+              <button type="button" aria-label={bilingualAria('List view', 'Προβολή λίστας')} aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={cn('rounded-xl p-1.5 transition-colors', viewMode === 'list' ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground')}>
                 <List className="icon-sm" aria-hidden="true" />
               </button>
-              <button type="button" aria-label={bilingualAria('Grid view', 'Προβολή πλέγματος')} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={cn('rounded-xl p-1.5 transition-colors', viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+              <button type="button" aria-label={bilingualAria('Grid view', 'Προβολή πλέγματος')} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={cn('rounded-xl p-1.5 transition-colors', viewMode === 'grid' ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground')}>
                 <Grid3X3 className="icon-sm" aria-hidden="true" />
               </button>
             </div>

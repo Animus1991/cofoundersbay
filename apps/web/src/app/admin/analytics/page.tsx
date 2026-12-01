@@ -146,7 +146,7 @@ export default function AdminAnalyticsPage() {
       }
     >
       {conclusion ? (
-        <p className="mb-4 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground" data-analytics-conclusion="">
+        <p className="mb-4 text-sm text-foreground" data-analytics-conclusion="">
           <BilingualText en={conclusion.en} el={conclusion.el} compact wrap />
         </p>
       ) : null}

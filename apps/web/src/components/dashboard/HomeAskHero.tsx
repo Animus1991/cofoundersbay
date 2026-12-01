@@ -299,12 +299,12 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
           className={hero
             /* The hero field is one row — the pill, the placeholder, send at the
                right end; the scope picker stands beside it (§133.4, §142). */
-            ? 'relative flex items-center gap-1 rounded-full border border-input bg-card py-1.5 pe-1.5 ps-4 shadow-sm transition-colors focus-within:border-primary-muted'
+            ? 'relative flex items-center gap-1 rounded-full border border-input bg-card py-1.5 pe-1.5 ps-4 shadow-sm transition-colors focus-within:border-foreground/20'
             : band
               /* The band's ask pill: same one row, a quieter border, the scope
                  picker as the quiet control at its right (docs §135 A4). */
-              ? 'relative flex items-center gap-1 rounded-full border border-border/60 bg-card py-1.5 pe-1.5 ps-4 shadow-sm transition-colors focus-within:border-primary-muted'
-              : 'rounded-xl border border-input bg-card shadow-sm transition-colors focus-within:border-primary-muted'}
+              ? 'relative flex items-center gap-1 rounded-full border border-border/60 bg-card py-1.5 pe-1.5 ps-4 shadow-sm transition-colors focus-within:border-foreground/20'
+              : 'rounded-xl border border-input bg-card shadow-sm transition-colors focus-within:border-foreground/20'}
         >
           <label htmlFor={`${boxId}-box`} className="sr-only">
             <BilingualText en="Ask the assistant" el="Ρωτήστε τον βοηθό" compact />

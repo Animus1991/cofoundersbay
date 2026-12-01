@@ -493,7 +493,7 @@ export default function ProviderAnalyticsPage() {
         )}
 
         {conclusion ? (
-          <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground" data-analytics-conclusion="">
+          <p className="text-sm text-foreground" data-analytics-conclusion="">
             <BilingualText en={conclusion.en} el={conclusion.el} compact wrap />
           </p>
         ) : null}

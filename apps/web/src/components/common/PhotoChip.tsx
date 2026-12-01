@@ -15,7 +15,7 @@ export function PhotoChip({ children, className }: { children: ReactNode; classN
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/95 px-2 py-0.5',
+        'inline-flex items-center gap-1 rounded-full bg-background/95 px-2 py-0.5',
         'text-[12px] font-semibold leading-4 text-foreground shadow-sm backdrop-blur-sm',
         className,
       )}

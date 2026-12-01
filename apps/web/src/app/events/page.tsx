@@ -388,19 +388,19 @@ export default function EventsPage() {
               data-testid="events-search"
             />
           </form>
-          <div className="flex items-center gap-1 rounded-lg border border-border p-1">
+          <div data-segmented="" className="flex items-center gap-1 rounded-lg bg-muted/70 p-1">
             <Button aria-label={bilingualInline('Grid view', 'Προβολή πλέγματος')} aria-pressed={viewMode === 'grid'}
-              variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              className={cn('h-8 w-8', viewMode === 'grid' ? 'bg-background text-foreground hover:bg-background' : 'text-muted-foreground')}
               onClick={() => setViewMode('grid')}
             >
               <Grid className="icon-sm" aria-hidden="true" />
             </Button>
             <Button aria-label={bilingualInline('List view', 'Προβολή λίστας')} aria-pressed={viewMode === 'list'}
-              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              className={cn('h-8 w-8', viewMode === 'list' ? 'bg-background text-foreground hover:bg-background' : 'text-muted-foreground')}
               onClick={() => setViewMode('list')}
             >
               <List className="icon-sm" aria-hidden="true" />

@@ -157,7 +157,7 @@ export default function DataExportPage() {
                   <label
                     key={category.id}
                     className={cn(
-                      'flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors focus-within:ring-2 focus-within:ring-ring',
+                      'flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
                       isSelected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/30',
                     )}
                   >

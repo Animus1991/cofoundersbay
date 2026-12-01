@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CardFoot, CardHead } from '@/components/common/CardAnatomy';
 import { CardMoreMenu, type CardMoreItem } from '@/components/common/CardMoreMenu';
 import { PersonHovercard } from '@/components/common/PersonHovercard';
@@ -38,7 +38,6 @@ export function PersonCard({
   photo = 'lg',
   photoMark,
   nameMark,
-  edge,
   onOpen,
   onProfileOpen,
   selected = false,
@@ -68,8 +67,6 @@ export function PersonCard({
   nameMark?: ReactNode;
   /** The face or the name was followed: a page may count it. */
   onProfileOpen?: () => void;
-  /** A thin line down the left edge in the score's colour. */
-  edge?: string;
   /** Pressing the card itself: a preview, where the page has one. */
   onOpen?: () => void;
   selected?: boolean;
@@ -99,7 +96,6 @@ export function PersonCard({
       }}
       {...(onOpen ? pressableProps({ role: 'link', label: bilingualAria(`Preview ${name}`, `Προεπισκόπηση: ${name}`) }) : {})}
     >
-      {edge ? <div className="absolute inset-y-0 left-0 w-0.5 transition-all duration-200 group-hover:w-1" style={{ background: edge } as CSSProperties} /> : null}
       <CardContent className="flex flex-1 flex-col gap-3">
         <CardHead
           mark={(

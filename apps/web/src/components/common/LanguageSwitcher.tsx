@@ -118,12 +118,13 @@ export function LanguageChipGrid({
             data-sidebar-control={sidebar ? 'language' : undefined}
             onClick={() => onChange(lang.value)}
             className={cn(
-              'inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-medium transition-colors',
-              // Chosen reads as chosen (edge and tint), not as a filled
-              // primary button beside the page's real one (docs §89).
+              'inline-flex min-h-10 items-center rounded-full border border-transparent px-3 text-sm font-medium transition-colors',
+              // Chosen reads as chosen (its tint), not as a filled primary
+              // button beside the page's real one (docs §89). The others are
+              // plain words, as tabs draw them: no frame each (docs §172).
               isActive
-                ? 'border-primary bg-primary/10 text-primary-accessible'
-                : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
+                ? 'bg-primary/10 text-primary-accessible'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
             )}
           >
             {lang.label}

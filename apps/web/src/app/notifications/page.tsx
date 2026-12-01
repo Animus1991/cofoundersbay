@@ -663,7 +663,7 @@ export default function NotificationsPage() {
               shown (all or unread, and the category if one is chosen) on the
               left, the action on all of them on the right. */}
           <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 sm:gap-2 sm:px-6">
-            <div role="group" aria-label={bilingualAria('Show', 'Εμφάνιση')} className="inline-flex rounded-lg border border-border p-0.5">
+            <div role="group" aria-label={bilingualAria('Show', 'Εμφάνιση')} data-segmented="" className="inline-flex rounded-lg bg-muted/70 p-0.5">
               {([
                 { value: 'all', en: notificationsEn('filter_all'), el: notificationsEl('filter_all') },
                 { value: 'unread', en: notificationsEn('unread'), el: notificationsEl('unread') },
@@ -676,7 +676,7 @@ export default function NotificationsPage() {
                   onClick={() => setView(option.value)}
                   className={cn(
                     'tap-target-y inline-flex items-center rounded-md px-2 py-1 text-xs font-medium transition-colors sm:px-2.5',
-                    view === option.value ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground',
+                    view === option.value ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <BilingualText en={option.en} el={option.el} compact />

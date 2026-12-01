@@ -103,7 +103,7 @@ function AuditLogRow({ log }: { log: AdminAuditLogItem }) {
     <div className="py-3">
       <RowHead
         mark={(
-          <div data-card-mark="" className={cn('flex h-8 w-8 items-center justify-center rounded-lg border', colorClass)}>
+          <div data-card-mark="" className={cn('flex h-8 w-8 items-center justify-center rounded-lg', colorClass)}>
             <ActionIcon className="icon-sm" aria-hidden="true" />
           </div>
         )}

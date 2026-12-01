@@ -121,7 +121,7 @@ export function AskIntroDialog({ open, onOpenChange, targetId, targetName, initi
                 const mine = relations(p.toRequester);
                 const theirs = relations(p.toTarget);
                 return (
-                  <label key={p.intermediary.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2 has-[:checked]:border-primary/40">
+                  <label key={p.intermediary.id} className="flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/60 has-[:checked]:bg-primary/5">
                     <input type="radio" name="intro-intermediary" className="mt-1" checked={intermediaryId === p.intermediary.id} onChange={() => setIntermediaryId(p.intermediary.id)} />
                     <span className="min-w-0">
                       <span className="block text-sm font-medium text-foreground">{p.intermediary.displayName}</span>

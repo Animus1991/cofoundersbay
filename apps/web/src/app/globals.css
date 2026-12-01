@@ -2942,30 +2942,35 @@ img[data-img-failed] {
     padding-top: 0;
     padding-bottom: 0;
   }
-  /* A segmented group (a bordered row of buttons, p-0.5): the group, not
-     each button, is the control height. */
-  #main-content :is(div, span, [role='group'], [role='radiogroup']).border.p-0\.5 > :is(button, a) {
-    height: calc(var(--control-h) - 0.25rem - 2px);
-    min-height: calc(var(--control-h) - 0.25rem - 2px);
+  /* A segmented group (a row of buttons, p-0.5): the group, not each
+     button, is the control height. Since §172 a group is a track
+     (data-segmented, a fill like the tabs) rather than a frame, and the
+     2px a frame took is zero there. */
+  [data-segmented] {
+    --seg-edge: 0px;
+  }
+  #main-content :is(div, span, [role='group'], [role='radiogroup']):is(.border, [data-segmented]).p-0\.5 > :is(button, a) {
+    height: calc(var(--control-h) - 0.25rem - var(--seg-edge, 2px));
+    min-height: calc(var(--control-h) - 0.25rem - var(--seg-edge, 2px));
     padding-top: 0;
     padding-bottom: 0;
   }
   /* The same with p-1, for the pressed-state toggles that use it (grid or
      list on /events). */
-  #main-content :is(div, span, [role='group'], [role='radiogroup']).border.p-1 > :is(button, a):is([aria-pressed], [role='radio']) {
-    height: calc(var(--control-h) - 0.5rem - 2px);
-    min-height: calc(var(--control-h) - 0.5rem - 2px);
+  #main-content :is(div, span, [role='group'], [role='radiogroup']):is(.border, [data-segmented]).p-1 > :is(button, a):is([aria-pressed], [role='radio']) {
+    height: calc(var(--control-h) - 0.5rem - var(--seg-edge, 2px));
+    min-height: calc(var(--control-h) - 0.5rem - var(--seg-edge, 2px));
     padding-top: 0;
     padding-bottom: 0;
   }
-  #main-content :is(div, span, [role='group'], [role='radiogroup']).border.p-1 > :is(button, a):is([aria-pressed], [role='radio']):is([class~='w-8'], [class~='w-9'], [class~='w-10'], [class~='w-11']) {
-    width: calc(var(--control-h) - 0.5rem - 2px);
-    min-width: calc(var(--control-h) - 0.5rem - 2px);
+  #main-content :is(div, span, [role='group'], [role='radiogroup']):is(.border, [data-segmented]).p-1 > :is(button, a):is([aria-pressed], [role='radio']):is([class~='w-8'], [class~='w-9'], [class~='w-10'], [class~='w-11']) {
+    width: calc(var(--control-h) - 0.5rem - var(--seg-edge, 2px));
+    min-width: calc(var(--control-h) - 0.5rem - var(--seg-edge, 2px));
   }
   /* A square icon button in such a group stays square. */
-  #main-content :is(div, span, [role='group'], [role='radiogroup']).border.p-0\.5 > :is(button, a):is([class~='w-8'], [class~='w-9'], [class~='w-10'], [class~='w-11']) {
-    width: calc(var(--control-h) - 0.25rem - 2px);
-    min-width: calc(var(--control-h) - 0.25rem - 2px);
+  #main-content :is(div, span, [role='group'], [role='radiogroup']):is(.border, [data-segmented]).p-0\.5 > :is(button, a):is([class~='w-8'], [class~='w-9'], [class~='w-10'], [class~='w-11']) {
+    width: calc(var(--control-h) - 0.25rem - var(--seg-edge, 2px));
+    min-width: calc(var(--control-h) - 0.25rem - var(--seg-edge, 2px));
   }
 }
 
@@ -3604,6 +3609,22 @@ h3.page-section.page-section--compact,
   outline-offset: 2px !important;
 }
 
+/* A field you type into is the exception (docs §172). A text field matches
+   :focus-visible on a click too, so the frame above drew a 2px brand border
+   around every field the moment it was clicked, and a square one inside the
+   rounded ask and search fields, where the edge belongs to the pill around
+   the input. The caret says where the text goes; the field's own edge
+   darkens one quiet, neutral step (rules below). Nothing else. */
+:is(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='submit']):not([type='button']):not([type='reset']),
+  textarea,
+  [contenteditable]:not([contenteditable='false'])
+):is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Cursor.com rule — every theme, every page, every surface.
 
@@ -3696,10 +3717,19 @@ h3.page-section.page-section--compact,
   box-shadow: none;
 }
 
+/* A card of people inside a card (the overviews' «Κορυφαίες αντιστοιχίσεις»,
+   docs §172): the outer card is the frame, so each person is a faint well,
+   not a second frame. Same weight as the selector above, later, so it wins. */
+#main-content [data-rail="bare"] div[data-surface="card"] {
+  border-color: transparent;
+  background-color: hsl(var(--foreground) / 0.025);
+}
+
 /* A lightly tinted accent card (cursor.com "Upgrade available") keeps a
-   matching whisper of the same hue, not a grey then a blue. */
-#main-content .bg-primary\/5,
-#main-content .bg-primary\/10 {
+   matching whisper of the same hue, not a grey then a blue. A chosen option
+   that declares border-transparent is a tint alone (docs §172). */
+#main-content .bg-primary\/5:where(:not([class~="border-transparent"])),
+#main-content .bg-primary\/10:where(:not([class~="border-transparent"])) {
   border-color: hsl(var(--primary-mid) / 0.16);
 }
 
@@ -3784,6 +3814,14 @@ a[class~="inline-flex"].bg-primary,
 a[class~="inline-flex"].bg-destructive {
   border-color: transparent;
   box-shadow: none;
+}
+/* A choice among several is drawn by its tint, not a frame (docs §172):
+   it declares border-transparent and the control tier above leaves it so. */
+button[class~="border-transparent"]:not([role="combobox"]):not([role="checkbox"]):not([role="switch"]),
+button[class~="border-transparent"]:not([role="combobox"]):not([role="checkbox"]):not([role="switch"]):hover,
+a[class~="inline-flex"][class~="border-transparent"],
+a[class~="inline-flex"][class~="border-transparent"]:hover {
+  border-color: transparent;
 }
 
 /* ── Decorative icons ─────────────────────────────────────────────────────
@@ -3899,40 +3937,34 @@ a[class~="inline-flex"]:has(> :not(svg):not(.sr-only):not(.hidden):not([class~="
   flex-shrink: 0;
 }
 
-/* ── Fields: a whisper at rest, the accent while typing ──────────────────
+/* ── Fields: a whisper at rest, a quiet step while typing (docs §172) ─────
    --input sits at the card's own hairline (~1.18), so a field at rest is
    found by its fill, label and placeholder, as on windsurf.com. While it has
-   focus the edge takes the theme's link tone (>=4.6:1 on the page), on top
-   of the 2px keyboard outline, so the field being typed into is never in
-   doubt. Pointer focus gets the edge alone: no frame inside a frame. */
+   focus the edge darkens one neutral step, the text colour at a fifth: the
+   field is clearly the one being typed into without a brand-coloured frame
+   (the owner asked for focus to be near unnoticeable, 2026-12-01). */
 input[class~="border-input"]:focus,
 textarea[class~="border-input"]:focus,
 [role="combobox"][class~="border-input"]:focus,
 [role="combobox"][class~="border-input"][data-state="open"] {
-  border-color: hsl(var(--ring));
+  border-color: hsl(var(--foreground) / 0.2);
 }
 
 /* The ask field's edge lives on the form, so the input rule above never
-   sees it. Same law: the neutral field edge at rest, the theme's link
-   tone while the question is being typed. */
+   sees it. Same law: the neutral field edge at rest, a quiet step while the
+   question is being typed. */
 form[data-ask-ai]:focus-within,
 [data-ask-frame]:focus-within {
-  border-color: hsl(var(--ring));
+  border-color: hsl(var(--foreground) / 0.2);
 }
 
 /* A search bar already has a border and a glyph. The shared 2px brand
    outline, offset by another 2px, drew a second bright frame the moment
-   the field was tapped (the search page on a phone). The focused search
-   bar keeps a 1px hairline in the text colour, sitting on the edge. */
-input[data-search-field]:focus,
-input[data-search-field]:focus-visible {
-  outline: 1px solid hsl(var(--foreground) / 0.28) !important;
-  outline-offset: 0 !important;
-  box-shadow: none !important;
-}
+   the field was tapped (the search page on a phone). Since §172 it follows
+   every field: its own edge, one quiet step darker, and no outline. */
 input[data-search-field][class~="border-input"]:focus,
 input[data-search-field][class~="border-input"]:focus-visible {
-  border-color: hsl(var(--foreground) / 0.28);
+  border-color: hsl(var(--foreground) / 0.2);
 }
 
 /* ── Explicit zeros win ─────────────────────────────────────────────────

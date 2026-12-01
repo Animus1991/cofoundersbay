@@ -494,7 +494,7 @@ export function AppShell({
                           onClick={openAsk}
                           data-keep-icon=""
                           data-phone-ask=""
-                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground focus-ring sm:hidden"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary/60 hover:text-foreground focus-ring sm:hidden"
                         >
                           <Sparkles className="icon-sm" aria-hidden="true" />
                         </button>

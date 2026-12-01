@@ -237,7 +237,7 @@ function MessageBubble({
               'px-4 py-2.5 text-xs leading-relaxed shadow-sm',
               isOwn
                 ? 'rounded-2xl rounded-br-sm bg-primary/10 text-foreground'
-                : 'rounded-2xl rounded-bl-sm border border-border bg-background/90 text-foreground backdrop-blur-sm',
+                : 'rounded-2xl rounded-bl-sm bg-muted/80 text-foreground backdrop-blur-sm',
               // The hit the search is on carries a ring; the others a faint one,
               // so the eye finds them while scrolling the whole thread.
               hit === 'active' && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
@@ -995,7 +995,7 @@ export function ChatWindow({
         {isRecipientTyping && (
           <div className="flex items-center gap-2">
             <ThreadAvatar name={conversation.recipientName} src={conversation.recipientAvatar} seed={conversation.recipientId} size="sm" />
-            <div className="rounded-2xl rounded-bl-sm border border-border bg-background/90 px-4 py-3 shadow-sm">
+            <div className="rounded-2xl rounded-bl-sm bg-muted/80 px-4 py-3">
               <div className="flex gap-1">
                 <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: '0ms' }} />
                 <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: '150ms' }} />

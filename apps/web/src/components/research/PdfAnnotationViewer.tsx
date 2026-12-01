@@ -150,7 +150,7 @@ export function PdfAnnotationViewer({
                 const val = parseInt(e.target.value);
                 if (!isNaN(val)) goToPage(val);
               }}
-              className="w-12 h-7 text-center text-xs bg-secondary rounded-lg border border-border outline-none focus:border-primary/50 text-foreground"
+              className="w-12 h-7 text-center text-xs bg-secondary rounded-lg border border-border outline-none focus:border-foreground/20 text-foreground"
               min={1}
               max={totalPages || undefined}
             />
@@ -341,7 +341,7 @@ export function PdfAnnotationViewer({
                       value={a.note || ''}
                       onChange={(e) => updateAnnotationNote(a.id, e.target.value)}
                       placeholder={sayOne("Add a note…", "Προσθήκη σημείωσης…")}
-                      className="w-full bg-secondary/50 rounded-lg px-2 py-1.5 text-2xs text-foreground outline-none border border-transparent focus:border-primary/30 transition-colors resize-none leading-relaxed"
+                      className="w-full bg-secondary/50 rounded-lg px-2 py-1.5 text-2xs text-foreground outline-none border border-transparent focus:border-foreground/20 transition-colors resize-none leading-relaxed"
                       rows={2}
                     />
                   </div>

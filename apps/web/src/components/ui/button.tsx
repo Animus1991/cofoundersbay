@@ -77,6 +77,15 @@ const buttonVariants = cva(
         icon: 'h-[calc(30.458px*var(--button-y))] w-[calc(30.458px*var(--button-y))] min-h-[calc(30.458px*var(--button-y))] min-w-[calc(30.458px*var(--button-y))] sm:h-[calc(32.997px*var(--button-y))] sm:w-[calc(32.997px*var(--button-y))] sm:min-h-[calc(32.997px*var(--button-y))] sm:min-w-[calc(32.997px*var(--button-y))]',
       },
     },
+    /*
+     * An icon-only button is drawn like the bell and the globe in the page's
+     * tools: the glyph is the control, the hover fill answers the pointer, and
+     * a ring around it said nothing more (docs §172). A text button keeps its
+     * outline: there the edge is what shows the words are a button.
+     */
+    compoundVariants: [
+      { variant: 'outline', size: 'icon', class: 'border-transparent hover:border-transparent' },
+    ],
     defaultVariants: {
       variant: 'default',
       size: 'md',

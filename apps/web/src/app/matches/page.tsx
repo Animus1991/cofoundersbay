@@ -1048,7 +1048,7 @@ export default function MatchesPage() {
           <MapPin className="absolute left-2.5 top-1/2 -translate-y-1/2 icon-sm text-muted-foreground pointer-events-none" />
           <input type="text" value={locationFilter} onChange={e => setLocationFilter(e.target.value)}
           placeholder={sayOne("City or country…", "Πόλη ή χώρα…")}
-          className="w-full h-8 rounded-lg border border-border bg-background pl-7 pr-7 text-xs outline-none focus:border-primary/60 transition-colors" />
+          className="w-full h-8 rounded-lg border border-border bg-background pl-7 pr-7 text-xs outline-none focus:border-foreground/20 transition-colors" />
           {locationFilter && (
           <button aria-label="Clear location filter" onClick={() => setLocationFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
           <X className="icon-sm" />
@@ -1286,8 +1286,8 @@ export default function MatchesPage() {
                   const isActive = activeFilter === tab.key;
                   return (
                     <button key={tab.key} onClick={() => setActiveFilter(isActive && tab.key !== 'all' ? 'all' : tab.key)}
-                      className={cn('flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-all',
-                        isActive ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground')}>
+                      className={cn('flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-transparent px-3 text-xs font-medium whitespace-nowrap transition-all',
+                        isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground')}>
                       {tab.tier && <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', TIER_DOT[tab.tier])} />}
                       <BilingualText en={tab.labelEn} el={tab.labelEl} compact />
                       <span className={cn('rounded-full px-1.5 py-0.5 text-2xs font-semibold tabular-nums',
@@ -1329,7 +1329,7 @@ export default function MatchesPage() {
 
                   <button onClick={() => setShowSearch(s => !s)}
                     className={cn('flex h-10 w-10 items-center justify-center rounded-lg transition-colors',
-                      showSearch ? 'bg-primary text-primary-foreground' : 'border border-border text-muted-foreground hover:bg-secondary')}
+                      showSearch ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary')}
                     aria-pressed={showSearch}
                     aria-label={bilingualAria('Search matches', 'Αναζήτηση αντιστοιχίσεων')}>
                     <Search className="icon-sm" />

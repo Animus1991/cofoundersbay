@@ -124,7 +124,7 @@ export function OpenToCard() {
               "Μόνο για τις αντιστοιχίσεις" ran over its neighbour. */}
           <div className="grid grid-cols-1 gap-2">
             {OPEN_TO_VISIBILITIES.map((v) => (
-              <label key={v} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2 has-[:checked]:border-primary/40">
+              <label key={v} className="flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/60 has-[:checked]:bg-primary/5">
                 <input type="radio" name="open-to-visibility" className="mt-1" checked={visibility === v} onChange={() => setVisibility(v)} />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-foreground"><BilingualText en={OPEN_TO_VISIBILITY_COPY[v].en} el={OPEN_TO_VISIBILITY_COPY[v].el} wrap /></span>

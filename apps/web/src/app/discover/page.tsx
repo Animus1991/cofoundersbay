@@ -758,7 +758,7 @@ export default function DiscoverPage() {
           {!loading && promotedLayout(promotedHits.length) === 'section' && (
             <section aria-label="Promoted · Προώθηση" className="space-y-3 border-b border-border pb-4">
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
                   <BilingualText en={PROMOTED_COPY.label.en} el={PROMOTED_COPY.label.el} compact />
                 </span>
                 {/* The label stays in view: a paid place is always said. What it means is one press away. */}
@@ -801,7 +801,7 @@ export default function DiscoverPage() {
                       profile={profile}
                       variant={viewMode === 'list' ? 'compact' : 'default'}
                       badge={(
-                        <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
                           <BilingualText en={PROMOTED_COPY.label.en} el={PROMOTED_COPY.label.el} compact />
                         </span>
                       )}
