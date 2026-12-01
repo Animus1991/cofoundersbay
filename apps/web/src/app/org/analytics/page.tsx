@@ -28,7 +28,7 @@ import { downloadCsv } from '@/lib/csv';
 import { choiceControl, usePageControls, usePageList } from '@/lib/page-controls';
 import { qk } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
-import { bilingualInline, bilingualAria } from '@/lib/i18n/format';
+import { bilingualInline, bilingualAria, decimalEl, decimalEn } from '@/lib/i18n/format';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { elWord } from '@/lib/rows-el';
@@ -313,7 +313,7 @@ export default function OrgAnalyticsPage() {
       actions={(
         <>
           <Select value={period} onValueChange={(v) => setPeriod(v as typeof period)}>
-            <SelectTrigger aria-label={bilingualAria('Time period', 'Χρονική περίοδος')} className="w-[150px]">
+            <SelectTrigger aria-label={bilingualAria('Time period', 'Χρονική περίοδος')} className="w-auto min-w-[150px]">
               <SelectValue placeholder={sayOne("Time period", "Χρονική περίοδος")} />
             </SelectTrigger>
             <SelectContent>
@@ -435,7 +435,7 @@ export default function OrgAnalyticsPage() {
               {([
                 { en: 'Active mentors', el: 'Ενεργοί μέντορες', value: mentorsData && !mentorsFailed ? `${activeMentors} / ${mentors.length}` : '—' },
                 { en: 'Sessions a month', el: 'Συνεδρίες τον μήνα', value: cohortsData && !sessionsFailed ? perMonth : '—', note: sessionsFailed ? 'Not read just now' : 'Last three months', noteEl: sessionsFailed ? 'Δεν διαβάστηκε αυτή τη στιγμή' : 'Τελευταίοι τρεις μήνες' },
-                { en: 'Average rating', el: 'Μέση βαθμολογία', value: avgRating == null || sessionsFailed ? '—' : avgRating.toFixed(1), note: !sessionsFailed && rated.length ? `${rated.length} rated sessions` : undefined, noteEl: `${rated.length} αξιολογημένες συνεδρίες` },
+                { en: 'Average rating', el: 'Μέση βαθμολογία', value: avgRating == null || sessionsFailed ? '—' : sayOne(decimalEn(avgRating), decimalEl(avgRating)), note: !sessionsFailed && rated.length ? `${rated.length} rated sessions` : undefined, noteEl: `${rated.length} αξιολογημένες συνεδρίες` },
                 { en: 'Places taken', el: 'Κατειλημμένες θέσεις', value: slots && !mentorsFailed ? `${Math.round((taken / slots) * 100)}%` : '—', note: slots && !mentorsFailed ? `${taken} of ${slots} mentee places` : undefined, noteEl: `${taken} από ${slots} θέσεις καθοδηγούμενων` },
               ] as { en: string; el: string; value: string | number; note?: string; noteEl?: string }[]).map((cell) => (
                 <div key={cell.en} className="flex items-baseline justify-between gap-3">

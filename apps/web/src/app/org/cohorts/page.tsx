@@ -54,6 +54,7 @@ import { StatusText } from '@/components/common/StatusText';
 import { choiceControl, rowOptions, usePageControls, usePageList } from '@/lib/page-controls';
 import { useRouter } from 'next/navigation';
 import { formatDate } from '@/lib/i18n/format';
+import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { demoMark } from '@/lib/demo/photos';
 import { PageFacts } from '@/components/common/PageFacts';
@@ -93,6 +94,8 @@ function toPageCohort(item: CohortItem): Cohort {
     mentors: null,
     startDate: shortDay(item.startDate),
     endDate: shortDay(item.endDate),
+    startIso: item.startDate ?? null,
+    endIso: item.endDate ?? null,
     // Elapsed share of the cohort's own window — a fact its dates support.
     progress:
       start != null && end != null && end > start
@@ -112,6 +115,9 @@ type Cohort = {
   mentors: number | null;
   startDate: string;
   endDate: string;
+  /** For the card, in the reader's language: «13 Νοε 2026», as the programmes write it. */
+  startIso: string | null;
+  endIso: string | null;
   progress: number;
   avgReadiness?: number;
   mentorCoverage?: number; // % of startups with assigned mentor
@@ -125,8 +131,11 @@ const COHORT_STATUS_TONE: Record<Cohort['status'], StatusTone> = {
   completed: 'neutral',
 };
 
+const COHORT_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+
 function CohortCard({ cohort, sample = false }: { cohort: Cohort; sample?: boolean }) {
   const statusColors = STATUS[COHORT_STATUS_TONE[cohort.status]];
+  const fmtDate = useDateFormat();
   // The Programs card: the cohort's rounded square, its name over the
   // programme, the state and the menu at the right; the facts and the
   // progress bars start on the mark's edge.
@@ -181,17 +190,20 @@ function CohortCard({ cohort, sample = false }: { cohort: Cohort; sample?: boole
               {cohort.name}
             </Link>
           )}
-          subtitle={<span className="block first-letter:uppercase">{cohort.program}</span>}
-          asideStays
-          aside={(
-            <>
-              <Badge variant="outline" className={cn('text-xs border', statusColors.chip)}>
-                <StatusText value={cohort.status} />
-              </Badge>
-              {menu}
-            </>
+          // The state under the name; the description below at the card's
+          // width - beside the state and the menu it ran eight lines in a
+          // column a third of the card wide (§171).
+          subtitle={(
+            <Badge variant="outline" className={cn('text-xs border', statusColors.chip)}>
+              <StatusText value={cohort.status} />
+            </Badge>
           )}
+          asideStays
+          aside={menu}
         />
+        {cohort.program && cohort.program !== '\u2014' ? (
+          <p className="card-body line-clamp-3 text-muted-foreground first-letter:uppercase">{cohort.program}</p>
+        ) : null}
         <FactLine
           items={[
             cohort.mentors == null
@@ -200,7 +212,7 @@ function CohortCard({ cohort, sample = false }: { cohort: Cohort; sample?: boole
             cohort.mentors != null
               ? <BilingualText key="mentors" en={`${cohort.mentors} mentors`} el={`${cohort.mentors} μέντορες`} compact />
               : null,
-            <span key="dates" className="tabular-nums">{cohort.startDate} - {cohort.endDate}</span>,
+            <span key="dates" className="tabular-nums">{fmtDate(cohort.startIso, COHORT_DATE)} – {fmtDate(cohort.endIso, COHORT_DATE)}</span>,
           ]}
         />
         {cohort.status !== 'recruiting' && (
@@ -383,7 +395,7 @@ export default function OrgCohortsPage() {
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label={bilingualAria('Status', 'Κατάσταση')} className="w-full sm:w-[150px]">
+            <SelectTrigger aria-label={bilingualAria('Status', 'Κατάσταση')} className="w-full sm:w-auto sm:min-w-[150px]">
               <SelectValue placeholder={sayOne('Status', 'Κατάσταση')} />
             </SelectTrigger>
             <SelectContent>

@@ -48,6 +48,7 @@ import { FactLine } from '@/components/common/FactLine';
 import { bilingualInline, bilingualAria } from '@/lib/i18n/format';
 import { StatusText } from '@/components/common/StatusText';
 import { formatDate } from '@/lib/i18n/format';
+import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { Counter } from '@/components/ui/counter';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { demoMark } from '@/lib/demo/photos';
@@ -153,7 +154,7 @@ function ApplicationCard({
 }) {
   const config = APPLICATION_STATUS[application.status];
   const statusColors = STATUS[config.tone];
-  const StatusIcon = config.icon;
+  const fmtDate = useDateFormat();
   const initials = application.startupName?.[0]?.toUpperCase() ?? '?';
 
   return (
@@ -195,8 +196,7 @@ function ApplicationCard({
           asideStays
           aside={(
             <>
-              <Badge variant="outline" className={cn('text-xs flex items-center gap-1 border', statusColors.chip)}>
-                <StatusIcon className="icon-sm" />
+              <Badge variant="outline" className={cn('text-xs border', statusColors.chip)}>
                 <StatusText value={application.status} />
               </Badge>
               <DropdownMenu>
@@ -242,9 +242,9 @@ function ApplicationCard({
           items={[
             application.program,
             application.stage ? <StatusText key="stage" value={application.stage} /> : null,
-            application.submittedAt,
+            application.submittedIso ? <span key="sent" className="tabular-nums">{fmtDate(application.submittedIso, { day: 'numeric', month: 'short' })}</span> : application.submittedAt,
             application.score !== undefined
-              ? <BilingualText key="score" en={`Score: ${application.score}/100`} el={`Βαθμολογία: ${application.score}/100`} compact />
+              ? <BilingualText key="score" en={`Score ${application.score}/100`} el={`Βαθμολογία ${application.score}/100`} compact />
               : null,
             <button
               key="review"
@@ -588,7 +588,7 @@ export default function OrgApplicationsPage() {
               <dd>{reviewing.submittedAt}</dd>
               {reviewing.score != null && (
                 <>
-                  <dt className="text-muted-foreground"><BilingualText en="Score" el="Βαθμός" compact /></dt>
+                  <dt className="text-muted-foreground"><BilingualText en="Score" el="Βαθμολογία" compact /></dt>
                   <dd>{reviewing.score}</dd>
                 </>
               )}

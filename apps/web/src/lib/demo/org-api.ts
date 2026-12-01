@@ -414,7 +414,9 @@ function demoPoolRequests(iso: Iso) {
         userId: helena.userId,
         displayName: helena.displayName,
         avatarUrl: null,
-        headline: [helena.firmRole, helena.location].filter(Boolean).join(' · '),
+        // The role alone: joined with the place it was one English string
+        // the catalogue could not say in Greek (§171).
+        headline: helena.firmRole ?? null,
         expertise: helena.industries,
         note: 'I mentor fintech founders on pricing and their first raise; Thursdays work best.',
         requestedAt: iso(-2, 9),

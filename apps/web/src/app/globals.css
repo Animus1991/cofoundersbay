@@ -4543,14 +4543,30 @@ input[data-search-field][class~="border-input"]:focus-visible {
 /* Facts on one wrapping line (a profile's place, time zone, languages,
    joined) read apart by a middle dot now that their decorative glyphs are
    gone; the dot is drawn, not spoken. */
-/* The dot rides at the end of the item before it, so a wrapped line ends
-   on "Idea ·" and the next one starts on a word, never on a dot (a Greek
-   facts line wrapped onto "· Μερική απασχόληση", 2026-10-09). The flex gap
-   is the space after the dot. */
-.facts-dotted > li:not(:last-child)::after {
+/* The dot sits in the gap before each fact, out of flow (docs §171). In
+   flow it rode at the end of the item before it, so a wrapped line ended on
+   "… 72/100 ·"; before that, at the start of the next it read «· Μερική
+   απασχόληση» (2026-10-09). Out of flow, the dot of a fact that starts a
+   line lies left of the list's edge, where the horizontal clip hides it: no
+   line starts or ends on a dot. The gap keeps the old spacing - half a rem
+   each side of the dot - and the clip margin keeps a focus ring whole. */
+ul.facts-dotted {
+  --fact-gap: calc(1rem + 0.3em);
+  column-gap: var(--fact-gap);
+  overflow-x: clip;
+  overflow-clip-margin: 4px;
+}
+.facts-dotted > li {
+  position: relative;
+}
+.facts-dotted > li + li::before {
   content: "·";
-  margin-left: 0.5rem;
+  position: absolute;
+  top: 50%;
+  left: calc(var(--fact-gap, calc(1rem + 0.3em)) / -2);
+  transform: translate(-50%, -50%);
   color: hsl(var(--muted-foreground));
+  pointer-events: none;
 }
 /* Inside a fact line the dot means "next fact", so a bilingual pair there
    joins its two languages with a thin slash instead of BilingualText's own

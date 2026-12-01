@@ -329,7 +329,7 @@ export default function IncubatorDashboard() {
             labelEl="Ενεργά προγράμματα"
             value={loading || programsFailed ? '—' : running.length}
             caption={programsFailed ? 'Not read just now' : `${upcoming.length} upcoming · ${completed.length} completed`}
-            captionEl={programsFailed ? 'Δεν διαβάστηκε αυτή τη στιγμή' : `${upcoming.length} προσεχώς · ${completed.length} ολοκληρωμένα`}
+            captionEl={programsFailed ? 'Δεν διαβάστηκε αυτή τη στιγμή' : `${upcoming.length} προσεχώς · ${completed.length} ${completed.length === 1 ? 'ολοκληρωμένο' : 'ολοκληρωμένα'}`}
             href="/org/programs"
           />
           <MetricTile
@@ -358,8 +358,8 @@ export default function IncubatorDashboard() {
             label="Applications waiting"
             labelEl="Αιτήσεις σε αναμονή"
             value={loading || programsFailed || participantsFailed ? '—' : waiting.length}
-            caption={programsFailed ? 'Not read just now' : nextClose ? `${nextClose.p.title.split(' · ')[0]} closes in ${nextClose.d} days` : 'No round is open'}
-            captionEl={programsFailed ? 'Δεν διαβάστηκε αυτή τη στιγμή' : nextClose ? `${nextClose.p.title.split(' · ')[0]}: κλείνει σε ${nextClose.d} ημέρες` : 'Κανένας γύρος ανοιχτός'}
+            caption={programsFailed ? 'Not read just now' : nextClose ? `The next round closes in ${nextClose.d} days` : 'No round is open'}
+            captionEl={programsFailed ? 'Δεν διαβάστηκε αυτή τη στιγμή' : nextClose ? `Ο επόμενος γύρος κλείνει σε ${nextClose.d} ημέρες` : 'Κανένας γύρος ανοιχτός'}
             href="/org/applications"
           />
         </div>
@@ -451,7 +451,7 @@ export default function IncubatorDashboard() {
                     subtitle={(
                       <span className="block truncate">
                         {program.title} · <RelativeTime date={row.appliedAt} format={formatRelativeTime} />
-                        {row.score != null ? <> · <BilingualText en={`Score ${row.score}`} el={`Βαθμός ${row.score}`} compact /></> : null}
+                        {row.score != null ? <> · <BilingualText en={`Score ${row.score}/100`} el={`Βαθμολογία ${row.score}/100`} compact /></> : null}
                       </span>
                     )}
                     aside={(
@@ -551,7 +551,7 @@ export default function IncubatorDashboard() {
               labelEl="Σελίδες οργανισμού"
               links={[
                 { href: '/org/cohorts', icon: Users, label: 'Cohorts', labelEl: 'Κύκλοι' },
-                { href: '/org/analytics', icon: BarChart3, label: 'Cohort reports', labelEl: 'Αναφορές' },
+                { href: '/org/analytics', icon: BarChart3, label: 'Org analytics', labelEl: 'Αναλυτικά οργανισμού' },
                 { href: '/org/settings', icon: Settings, label: 'Organisation settings', labelEl: 'Ρυθμίσεις οργανισμού' },
               ]}
             />

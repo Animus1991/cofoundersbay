@@ -278,7 +278,7 @@ export const orgWorkSections: NavSection[] = [
     links: [
       { href: '/home', label: 'Home', icon: LayoutDashboard },
       { href: '/dashboard/incubator', label: 'Overview', icon: LayoutDashboard },
-      { href: '/org/analytics', label: 'Analytics', icon: PieChart },
+      { href: '/org/analytics', label: 'Org Analytics', icon: PieChart },
     ],
   },
   {
@@ -292,16 +292,16 @@ export const orgWorkSections: NavSection[] = [
   {
     section: 'Portfolio',
     links: [
-      { href: '/org/startups', label: 'Startups', icon: Rocket },
+      { href: '/org/startups', label: 'Portfolio Startups', icon: Rocket },
       { href: '/org/mentors', label: 'Mentor Pool', icon: GraduationCap },
     ],
   },
   {
     section: 'Manage',
     links: [
-      { href: '/org/events', label: 'Events', icon: Calendar },
-      { href: '/org/members', label: 'Team', icon: Users },
-      { href: '/org/settings', label: 'Settings', icon: SlidersHorizontal },
+      { href: '/org/events', label: 'Organization Events', icon: Calendar },
+      { href: '/org/members', label: 'Team Members', icon: Users },
+      { href: '/org/settings', label: 'Organization Settings', icon: SlidersHorizontal },
     ],
   },
 ];

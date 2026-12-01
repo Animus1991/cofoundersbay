@@ -201,16 +201,18 @@ function ProgramCard({ program, sample = false }: { program: Program; /** A samp
               {program.name}
             </Link>
           )}
-          subtitle={<StatusText value={program.type} />}
-          asideStays
-          aside={(
-            <>
+          // The state beside the kind: in the aside of a card four across,
+          // «Ολοκληρώθηκε» pushed the menu onto a line of its own (§171).
+          subtitle={(
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusText value={program.type} />
               <Badge variant="outline" className={cn('text-xs border', statusColors.chip)}>
                 <BilingualText en={STATUS_LABEL[program.status].en} el={STATUS_LABEL[program.status].el} compact />
               </Badge>
-              {menu}
-            </>
+            </span>
           )}
+          asideStays
+          aside={menu}
         />
         {program.description && (
           <p className="card-body line-clamp-2 text-muted-foreground first-letter:uppercase">{program.description}</p>

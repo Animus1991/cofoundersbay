@@ -71,7 +71,7 @@ type OrgEvent = {
 
 const TYPE_CONFIG: Record<OrgEvent['type'], { label: string; labelEl: string; tone: StatusTone }> = {
   workshop: { label: 'Workshop', labelEl: 'Εργαστήριο', tone: 'info' },
-  demo_day: { label: 'Demo Day', labelEl: 'Demo Day', tone: 'accent' },
+  demo_day: { label: 'Demo day', labelEl: 'Demo day', tone: 'accent' },
   networking: { label: 'Networking', labelEl: 'Δικτύωση', tone: 'success' },
   mentorship: { label: 'Mentorship', labelEl: 'Καθοδήγηση', tone: 'warning' },
   keynote: { label: 'Keynote', labelEl: 'Κεντρική ομιλία', tone: 'danger' },
@@ -278,19 +278,17 @@ function EventCard({ event, onDuplicate, sample = false }: { event: OrgEvent; on
                 <BilingualText key="type" en={typeCfg.label} el={typeCfg.labelEl} compact />,
                 // "Online" is the page's own word; a venue stays as written.
                 <BilingualText key="where" en={event.location} el={statusEl(event.location)} compact />,
+                // The state with the kind and the place: in the aside of a
+                // card four across it pushed the menu onto its own line (§171).
+                <Badge key="state" variant="outline" className={cn('text-xs border', statusColors.chip)}>
+                  {event.status === 'ongoing' && <span className={cn('mr-1 inline-block h-1.5 w-1.5 rounded-full animate-pulse bg-status-success-mark')} />}
+                  <BilingualText en={statusCfg.label} el={statusCfg.labelEl} compact />
+                </Badge>,
               ]}
             />
           )}
           asideStays
-          aside={(
-            <>
-              <Badge variant="outline" className={cn('text-xs border', statusColors.chip)}>
-                {event.status === 'ongoing' && <span className={cn('mr-1 inline-block h-1.5 w-1.5 rounded-full animate-pulse bg-status-success-mark')} />}
-                <BilingualText en={statusCfg.label} el={statusCfg.labelEl} compact />
-              </Badge>
-              {menu}
-            </>
-          )}
+          aside={menu}
         />
         {event.description ? (
           <p className="card-body line-clamp-2 text-muted-foreground first-letter:uppercase">{event.description}</p>
@@ -410,7 +408,7 @@ export default function OrgEventsPage() {
   usePageControls([
     choiceControl('event_tab', 'Event filter', 'Φίλτρο εκδηλώσεων', [
       { value: 'all', en: 'All', el: 'Όλες' },
-      { value: 'active', en: 'Active', el: 'Ενεργές' },
+      { value: 'active', en: 'Upcoming', el: 'Προσεχείς' },
       { value: 'completed', en: 'Completed', el: 'Ολοκληρωμένες' },
     ], activeTab, setActiveTab),
     { id: 'clear_filters', labelEn: 'Clear the event filters', labelEl: 'Καθαρισμός φίλτρων εκδηλώσεων', writes: false, unavailableEn: filtersActive ? undefined : 'No filter is set.', unavailableEl: filtersActive ? undefined : 'Δεν υπάρχει φίλτρο.', run: clearFilters },
@@ -481,7 +479,7 @@ export default function OrgEventsPage() {
           {(events.length > 0 || filtersActive) && (
           <TabsList>
             <TabsTrigger value="all"><BilingualText en="All" el="Όλες" compact /><Counter value={events.length} /></TabsTrigger>
-            <TabsTrigger value="active"><BilingualText en="Active" el="Ενεργές" compact /><Counter value={activeCount} /></TabsTrigger>
+            <TabsTrigger value="active"><BilingualText en="Upcoming" el="Προσεχείς" compact /><Counter value={activeCount} /></TabsTrigger>
             <TabsTrigger value="completed"><BilingualText en="Completed" el="Ολοκληρωμένες" compact /><Counter value={completedCount} /></TabsTrigger>
           </TabsList>
           )}
@@ -495,7 +493,7 @@ export default function OrgEventsPage() {
                 filtersActive={filtersActive}
                 onClearFilters={clearFilters}
                 active={namedFilters(namedQuery(search), namedChoice(activeTab, 'all', {
-                  active: { en: 'Active', el: 'Ενεργές' },
+                  active: { en: 'Upcoming', el: 'Προσεχείς' },
                   completed: { en: 'Completed', el: 'Ολοκληρωμένες' },
                 }))}
               />

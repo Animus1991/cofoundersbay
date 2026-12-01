@@ -1131,6 +1131,9 @@ const el: Record<string, string> = {
   'sales partnerships': 'συνεργασίες πωλήσεων',
   'Co-founder cards': 'Κάρτες συνιδρυτών',
   'Fundraising mentors': 'Μέντορες για χρηματοδότηση',
+  // The organisation's programmes by their short names (§171), where a row names the programme without its season.
+  'Seed Accelerator': 'Επιταχυντής seed',
+  'Pre-seed Bootcamp': 'Bootcamp pre-seed',
   // The provider showcase (§170): the founders' inquiries and the provider's own listing.
   'Raising a €1.2M seed for Ledgerly in Q1. Our model is a spreadsheet of hopes - can you build one investors will trust?': 'Αντλούμε seed €1,2M για τη Ledgerly το πρώτο τρίμηνο. Το μοντέλο μας είναι ένα φύλλο ευχών - μπορείτε να φτιάξετε ένα που θα εμπιστευτούν οι επενδυτές;',
   'Two founders, one angel committed. We need the company set up and a shareholder agreement before the money lands.': 'Δύο ιδρυτές, ένας angel έχει δεσμευτεί. Χρειαζόμαστε σύσταση εταιρείας και συμφωνία μετόχων πριν φτάσουν τα χρήματα.',

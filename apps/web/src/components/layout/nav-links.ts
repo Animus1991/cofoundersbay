@@ -281,7 +281,7 @@ export const incubatorNavSections: NavSection[] = [
       { href: '/org/programs', label: 'Programs', icon: Layers },
       { href: '/org/cohorts', label: 'Cohorts', icon: Users },
       { href: '/org/applications', label: 'Applications', icon: ClipboardList },
-      { href: '/org/startups', label: 'Startups', icon: Rocket },
+      { href: '/org/startups', label: 'Portfolio Startups', icon: Rocket },
     ],
   },
   {
@@ -289,7 +289,7 @@ export const incubatorNavSections: NavSection[] = [
     links: [
       { href: '/org/mentors', label: 'Mentor Pool', icon: GraduationCap },
       { href: '/org/events', label: 'Org Events', icon: Calendar },
-      { href: '/org/analytics', label: 'Analytics', icon: PieChart },
+      { href: '/org/analytics', label: 'Org Analytics', icon: PieChart },
       { href: '/org/members', label: 'Team Members', icon: UserCog },
       { href: '/org/settings', label: 'Org Settings', icon: SlidersHorizontal },
     ],

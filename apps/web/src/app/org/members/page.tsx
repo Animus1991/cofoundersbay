@@ -41,6 +41,7 @@ import { choiceControl, usePageControls, usePageList } from '@/lib/page-controls
 import { BilingualText } from '@/components/common/BilingualText';
 import { bilingualAria } from '@/lib/i18n/format';
 import { formatDate } from '@/lib/i18n/format';
+import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { Counter } from '@/components/ui/counter';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { PageFacts } from '@/components/common/PageFacts';
@@ -57,6 +58,10 @@ type OrgMember = {
   avatarUrl?: string;
   role: MemberRole;
   department?: string;
+  /** The member's title and team, each its own fact (§171). */
+  title?: string;
+  team?: string;
+  joinedIso?: string;
   joinedAt: string;
   lastActive: string;
   status: 'active' | 'invited' | 'inactive';
@@ -110,7 +115,10 @@ function toPageMember(row: OrgAdminMember): OrgMember {
     avatarUrl: profile?.avatarUrl ?? undefined,
     role,
     department: [row.title, row.department].filter(Boolean).join(' · ') || undefined,
+    title: row.title ?? undefined,
+    team: row.department ?? undefined,
     joinedAt: joinedOn(row.joinedAt),
+    joinedIso: row.joinedAt,
     lastActive: '',
     status: row.isActive ? 'active' : 'inactive',
   };
@@ -119,6 +127,7 @@ function toPageMember(row: OrgAdminMember): OrgMember {
 /** `live` rows carry user ids; `adminHref` is where memberships are managed. */
 function MemberRow({ member, live, adminHref }: { member: OrgMember; live: boolean; adminHref: string | null }) {
   const roleCfg = ROLE_CONFIG[member.role];
+  const fmtDate = useDateFormat();
   const RoleIcon = roleCfg.icon;
 
   // A row of the Connections card, without its frame: the avatar, the name
@@ -172,10 +181,14 @@ function MemberRow({ member, live, adminHref }: { member: OrgMember; live: boole
               <RoleIcon className={cn('icon-sm', roleCfg.tone === 'neutral' && member.role === 'viewer' ? 'text-muted-foreground' : STATUS[roleCfg.tone].icon)} aria-hidden="true" />
               <BilingualText en={roleCfg.label} el={roleCfg.labelEl} compact />
             </span>,
-            member.department,
+            // The title unless it repeats the role («Μέντορας · Mentor»).
+            member.title && member.title.toLowerCase() !== roleCfg.label.toLowerCase() ? <span key="title">{member.title}</span> : null,
+            member.team ? <span key="team">{member.team}</span> : null,
             // No endpoint records when a member was last seen; the join date
             // is what the membership row carries.
-            member.joinedAt ? <BilingualText key="joined" en={`Joined ${member.joinedAt}`} el={`Μέλος από ${member.joinedAt}`} compact /> : null,
+            member.joinedIso
+              ? <BilingualText key="joined" en={`Joined ${fmtDate(member.joinedIso, { day: 'numeric', month: 'short', year: 'numeric' })}`} el={`Μέλος από ${fmtDate(member.joinedIso, { day: 'numeric', month: 'short', year: 'numeric' })}`} compact />
+              : member.joinedAt ? <BilingualText key="joined" en={`Joined ${member.joinedAt}`} el={`Μέλος από ${member.joinedAt}`} compact /> : null,
           ]}
         />
       )}
@@ -317,7 +330,7 @@ export default function OrgMembersPage() {
 
         {/* Table */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          {(members.length > 0 || filtersActive) && (
+          {(members.some((m) => m.status !== 'active') || activeTab !== 'all') && (
           <TabsList>
             {/* Counted over the members on screen - these read the sample
                 list, so a real organisation's tabs said 8 / 6 / 2 whatever
