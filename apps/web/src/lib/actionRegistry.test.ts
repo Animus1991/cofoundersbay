@@ -940,6 +940,15 @@ describe('route resolution', () => {
     expect(detectNavigateHref('open the pitch deck')?.href).toBe('/builder');
   });
 
+  it('opens Home as Home and every role’s Overview through /dashboard (docs §170)', () => {
+    // Five roles title their overview «Επισκόπηση»; by title alone the first
+    // registry row, the founder's, would win for everyone.
+    expect(detectNavigateHref('άνοιξε την επισκόπηση')?.href).toBe('/dashboard');
+    expect(detectNavigateHref('open the overview')?.href).toBe('/dashboard');
+    expect(detectNavigateHref('πήγαινε στην αρχική')?.href).toBe('/home');
+    expect(detectNavigateHref('take me home')?.href).toBe('/home');
+  });
+
   it('resolves Greek titles as well as English ones', () => {
     const byGreek = resolveRouteTarget('άνοιξε τα ορόσημα');
     expect(byGreek?.href).toBe('/milestones');
@@ -965,7 +974,8 @@ describe('route resolution', () => {
     }
 
     const aliasRoutes = new Set(ALIASES.map((alias) => alias.href));
-    expect(aliasRoutes.size).toBeLessThanOrEqual(18);
+    // 19 since §170: Home and Overview are two pages, not one alias.
+    expect(aliasRoutes.size).toBeLessThanOrEqual(19);
     expect(reachable.size).toBeGreaterThan(aliasRoutes.size * 3);
   });
 

@@ -9,7 +9,11 @@ import { isWhereIsQuestion, whereIsTerms } from './where-is';
 import type { CopilotToolName, PlannedTool } from './copilot-types';
 
 const ROUTE_ALIASES: Array<{ keys: string[]; href: string; label: string }> = [
-  { keys: ['dashboard', 'home', 'overview', 'αρχική'], href: '/dashboard', label: 'Dashboard' },
+  // «Αρχική» is /home since §116; «Επισκόπηση» is every role's overview, so it
+  // goes through /dashboard, which opens the reader's own. By the registry
+  // title alone it named five pages and took everyone to the founder's (§170).
+  { keys: ['home', 'αρχική', 'αρχικη'], href: '/home', label: 'Home' },
+  { keys: ['dashboard', 'overview', 'επισκόπηση', 'επισκοπηση'], href: '/dashboard', label: 'Overview' },
   { keys: ['match', 'matches', 'ταιριά', 'ταιριασματα'], href: '/matches', label: 'Matches' },
   { keys: ['discover', 'explore', 'ανακάλυψε'], href: '/discover', label: 'Discover' },
   { keys: ['search', 'αναζήτηση'], href: '/search', label: 'Search' },

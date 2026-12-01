@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BilingualText } from '@/components/common/BilingualText';
 import { HomeNextStep } from '@/components/dashboard/HomeNextStep';
+import { Quoted } from '@/components/common/Quoted';
 import { MetricTile } from '@/components/dashboard/MetricTile';
 import { EmptyLine, FailedLine, QuickLinks, RowHead, SectionCard } from '@/components/dashboard/SectionCard';
 import { bilingualAria, decimalEl, decimalEn } from '@/lib/i18n/format';
@@ -412,7 +413,7 @@ export default function ProviderDashboard() {
                       </>
                     )}
                   />
-                  <p className="card-body line-clamp-2 text-muted-foreground first-letter:uppercase">{inquiry.message}</p>
+                  <p className="card-body line-clamp-2 text-muted-foreground"><Quoted>{inquiry.message}</Quoted></p>
                   <Button variant="outline" size="sm" asChild>
                     <Link href={`/provider/inquiries#inquiry-${inquiry.id}`}><BilingualText en="Reply" el="Απάντηση" compact /></Link>
                   </Button>
