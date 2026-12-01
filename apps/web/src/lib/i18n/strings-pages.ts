@@ -34,7 +34,7 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
 
   // ── Founder work ──
   '/dashboard/founder': {
-    title: 'Πίνακας ελέγχου ιδρυτή',
+    title: 'Επισκόπηση',
     description:
       'Το κέντρο ελέγχου της startup σας — ετοιμότητα, αντιστοιχίσεις και επόμενες ενέργειες.',
     section: 'Εργασία',
@@ -190,7 +190,7 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
 
   // ── Mentor ──
   '/dashboard/mentor': {
-    title: 'Πίνακας ελέγχου μέντορα',
+    title: 'Επισκόπηση',
     description:
       'Συνεδρίες, αιτήματα, αποδοχές και επισκόπηση καθοδηγούμενων.',
     section: 'Εργασία',
@@ -214,7 +214,7 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
 
   // ── Investor ──
   '/dashboard/investor': {
-    title: 'Πίνακας ελέγχου επενδυτή',
+    title: 'Επισκόπηση',
     description:
       'KPIs ροής deals, στιγμιότυπο pipeline και watchlist.',
     section: 'Εργασία',
@@ -240,7 +240,7 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
 
   // ── Provider ──
   '/dashboard/provider': {
-    title: 'Πίνακας ελέγχου παρόχου',
+    title: 'Επισκόπηση',
     description: 'Υπηρεσίες, αιτήματα και ενεργά έργα πελατών.',
     section: 'Εργασία',
   },

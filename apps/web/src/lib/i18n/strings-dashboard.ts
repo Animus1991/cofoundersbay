@@ -13,7 +13,7 @@ export const DASHBOARD_STRINGS: Record<string, BilingualPair> = {
   good_evening: { en: 'Good evening', el: 'Καλησπέρα' },
 
   // ── Page header ──
-  page_title: { en: 'Founder dashboard', el: 'Πίνακας ελέγχου ιδρυτή' },
+  page_title: { en: 'Overview', el: 'Επισκόπηση' },
   page_description: {
     en: 'Your startup command center — readiness, matches, and next actions.',
     el: 'Το κέντρο ελέγχου της startup σας — ετοιμότητα, αντιστοιχίσεις και επόμενα βήματα.',

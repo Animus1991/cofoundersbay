@@ -4569,7 +4569,8 @@ input[data-search-field][class~="border-input"]:focus-visible {
    ("Cofounder", not "cofounder"): tags arrive as typed. A time is read on
    from the fact before it, «6 στοιχεία · πριν 5 ημ.», and kept its small
    letter everywhere else it is shown (docs §152). */
-.facts-dotted > li:not(:has(time))::first-letter {
+/* An address keeps its case: a website read «Https://…» (docs §170). */
+.facts-dotted > li:not(:has(time)):not(:has([data-keep-case]))::first-letter {
   text-transform: uppercase;
 }
 

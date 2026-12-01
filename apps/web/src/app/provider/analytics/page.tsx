@@ -47,7 +47,7 @@ const LABEL_EL: Record<string, string> = {
   'Active Projects': 'Ενεργά έργα',
   'Avg. Rating': 'Μέση βαθμολογία',
   'Agreed value': 'Συμφωνημένη αξία',
-  'Response Rate': 'Ποσοστό απόκρισης',
+  'Response Rate': 'Ποσοστό απαντήσεων',
   'Inquiries received': 'Αιτήματα που ελήφθησαν',
   Answered: 'Απαντήθηκαν',
   'Became projects': 'Έγιναν έργα',
@@ -316,7 +316,7 @@ export default function ProviderAnalyticsPage() {
     ? [
         { id: 'day', en: 'Most active day', el: 'Πιο ενεργή ημέρα', value: busiest?.day ?? '—' },
         { id: 'interactions', en: 'Interactions', el: 'Αλληλεπιδράσεις', value: String(weeklyViews.reduce((n, d) => n + d.views + d.inquiries, 0)) },
-        { id: 'response', en: 'Response rate', el: 'Ποσοστό απόκρισης', value: book.responseRate == null ? '—' : `${book.responseRate}%` },
+        { id: 'response', en: 'Response rate', el: 'Ποσοστό απαντήσεων', value: book.responseRate == null ? '—' : `${book.responseRate}%` },
       ]
     : [
         { id: 'day', en: 'Most active day', el: 'Πιο ενεργή ημέρα', value: live?.weeklySummary?.mostActiveDay ?? '—' },
@@ -577,7 +577,7 @@ export default function ProviderAnalyticsPage() {
                             style={{ height: `${(d.views / maxViews) * 78}%` }}
                           />
                           <div
-                            className="w-full bg-status-accent-bg min-h-[2px]"
+                            className="w-full bg-status-accent min-h-[2px]"
                             style={{ height: `${(d.inquiries / maxInquiries) * 18}%` }}
                           />
                         </div>
@@ -587,7 +587,7 @@ export default function ProviderAnalyticsPage() {
                   </div>
                   <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary/80 inline-block" /><BilingualText en="Profile Views" el="Προβολές προφίλ" compact /></span>
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-status-accent-bg inline-block" /><BilingualText en="Inquiries" el="Αιτήματα" compact /></span>
+                    <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-status-accent inline-block" /><BilingualText en="Inquiries" el="Αιτήματα" compact /></span>
                   </div>
                 </CardContent>
               </Card>

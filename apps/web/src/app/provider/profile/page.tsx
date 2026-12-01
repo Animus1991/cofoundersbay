@@ -324,7 +324,7 @@ export default function ProviderProfilePage() {
                 // "? clients" until a number is typed: said once there is one.
                 clientsServed ? <BilingualText key="clients" en={`${clientsServed} clients`} el={`${clientsServed} πελάτες`} compact /> : null,
                 <BilingualText key="years" en={`${yearsInBusiness}y in business`} el={`${yearsInBusiness} έτη λειτουργίας`} compact />,
-                companyWebsite ? <span key="web" className="break-all">{companyWebsite}</span> : null,
+                companyWebsite ? <span key="web" data-keep-case="" className="break-all">{companyWebsite}</span> : null,
               ]}
             />
           </CardContent>

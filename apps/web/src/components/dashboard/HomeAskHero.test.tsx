@@ -241,7 +241,7 @@ describe('HomeAskHero band (docs §135 A4)', () => {
     expect(band.className).toContain('bg-primary-soft');
     // The overline repeats the page's title, aria-hidden under the sr-only h1.
     const overline = band.querySelector('[aria-hidden="true"]')!;
-    expect(overline.textContent).toContain('Founder dashboard');
+    expect(overline.textContent).toContain('Overview');
     expect(screen.getByTestId('home-greeting').className).toContain('text-xl');
     expect(screen.getByTestId('home-band-lead').textContent).toContain('Your week.');
     expect(container.querySelector('[data-hero-actions]')).toBeTruthy();

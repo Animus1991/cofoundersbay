@@ -640,7 +640,7 @@ export default function FounderDashboardContent() {
    * to answer from the route name alone.
    */
   usePublishPageSnapshot('/dashboard/founder', {
-    title: 'Founder dashboard',
+    title: 'Founder overview',
     state: !mounted ? 'loading' : isPreviewDemo() ? 'demo' : 'ready',
     summary: `${displayName}'s dashboard: profile, readiness, connections and the current round.`,
     figures: {
@@ -1338,8 +1338,8 @@ export default function FounderDashboardContent() {
       // brief prompt is the hero's "My week" chip. The chat bubble still opens
       // the assistant without a prompt.
       askAi={false}
-      // No "Founder" badge beside "Founder dashboard": the title says it
-      // (docs §70).
+      // No "Founder" badge in the band: the founder's menu around it says
+      // whose overview this is (docs §70, §170).
     >
       {/* The tour points at the figures, checklist and readiness: it waits for
           the card list to answer and never plays over a folded dashboard. */}
