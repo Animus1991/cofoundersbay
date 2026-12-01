@@ -34,15 +34,6 @@ export default async function FounderDashboardPage() {
     seed(queryKeys.me.profile(), '/api/me/profile'),
     // The Top Matches tile counts what /matches lists, on that page's key.
     seed(qk('recommendations', 'matches', { limit: 50 }), '/api/recommendations?limit=50'),
-    // Must stay `queryKeys.recommendations` (= ['recommendations']) to match the
-    // client's useQuery. It previously prefetched ['recommendations', {limit:5}],
-    // which hydrates into a different cache entry — so this fetch was paid for on
-    // the server, shipped in the payload, then thrown away and refetched on the
-    // client, exactly the silent miss the comment above warns about.
-    // The API serves recommendations at /api/recommendations (the client's
-    // getRecommendations); /api/matching/recommendations never existed, so this
-    // seed always missed and the client fetched again.
-    seed(queryKeys.recommendations, '/api/recommendations?limit=5'),
     seed(queryKeys.connections.pendingReceived(), '/api/connections/requests'),
   ]);
 

@@ -5219,7 +5219,7 @@ html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) :is(.t
 html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) :is(.text-muted-foreground, .bilingual-secondary) {
   color: hsl(24 5.7% 82.9%);
 }
-html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) > [data-keep-icon] {
+html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-keep-icon] {
   background-color: hsl(0 0% 100% / 0.1);
   color: hsl(var(--primary-foreground));
 }
@@ -5232,6 +5232,9 @@ html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-
   background-color: hsl(var(--secondary));
 }
 html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-next-open] .cfb-glyph [data-accent] {
+  color: inherit;
+}
+html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-next-open] .bilingual-secondary {
   color: inherit;
 }
 html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-next-ask] {

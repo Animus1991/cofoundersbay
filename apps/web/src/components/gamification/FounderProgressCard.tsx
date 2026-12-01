@@ -6,8 +6,12 @@ import { VentureReadinessCard } from '@/components/gamification/VentureReadiness
 import { BilingualText } from '@/components/common/BilingualText';
 import { CfbGlyph } from '@/components/icons/CfbGlyph';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useRoleOptional } from '@/contexts/RoleContext';
 import { AIInsightButton } from '@/components/ai/AIInsightButton';
+import { FailedLine } from '@/components/dashboard/SectionCard';
+import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { getVentureReadiness } from '@/lib/api';
 import { starterAudience } from '@/lib/copilot-starters';
 import { dashboardEl, dashboardEn } from '@/lib/i18n/strings-dashboard';
@@ -22,8 +26,42 @@ import { qk } from '@/lib/query-keys';
  */
 export function FounderProgressCard() {
   const isFounder = starterAudience(useRoleOptional()?.primaryRole) === 'founder';
-  const { data } = useQuery({ queryKey: qk('readiness', 'venture'), queryFn: () => getVentureReadiness(), enabled: isFounder, staleTime: 60_000, retry: 0 });
-  if (!isFounder || !data) return null;
+  const { data, isError, isFetching, refetch } = useQuery({ queryKey: qk('readiness', 'venture'), queryFn: () => getVentureReadiness(), enabled: isFounder, staleTime: 60_000, retry: 0 });
+  if (!isFounder) return null;
+  // A read that has not answered is not an absent card: pending and failed
+  // each say so where the score would be.
+  if (data === undefined && !isError) {
+    return (
+      <div id="founder-progress" className="scroll-mt-24">
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    );
+  }
+  if (isError && data === undefined) {
+    return (
+      <div id="founder-progress" className="scroll-mt-24">
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex min-w-0 items-center gap-2">
+                <SectionSticker glyph="chart" />
+                <BilingualText en="Founder progress score" el="Βαθμός προόδου ιδρυτή" />
+              </CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <FailedLine
+              en="Founder progress could not be loaded."
+              el="Δεν φορτώθηκε ο βαθμός προόδου."
+              busy={isFetching}
+              onRetry={() => void refetch()}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  if (!data) return null;
   return (
     <div id="founder-progress" className="scroll-mt-24">
       <VentureReadinessCard

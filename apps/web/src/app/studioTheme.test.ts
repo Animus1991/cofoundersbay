@@ -79,6 +79,15 @@ describe('the Light theme (studio)', () => {
     expect(block(`html[data-theme="studio"] .cfb-glyph [data-accent]`)).toMatch(/hsl\(var\(--brand\)\)/);
   });
 
+  it('reaches the icon well nested in the stacked layout, and keeps the action\'s second language on the button ink', () => {
+    // The stacked HomeNextStep nests the icon well one level deeper, so the
+    // wash must be a descendant match, not a child one.
+    expect(block(`html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-keep-icon]`)).toMatch(/background-color:\s*hsl\(0 0% 100% \/ 0\.1\)/);
+    expect(CSS).not.toContain(`html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) > [data-keep-icon]`);
+    // The stone-300 secondary recolour must not reach inside the white action.
+    expect(block(`html[data-theme="studio"] [data-next-step='next']:not([data-home-side] *) [data-next-open] .bilingual-secondary`)).toMatch(/color:\s*inherit/);
+  });
+
   it('changes no type: no size, weight, spacing or family in its rules', () => {
     const studioRules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].includes('data-theme="studio"'));
     expect(studioRules.length).toBeGreaterThan(10);

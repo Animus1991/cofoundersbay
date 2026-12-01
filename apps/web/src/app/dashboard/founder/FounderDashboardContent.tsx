@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -23,7 +23,7 @@ import { AIInsightButton } from '@/components/ai/AIInsightButton';
 import { usePublishPageSnapshot } from '@/contexts/PageSnapshotContext';
 import { isPreviewDemo } from '@/lib/preview-demo';
 import { cn } from '@/lib/utils';
-import { STATUS, type StatusTone } from '@/lib/semantic-colors';
+import { STATUS } from '@/lib/semantic-colors';
 import { queryKeys, qk } from '@/lib/query-keys';
 import {
   getMeProfile,
@@ -37,10 +37,18 @@ import {
   getDashboardActivity,
 } from '@/lib/api';
 import {
+  fmtMoney,
   fundraisingRoundView,
-  fundraisingPipelineStats,
-  FUNDRAISING_SEED_LEADS,
+  listFundraisingLeads,
+  resolveFundraisingLeads,
 } from '@/lib/fundraising-demo';
+import { getFundraising, leadFromApi, roundFromApi } from '@/lib/fundraising-api';
+import { eventDayLabel, profileStrength, roundFigures, upcomingEvents } from '@/lib/founder-overview';
+import { homeEventsQuery } from '@/lib/home-events';
+import { calendarDaysUntil } from '@/lib/calendar-days';
+import { useDateFormat } from '@/lib/i18n/useDateFormat';
+import { useHydrated } from '@/components/common/RelativeTime';
+import { FailedLine } from '@/components/dashboard/SectionCard';
 import {
   buildOnboardingSteps,
   useOnboardingChecklistDismissed,
@@ -196,7 +204,7 @@ const DEMO_MILESTONES: DemoMilestone[] = [
  * the first row used to announce an 87% match with Nikos Papadakis while Top
  * Matches showed 92, 88, 81 and 76 and no such person.
  */
-/** The icon each activity type carries, mirroring EVENT_CONFIG's job. */
+/** The icon each activity type carries. */
 const ACTIVITY_GLYPH: Record<string, 'spark' | 'people' | 'messages' | 'profile' | 'flag' | 'award' | 'briefcase'> = {
   match: 'spark',
   connection: 'people',
@@ -216,25 +224,6 @@ const DEMO_ACTIVITY = [
   { id: '3', href: '/messages', glyph: 'messages' as const, textEn: 'New message from Marcus Chen', textEl: 'Νέο μήνυμα από τον Marcus Chen', timeEn: '8h ago', timeEl: 'πριν 8 ώρες' },
   { id: '4', href: '/analytics', glyph: 'profile' as const, textEn: 'Your profile was viewed 12 times today', textEl: 'Το προφίλ σας προβλήθηκε 12 φορές σήμερα', timeEn: '1d ago', timeEl: 'πριν 1 ημέρα' },
 ];
-
-type EventType = 'mentorship' | 'deadline' | 'event' | 'pitch';
-const EVENT_CONFIG: Record<EventType, StatusTone> = {
-  mentorship: 'accent',
-  deadline: 'danger',
-  event: 'info',
-  pitch: 'success',
-};
-
-// daysLeft is derived from the date so the two can never disagree.
-const DEMO_EVENTS = (
-  [
-    // Dr. Sarah Kim is the demo's mentor on every other surface.
-    { id: '1', titleEn: 'Mentor Session — Dr. Sarah Kim', titleEl: 'Συνεδρία μέντορα — Dr. Sarah Kim', type: 'mentorship' as EventType, time: '14:00', daysLeft: 2 },
-    { id: '2', titleEn: 'Pitch Deck Deadline', titleEl: 'Προθεσμία pitch deck', type: 'deadline' as EventType, time: '23:59', daysLeft: 4 },
-    { id: '3', titleEn: 'Startup Networking Mixer', titleEl: 'Networking mixer για startups', type: 'event' as EventType, time: '18:00', daysLeft: 9 },
-    { id: '4', titleEn: 'Investor Demo Day', titleEl: 'Demo Day επενδυτών', type: 'pitch' as EventType, time: '10:00', daysLeft: 17 },
-  ]
-).map((e) => ({ ...e, date: isoInDays(e.daysLeft) }));
 
 const QUICK_ACTIONS: { href: string; glyph: CfbGlyphName; labelEn: string; labelEl: string }[] = [
   { href: '/ai', glyph: 'spark', labelEn: 'Ask AI', labelEl: 'Ρωτήστε το AI' },
@@ -384,10 +373,11 @@ export default function FounderDashboardContent() {
   const { primary } = useLanguagePreference();
   const { messages: unreadMessages } = useUnreadCounts();
 
-  const { data: profile } = useQuery({
+  const { data: profile, isError: profileFailed, isFetching: profileFetching, refetch: refetchProfile } = useQuery({
     queryKey: queryKeys.me.profile(),
     queryFn: getMeProfile,
     enabled: hasSession && mounted,
+    retry: 0,
   });
   // The reader's side of each match's reasons (lib/match-explain).
   const viewer = useMemo(() => viewerFacts(profile?.profile ?? null), [profile]);
@@ -398,13 +388,19 @@ export default function FounderDashboardContent() {
    * this week (12 in the demo), under "Suggestions this week", beside a
    * Matches page listing four people.
    */
-  const { data: matchList } = useQuery({
+  const { data: matchList, isError: matchesFailed, isFetching: matchesFetching, refetch: refetchMatches } = useQuery({
     queryKey: qk('recommendations', 'matches', { limit: 50 }),
     queryFn: () => getRecommendations({ limit: 50 }),
     staleTime: 3 * 60_000,
+    retry: 0,
     enabled: hasSession && mounted,
   });
   const matchCount = matchList?.suggestions?.length;
+  // One read serves the tile, the card and the assistant's list: the top of
+  // the same answer /matches shows, not a second fetch of five.
+  const topMatches = (matchList?.suggestions ?? []).filter((m) => m?.userId).slice(0, 3);
+  const matchesUnread = matchesFailed && matchList === undefined;
+  const matchesPending = matchList === undefined && !matchesFailed;
 
   /*
    * The same metrics /analytics charts, on the same 7-day period.
@@ -450,12 +446,6 @@ export default function FounderDashboardContent() {
   const profileViewsTrend = trendOf(userMetrics?.profileViewsChange);
   const newConnectionsTrend = trendOf(userMetrics?.newConnectionsChange);
 
-  const { data: recommendations } = useQuery({
-    queryKey: queryKeys.recommendations,
-    queryFn: () => getRecommendations({ limit: 5 }),
-    enabled: hasSession && mounted,
-  });
-
   const { data: connectionRequests } = useQuery({
     queryKey: queryKeys.connections.pendingReceived(),
     queryFn: () => listConnectionRequests({ type: 'received', limit: 50 }),
@@ -487,26 +477,55 @@ export default function FounderDashboardContent() {
 
   const own = profile?.profile;
   const displayName = own?.displayName || 'Founder';
-  const profileChecks = {
-    photoHeadline: !!(own?.avatarUrl && own?.headline),
-    skills: (own?.skills?.length ?? 0) >= 5,
-    experience: !!(own?.bio && own.bio.trim().length >= 40),
-    ideaLinked: (vrs?.signals?.docCount ?? 0) > 0 || (vrs?.signals?.boardCount ?? 0) > 0,
-  };
+  const { checks: profileChecks, pct: profilePct } = profileStrength(own, vrs?.signals);
   const pendingRequests = connectionRequests?.connections?.filter((r: { status?: string }) => r.status === 'pending')?.length ?? 0;
-  // The card lists these four checks under the figure, so the figure is their share.
-  const profileCheckList = Object.values(profileChecks);
-  const profilePct = Math.round((profileCheckList.filter(Boolean).length / profileCheckList.length) * 100);
-  const founderProgress = vrs?.overall ?? 0;
-  const fundRound = fundraisingRoundView(FUNDRAISING_SEED_LEADS);
-  const fundStats = fundraisingPipelineStats(FUNDRAISING_SEED_LEADS);
-  const fundingPct = Math.round((fundRound.raised / fundRound.target) * 100);
+  const profileUnread = profileFailed && profile === undefined;
+  const profilePending = profile === undefined && !profileFailed;
+
+  /*
+   * The round on /fundraising's own read: the same query key and options as
+   * useInvestorFollowUps, so the card and the follow-up list share one
+   * request. Demo sessions answer from the session overlay instead.
+   */
+  const hydrated = useHydrated();
+  const { data: fundData, isError: fundFailed, isFetching: fundFetching, refetch: refetchFund } = useQuery({
+    queryKey: qk('fundraising'),
+    queryFn: getFundraising,
+    enabled: hydrated && !showDemoData,
+    staleTime: 30_000,
+    retry: 0,
+  });
+  const fundLeads = useMemo(
+    () => (showDemoData ? (hydrated ? listFundraisingLeads() : resolveFundraisingLeads()) : (fundData?.leads ?? []).map(leadFromApi)),
+    [showDemoData, hydrated, fundData],
+  );
+  const fundRound = showDemoData
+    ? fundraisingRoundView(fundLeads)
+    : fundData?.round
+      ? roundFromApi(fundData.round)
+      : null;
+  const fund = roundFigures(fundRound, fundLeads);
+  // Demo is never pending or unread: its leads and round are local.
+  const fundPending = !showDemoData && fundData === undefined && !fundFailed;
+  const fundUnread = !showDemoData && fundFailed && fundData === undefined;
+
+  // The /home strip's own read, under its key: the rail lists the first three
+  // of the same answer, so the two pages share one request.
+  const eventsQuery = useQuery({ ...homeEventsQuery, enabled: hasSession && mounted });
+  const upcoming = upcomingEvents(eventsQuery.data?.events);
+  const eventsPending = eventsQuery.data === undefined && !eventsQuery.isError;
+  const eventsUnread = eventsQuery.isError && eventsQuery.data === undefined;
+  // The "in Nd" labels count calendar days from the reader's clock, stamped
+  // after mount like every other date on the page.
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => { setNowMs(Date.now()); }, []);
+  const fmtEventDate = useDateFormat();
   /*
    * The founder's own milestones, from the endpoint /milestones reads, on its
    * query keys - so the tile, the list under it and that page cannot disagree,
    * and marking one done on either surface refreshes the other.
    */
-  const { data: milestoneData, isLoading: milestonesLoading, isError: milestonesFailed } = useQuery({
+  const { data: milestoneData, isLoading: milestonesLoading, isError: milestonesFailed, isFetching: milestonesFetching, refetch: refetchMilestones } = useQuery({
     queryKey: qk('milestones', 'all', 'all'),
     queryFn: () => listMilestones({ limit: 100 }),
     enabled: hasSession && mounted,
@@ -519,7 +538,7 @@ export default function FounderDashboardContent() {
    * card rendered DEMO_ACTIVITY unconditionally, so a real founder's dashboard
    * reported four events that were not theirs.
    */
-  const { data: activityPage, isLoading: activityLoading } = useQuery({
+  const { data: activityPage, isLoading: activityLoading, isError: activityFailed, isFetching: activityFetching, refetch: refetchActivity } = useQuery({
     queryKey: qk('dashboard', 'activity', 4),
     queryFn: () => getDashboardActivity({ limit: 4 }),
     enabled: hasSession && mounted,
@@ -546,6 +565,8 @@ export default function FounderDashboardContent() {
 
   const activityItems =
     liveActivity.length > 0 ? liveActivity : activityLoading ? [] : showDemoData ? DEMO_ACTIVITY : [];
+  const activityPending = activityPage === undefined && !activityFailed;
+  const activityUnread = activityFailed && activityPage === undefined;
 
   const liveMilestones: DemoMilestone[] = useMemo(
     () =>
@@ -568,6 +589,8 @@ export default function FounderDashboardContent() {
   const usingDemoMilestones = liveMilestones.length === 0 && !milestonesLoading && showDemoData;
   const milestones =
     liveMilestones.length > 0 ? liveMilestones : milestonesLoading ? [] : usingDemoMilestones ? DEMO_MILESTONES : [];
+  const milestonesUnread = milestonesFailed && milestones.length === 0;
+  const milestonesPending = milestonesLoading && milestones.length === 0;
 
   const completedMilestoneCount = milestones.filter((m) => m.status === 'completed' || m.progress >= 100).length;
   const openMilestones = milestones.filter((m) => m.status !== 'completed' && m.progress < 100);
@@ -621,16 +644,16 @@ export default function FounderDashboardContent() {
     state: !mounted ? 'loading' : isPreviewDemo() ? 'demo' : 'ready',
     summary: `${displayName}'s dashboard: profile, readiness, connections and the current round.`,
     figures: {
-      'Profile completeness': `${profilePct}%`,
-      'Founder progress': `${founderProgress}%`,
+      'Profile completeness': profile === undefined ? 'unknown' : `${profilePct}%`,
+      'Founder progress': vrs ? `${vrs.overall}%` : 'unknown',
       'Pending intros': pendingRequests,
       'Unread messages': unreadMessages,
       'New connections this week': userMetrics?.newConnections ?? 'unknown',
-      'Recommended matches': matchCount ?? recommendations?.suggestions?.length ?? 0,
+      'Recommended matches': matchCount ?? 'unknown',
       'Milestones complete': `${completedMilestoneCount}/${milestones.length}`,
       'Next milestone': nextOpenMilestone?.titleEn ?? 'none',
-      ...(showDemoData
-        ? { 'Round progress': `${fundingPct}%`, 'Committed investors': fundStats.committed }
+      ...(fund
+        ? { 'Round progress': fund.pct !== null ? `${fund.pct}%` : 'no target set', 'Committed investors': fund.committed }
         : {}),
       'Need cards posted': firstMove.count ?? 'unknown',
       'Ladder steps waiting on you': waitingThreads.length,
@@ -662,13 +685,13 @@ export default function FounderDashboardContent() {
       id: 'open_milestones',
       labelEn: 'Open milestones',
       labelEl: 'Ανοιχτά ορόσημα',
-      rows: !mounted || milestonesLoading
+      rows: !mounted || milestonesPending || milestonesUnread
         ? undefined
         : openMilestonesByDue.map((m) => `${m.titleEn} · ${m.progress}%${isPastDue(m) ? ' · overdue' : m.dueDate ? ` · due ${formatShortDate(m.dueDate, 'en')}` : ''}`),
-      rowsEl: !mounted || milestonesLoading
+      rowsEl: !mounted || milestonesPending || milestonesUnread
         ? undefined
         : openMilestonesByDue.map((m) => `${m.titleEl} · ${m.progress}%${isPastDue(m) ? ' · εκπρόθεσμο' : m.dueDate ? ` · λήξη ${formatShortDate(m.dueDate, 'el')}` : ''}`),
-      total: milestones.length,
+      total: milestonesPending || milestonesUnread ? undefined : milestones.length,
       sample: usingDemoMilestones,
     },
     {
@@ -682,9 +705,9 @@ export default function FounderDashboardContent() {
       id: 'top_matches',
       labelEn: 'Top matches',
       labelEl: 'Κορυφαίες αντιστοιχίσεις',
-      rows: !mounted || !recommendations?.suggestions ? undefined : recommendations.suggestions.slice(0, 3).map((m) => `${m.displayName}${m.matchScore != null ? ` · ${m.matchScore}%` : ''}${m.headline ? ` · ${m.headline}` : ''}`),
-      rowsEl: !mounted || !recommendations?.suggestions ? undefined : recommendations.suggestions.slice(0, 3).map((m) => `${m.displayName}${m.matchScore != null ? ` · ${m.matchScore}%` : ''}${m.headline ? ` · ${m.headline}` : ''}`),
-      total: matchCount ?? recommendations?.suggestions?.length,
+      rows: !mounted || matchList === undefined ? undefined : topMatches.map((m) => `${m.displayName}${m.matchScore != null ? ` · ${m.matchScore}%` : ''}${m.headline ? ` · ${m.headline}` : ''}`),
+      rowsEl: !mounted || matchList === undefined ? undefined : topMatches.map((m) => `${m.displayName}${m.matchScore != null ? ` · ${m.matchScore}%` : ''}${m.headline ? ` · ${m.headline}` : ''}`),
+      total: matchCount,
     },
   ]);
 
@@ -707,8 +730,8 @@ export default function FounderDashboardContent() {
     },
     {
       id: 'open_snapshot_panel',
-      labelEn: 'Open venture snapshot panel',
-      labelEl: 'Άνοιγμα στιγμιοτύπου εγχειρήματος',
+      labelEn: 'Open profile strength panel',
+      labelEl: 'Άνοιγμα ισχύος προφίλ',
       writes: false,
       run: () => openRailSection('snapshot'),
     },
@@ -766,10 +789,19 @@ export default function FounderDashboardContent() {
             {/* The done/late bar and its caption are on the Milestones tile a
                 row above; the card holds what the tile cannot, the rows. */}
             <CardContent className="space-y-4">
-              {milestonesFailed && milestones.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  <BilingualText en="Not read: the server is unavailable." el="Δεν διαβάστηκαν: ο διακομιστής δεν είναι διαθέσιμος." wrap />
-                </p>
+              {milestonesPending ? (
+                <div className="space-y-3" aria-hidden="true">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : milestonesUnread ? (
+                <FailedLine
+                  en="Milestones could not be loaded."
+                  el="Δεν φορτώθηκαν τα ορόσημα."
+                  busy={milestonesFetching}
+                  onRetry={() => void refetchMilestones()}
+                />
               ) : null}
               {usingDemoMilestones && (
                 <p className="text-xs text-muted-foreground">
@@ -809,7 +841,7 @@ export default function FounderDashboardContent() {
                   />
                 </p>
               )}
-              {milestones.length === 0 && !usingDemoMilestones && !milestonesFailed && (
+              {milestones.length === 0 && !usingDemoMilestones && !milestonesPending && !milestonesUnread && (
                 <p className="text-sm text-muted-foreground">
                   <BilingualText
                     en={dashboardEn('add_first_milestone')}
@@ -850,46 +882,61 @@ export default function FounderDashboardContent() {
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        {showDemoData ? (
+        {fundPending ? (
+          <Skeleton className="h-16 w-full" />
+        ) : fundUnread ? (
+          <FailedLine
+            en="The round could not be loaded."
+            el="Δεν φορτώθηκε ο γύρος."
+            busy={fundFetching}
+            onRetry={() => void refetchFund()}
+          />
+        ) : fund ? (
           <>
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">
-                  {fundRound.nameEl
-                    ? <BilingualText en={fundRound.name} el={fundRound.nameEl} compact />
-                    : fundRound.name}
+                  {fund.nameEl
+                    ? <BilingualText en={fund.name} el={fund.nameEl} compact />
+                    : fund.name}
                 </p>
                 <p className="card-body font-semibold tabular-nums text-foreground">
-                  {fundRound.currency}{(fundRound.raised / 1000).toFixed(0)}K
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    / {fundRound.currency}{(fundRound.target / 1000).toFixed(0)}K
-                  </span>
+                  {fmtMoney(fund.raised, fund.currency)}
+                  {fund.target > 0 ? (
+                    <span className="ml-1 font-normal text-muted-foreground">
+                      / {fmtMoney(fund.target, fund.currency)}
+                    </span>
+                  ) : null}
                 </p>
               </div>
-              <span className={cn(
-                'shrink-0 card-body font-semibold tabular-nums',
-                fundingPct >= 75 ? STATUS.success.icon : fundingPct >= 40 ? STATUS.warning.icon : 'text-muted-foreground'
-              )}>
-                {fundingPct}%
-              </span>
+              {fund.pct !== null ? (
+                <span className={cn(
+                  'shrink-0 card-body font-semibold tabular-nums',
+                  fund.pct >= 75 ? STATUS.success.icon : fund.pct >= 40 ? STATUS.warning.icon : 'text-muted-foreground'
+                )}>
+                  {fund.pct}%
+                </span>
+              ) : null}
             </div>
-            <Progress value={fundingPct} label={bilingualAria('Round progress', 'Πρόοδος γύρου')} className="h-2" />
+            {fund.pct !== null ? (
+              <Progress value={Math.min(fund.pct, 100)} label={bilingualAria('Round progress', 'Πρόοδος γύρου')} className="h-2" />
+            ) : null}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
                 <CfbGlyph name="people" className="icon-sm" />
-                {fundStats.total}{' '}
+                {fund.leads}{' '}
                 <BilingualText
-                  en={dashboardEn(fundStats.total === 1 ? 'lead_tracked' : 'leads_tracked')}
-                  el={dashboardEl(fundStats.total === 1 ? 'lead_tracked' : 'leads_tracked')}
+                  en={dashboardEn(fund.leads === 1 ? 'lead_tracked' : 'leads_tracked')}
+                  el={dashboardEl(fund.leads === 1 ? 'lead_tracked' : 'leads_tracked')}
                   compact
                 />
               </span>
               <span className="flex items-center gap-1">
                 <CheckCircle2 className={cn('icon-sm', STATUS.success.icon)} />
-                {fundStats.committed}{' '}
+                {fund.committed}{' '}
                 <BilingualText
-                  en={dashboardEn(fundStats.committed === 1 ? 'committed_one' : 'committed_count')}
-                  el={dashboardEl(fundStats.committed === 1 ? 'committed_one' : 'committed_count')}
+                  en={dashboardEn(fund.committed === 1 ? 'committed_one' : 'committed_count')}
+                  el={dashboardEl(fund.committed === 1 ? 'committed_one' : 'committed_count')}
                   compact
                 />
               </span>
@@ -926,7 +973,7 @@ export default function FounderDashboardContent() {
           </CardTitle>
           <AIInsightButton
             variant="card"
-            prompt={(recommendations?.suggestions?.length ?? 0) > 0 ? ASK.dashMatches : ASK.dashBetterMatches}
+            prompt={(matchCount ?? 0) > 0 ? ASK.dashMatches : ASK.dashBetterMatches}
             label={dashboardEn('ask_ai_matches')}
             labelEl={dashboardEl('ask_ai_matches')}
           />
@@ -934,17 +981,27 @@ export default function FounderDashboardContent() {
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        {(recommendations?.suggestions?.length ?? 0) > 0 && (
+        {matchesPending ? (
+          <div className="flex gap-3 overflow-hidden" aria-hidden="true">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-60 w-[200px] shrink-0 rounded-2xl" />)}
+          </div>
+        ) : matchesUnread ? (
+          <FailedLine
+            en="Suggested people could not be loaded."
+            el="Δεν φορτώθηκαν τα προτεινόμενα άτομα."
+            busy={matchesFetching}
+            onRetry={() => void refetchMatches()}
+          />
+        ) : topMatches.length > 0 ? (
           /* The people rail the home draws (docs §134): the same 200px
              portrait tiles — face, name, role, reason, the score beside the
              badge — where a flat row of names used to sit. */
           <PersonTileRail bare labelEn={dashboardEn('top_matches')} labelEl={dashboardEl('top_matches')}>
-            {recommendations?.suggestions?.slice(0, 3).map((match: SearchHit) => (
+            {topMatches.map((match) => (
               <MatchPreviewTile key={match.userId} match={match} viewer={viewer} />
             ))}
           </PersonTileRail>
-        )}
-        {(!recommendations?.suggestions || recommendations.suggestions.length === 0) && (
+        ) : (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               <BilingualText
@@ -992,6 +1049,17 @@ export default function FounderDashboardContent() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
+              {profileUnread ? (
+                <FailedLine
+                  en="Your profile could not be loaded."
+                  el="Δεν φορτώθηκε το προφίλ σας."
+                  busy={profileFetching}
+                  onRetry={() => void refetchProfile()}
+                />
+              ) : profilePending ? (
+                <Skeleton className="h-24 w-full" />
+              ) : (
+              <>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
                   <BilingualText en={dashboardEn('completion')} el={dashboardEl('completion')} compact />
@@ -1035,6 +1103,8 @@ export default function FounderDashboardContent() {
                   </Button>
                 )}
               </div>
+              </>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -1100,7 +1170,7 @@ export default function FounderDashboardContent() {
       glyph: 'calendar',
       labelEn: 'Activity and events',
       labelEl: 'Δραστηριότητα και εκδηλώσεις',
-      badge: showDemoData ? DEMO_EVENTS.slice(0, 3).length : null,
+      badge: upcoming.length || null,
       content: (
         <div className="space-y-4">
           <BehavioralNudge surface="dashboard" />
@@ -1115,25 +1185,43 @@ export default function FounderDashboardContent() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
-              {activityItems.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="axis-row flex items-start gap-3 rounded-md py-2 transition-colors hover:bg-accent"
-                >
-                  <div className="mt-0.5 shrink-0 text-muted-foreground">
-                    <CfbGlyph name={item.glyph} className="icon-sm" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-foreground">
-                      <BilingualText en={item.textEn} el={item.textEl} stacked wrap />
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      <BilingualText en={item.timeEn} el={item.timeEl} compact />
-                    </p>
-                  </div>
-                </Link>
-              ))}
+              {activityPending ? (
+                <div className="space-y-3" aria-hidden="true">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : activityUnread && activityItems.length === 0 ? (
+                <FailedLine
+                  en="Activity could not be loaded."
+                  el="Δεν φορτώθηκε η δραστηριότητα."
+                  busy={activityFetching}
+                  onRetry={() => void refetchActivity()}
+                />
+              ) : activityItems.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  <BilingualText en={dashboardEn('no_recent_activity')} el={dashboardEl('no_recent_activity')} wrap />
+                </p>
+              ) : (
+                activityItems.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="axis-row flex items-start gap-3 rounded-md py-2 transition-colors hover:bg-accent"
+                  >
+                    <div className="mt-0.5 shrink-0 text-muted-foreground">
+                      <CfbGlyph name={item.glyph} className="icon-sm" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-foreground">
+                        <BilingualText en={item.textEn} el={item.textEl} stacked wrap />
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        <BilingualText en={item.timeEn} el={item.timeEl} compact />
+                      </p>
+                    </div>
+                  </Link>
+                ))
+              )}
               <RailListLink href="/activity" en="Open activity" el="Άνοιγμα δραστηριότητας" />
             </CardContent>
           </Card>
@@ -1146,51 +1234,22 @@ export default function FounderDashboardContent() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {showDemoData ? (
-                <>
-                {DEMO_EVENTS.slice(0, 3).map((event, index) => {
-                  const tone = EVENT_CONFIG[event.type];
-                  const cfg = STATUS[tone];
-                  const isUrgent = event.daysLeft <= 3;
-                  return (
-                    <Link
-                      key={event.id}
-                      href="/events"
-                      className={cn('axis-row flex items-start gap-3 rounded-md py-1.5 transition-colors hover:bg-accent', index >= 2 && 'max-sm:hidden')}
-                    >
-                      <div className="mt-0.5 shrink-0 text-muted-foreground">
-                        <CfbGlyph name="calendar" className={cn('icon-sm', isUrgent ? cfg.icon : 'text-muted-foreground')} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-foreground">
-                          <BilingualText en={event.titleEn} el={event.titleEl} compact wrap />
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          {/* One language, as /milestones prints dates: the pair was the same date and time twice. */}
-                          <span className="text-xs tabular-nums text-muted-foreground">
-                            {formatShortDate(event.date, primary)} · {event.time}
-                          </span>
-                          <span className={cn(
-                            'text-xs font-medium',
-                            isUrgent ? STATUS.danger.icon : event.daysLeft <= 7 ? STATUS.warning.icon : 'text-muted-foreground'
-                          )}>
-                            {event.daysLeft === 0
-                              ? <BilingualText en={dashboardEn('today')} el={dashboardEl('today')} compact />
-                              : event.daysLeft === 1
-                              ? <BilingualText en={dashboardEn('tomorrow')} el={dashboardEl('tomorrow')} compact />
-                              : <BilingualText en={`In ${event.daysLeft}d`} el={`Σε ${event.daysLeft} ημ.`} compact />}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-                <RailListLink href="/events" en="Open events" el="Άνοιγμα εκδηλώσεων" />
-                </>
-              ) : (
+              {eventsPending ? (
+                <div className="space-y-3" aria-hidden="true">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : eventsUnread ? (
+                <FailedLine
+                  en="Events could not be loaded."
+                  el="Δεν φορτώθηκαν οι εκδηλώσεις."
+                  busy={eventsQuery.isFetching}
+                  onRetry={() => void eventsQuery.refetch()}
+                />
+              ) : upcoming.length === 0 ? (
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
-                    <BilingualText en="No events this week" el="Δεν υπάρχουν εκδηλώσεις αυτή την εβδομάδα" wrap />
+                    <BilingualText en="No upcoming events" el="Δεν υπάρχουν επερχόμενες εκδηλώσεις" wrap />
                   </p>
                   <Button variant="outline" size="sm" className="gap-1" asChild>
                     <Link href="/events">
@@ -1198,6 +1257,54 @@ export default function FounderDashboardContent() {
                     </Link>
                   </Button>
                 </div>
+              ) : (
+                <>
+                {upcoming.map((event, index) => {
+                  const daysLeft = nowMs === null ? null : calendarDaysUntil(event.startAt, nowMs);
+                  const dayLabel = eventDayLabel(daysLeft);
+                  const rsvp = event.viewerRsvp === 'going'
+                    ? { en: 'Going', el: 'Θα πάτε' }
+                    : event.viewerRsvp === 'interested'
+                      ? { en: 'Interested', el: 'Σας ενδιαφέρει' }
+                      : null;
+                  return (
+                    <Link
+                      key={event.id}
+                      href={`/events/${event.id}`}
+                      className={cn('axis-row flex items-start gap-3 rounded-md py-1.5 transition-colors hover:bg-accent', index >= 2 && 'max-sm:hidden')}
+                    >
+                      <div className="mt-0.5 shrink-0 text-muted-foreground">
+                        <CfbGlyph name="calendar" className="icon-sm" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-foreground">
+                          {event.title}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          {/* One language, as /milestones prints dates: the pair was the same date and time twice. */}
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {fmtEventDate(event.startAt, { day: 'numeric', month: 'short' })}
+                          </span>
+                          {dayLabel ? (
+                            <span className={cn(
+                              'text-xs',
+                              daysLeft !== null && daysLeft <= 1 ? cn('font-medium', STATUS.warning.icon) : 'text-muted-foreground'
+                            )}>
+                              <BilingualText en={dayLabel.en} el={dayLabel.el} compact />
+                            </span>
+                          ) : null}
+                          {rsvp ? (
+                            <span className="text-xs text-muted-foreground">
+                              <BilingualText en={rsvp.en} el={rsvp.el} compact />
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+                <RailListLink href="/events" en="Open events" el="Άνοιγμα εκδηλώσεων" />
+                </>
               )}
             </CardContent>
           </Card>
@@ -1259,7 +1366,7 @@ export default function FounderDashboardContent() {
             glyph="matches"
             family="people"
             label="Recommended matches" labelEl="Προτεινόμενες αντιστοιχίσεις"
-            value={matchCount ?? recommendations?.suggestions?.length ?? '—'}
+            value={matchCount ?? '—'}
             caption="People who fit your criteria"
             captionEl="Άτομα που ταιριάζουν στα κριτήριά σας"
             href="/matches"
@@ -1281,7 +1388,7 @@ export default function FounderDashboardContent() {
             glyph="flag"
             family="time"
             label={dashboardEn('milestones')} labelEl={dashboardEl('milestones')}
-            value={milestonesFailed && milestones.length === 0 ? '—' : `${completedMilestoneCount}/${milestones.length}`}
+            value={milestonesUnread || milestonesPending ? '—' : `${completedMilestoneCount}/${milestones.length}`}
             href="/milestones"
             edge={milestones.length > 0 ? (
               <ProgressSegments
@@ -1293,8 +1400,8 @@ export default function FounderDashboardContent() {
                 ]}
               />
             ) : undefined}
-            caption={milestonesFailed && milestones.length === 0 ? 'Not read: the server is unavailable. Opens milestones' : milestoneCaption.en}
-            captionEl={milestonesFailed && milestones.length === 0 ? 'Δεν διαβάστηκαν: ο διακομιστής δεν είναι διαθέσιμος. Ανοίγει τα ορόσημα' : milestoneCaption.el}
+            caption={milestonesPending ? 'Opens milestones' : milestonesUnread ? 'Not read: the server is unavailable. Opens milestones' : milestoneCaption.en}
+            captionEl={milestonesPending ? 'Ανοίγει τα ορόσημα' : milestonesUnread ? 'Δεν διαβάστηκαν: ο διακομιστής δεν είναι διαθέσιμος. Ανοίγει τα ορόσημα' : milestoneCaption.el}
           />
         </div>
 
