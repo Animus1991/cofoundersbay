@@ -127,7 +127,6 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
               reason={reason}
               action={actionOf(person, state, name)}
               more={moreOf(person)}
-              wrapHeadline
             />
           );
         })}

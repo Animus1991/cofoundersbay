@@ -96,8 +96,8 @@ function Home() {
   usePageList([
     ...(showWaiting ? [{
       id: 'waiting_on_you',
-      labelEn: 'Needs your attention',
-      labelEl: 'Εκκρεμότητες',
+      labelEn: 'Waiting on you',
+      labelEl: 'Σας περιμένουν',
       rows: visibleWaiting.map((row) => `${row.en}${row.count ? ` ${row.count}` : ''}`),
       rowsEl: visibleWaiting.map((row) => `${row.el}${row.count ? ` ${row.count}` : ''}`),
       total: waiting,
@@ -280,12 +280,12 @@ function Home() {
                     <div className="flex min-w-0 items-center gap-2">
                       <SectionSticker glyph="bell" tint="warning" />
                       <h2 id="home-waiting" className="card-title">
-                        <BilingualText en="Needs your attention" el="Εκκρεμότητες" compact wrap />
+                        <BilingualText en={`${waiting} ${waiting === 1 ? 'thing is' : 'things are'} waiting on you`} el={waiting === 1 ? 'Σας περιμένει 1 πράγμα' : `Σας περιμένουν ${waiting} πράγματα`} compact wrap />
                       </h2>
                     </div>
                     {waiting > WAITING_ON_TOP ? (
-                      // The link only says where the rest are.
-                      <SectionLink href={overviewPathFor(role)} en="Overview" el="Επισκόπηση" data-home-waiting-all="" />
+                      // The title says how many; the link says where the rest are.
+                      <SectionLink href={overviewPathFor(role)} en="All" el="Όλα" data-home-waiting-all="" />
                     ) : null}
                   </div>
                   <ul className="divide-y divide-border">

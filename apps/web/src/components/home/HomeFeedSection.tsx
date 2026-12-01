@@ -3,7 +3,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
 import { CoverImage } from '@/components/common/CoverImage';
@@ -52,10 +51,9 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
         className="group/feed block rounded-2xl focus-ring"
         aria-labelledby={`${id}-action ${id}-title`}
       >
-        <Card className="overflow-hidden transition-colors group-hover/feed:border-primary/30 sm:flex sm:items-stretch">
-          <CardContent className="min-w-0 flex-1 space-y-4">
+        <Card className="overflow-hidden sm:flex sm:items-stretch">
+          <CardContent className="min-w-0 flex-1 space-y-3">
             <CardHead
-              roomy
               mark={(
                 <Avatar className={cn('h-11 w-11 shrink-0', item.mark.square && 'rounded-xl')} data-keep-icon="">
                   {item.mark.src ? <AvatarImage src={item.mark.src} alt="" className={item.mark.square ? 'rounded-xl' : undefined} /> : null}
@@ -68,10 +66,9 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
               aside={(
                 <span className="flex items-center gap-3">
                   {item.when ? <span className="whitespace-nowrap text-xs card-meta text-muted-foreground"><RelativeTime date={item.when} format={formatRelativeTime} /></span> : null}
-                  <span id={`${id}-action`} className="inline-flex items-center gap-1 text-sm font-medium text-primary-accessible group-hover/feed:underline">
-                    <BilingualText en={item.action.en} el={item.action.el} compact />
-                    <span data-keep-icon="" aria-hidden="true"><ArrowRight className="icon-sm" /></span>
-                  </span>
+                  <Button variant="outline" size="sm" asChild>
+                    <span id={`${id}-action`}><BilingualText en={item.action.en} el={item.action.el} compact /></span>
+                  </Button>
                 </span>
               )}
             />

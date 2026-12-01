@@ -64,10 +64,8 @@ export function partOfDay(hour: number): Part {
   return { en: dashboardEn('good_evening'), el: dashboardEl('good_evening') };
 }
 
-/* The hero's three starting points sit on the brand fill, so they take the
-   on-primary pair as an outline, not a white-alpha wash that would lighten
-   the fill under the tested ink. */
-const heroChip = 'focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary-foreground/40 bg-transparent px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:border-primary-foreground hover:underline';
+/* The hero's chips share one class: the hero's soft white wash. */
+const heroChip = 'focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-white/25';
 
 /**
  * The top of every home: a greeting, one question box and the jobs the role
@@ -174,7 +172,7 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
           variant="ghost"
           size="sm"
           className={hero
-            ? 'h-9 gap-1.5 rounded-full border border-primary-foreground/40 bg-transparent px-2.5 text-sm font-medium text-primary-foreground hover:border-primary-foreground hover:bg-transparent hover:underline hover:text-primary-foreground sm:px-3.5'
+            ? 'h-9 gap-1.5 rounded-full bg-white/15 px-2.5 text-sm font-medium text-primary-foreground hover:bg-white/25 hover:text-primary-foreground sm:px-3.5'
             : 'h-8 gap-1.5 px-2 text-xs text-muted-foreground'}
           aria-label={bilingualAria(`About: ${scope?.en ?? ''}`, `Πλαίσιο: ${scope?.el ?? ''}`)}
           data-testid="home-ask-scope"
@@ -209,7 +207,6 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
           <DropdownMenuTrigger asChild>
             <button type="button" className={heroChip}>
               <BilingualText en={action.en} el={action.el} compact />
-              <span data-keep-icon="" aria-hidden="true"><ChevronDown className="icon-sm" /></span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="max-w-[calc(100vw-2rem)]">
@@ -249,11 +246,11 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
         <div
           ref={heroActionsSlot}
           data-hero-actions=""
-          className="flex flex-wrap items-center justify-end gap-2 empty:hidden [&_button]:border-primary-foreground/40 [&_button]:bg-transparent [&_button]:text-primary-foreground [&_button:hover]:border-primary-foreground [&_button:hover]:bg-transparent [&_button:hover]:text-primary-foreground [&_button_.text-foreground]:text-primary-foreground [&_button_.text-muted-foreground]:text-primary-foreground"
+          className="flex flex-wrap items-center justify-end gap-2 empty:hidden [&_button]:border-white/40 [&_button]:bg-white/15 [&_button]:text-primary-foreground [&_button:hover]:border-white/60 [&_button:hover]:bg-white/25 [&_button:hover]:text-primary-foreground [&_button_.text-foreground]:text-primary-foreground [&_button_.text-muted-foreground]:text-primary-foreground/80"
         />
       </div>
       {purposeEn ? (
-        <p className="break-words text-sm text-primary-foreground" data-testid="home-hero-purpose">
+        <p className="break-words text-sm text-primary-foreground/90" data-testid="home-hero-purpose">
           <BilingualText en={purposeEn} el={purposeEl ?? purposeEn} compact wrap />
         </p>
       ) : null}
