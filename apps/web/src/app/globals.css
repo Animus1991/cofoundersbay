@@ -5611,3 +5611,11 @@ html[data-theme="studio"][data-variant="graphite"] {
 html:not(.dark) #main-content [data-hero] {
   background-image: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary)) 40%, color-mix(in hsl, hsl(var(--primary)) 82%, black) 100%);
 }
+
+/* No "go" arrows (the owner, docs §177): a link that says where it goes
+   needs no → or › after its words, on any page. A link that is only an
+   arrow keeps it (it names itself with aria-label), and so do buttons:
+   the send arrow of a field, next/previous in a stepper or a pager. */
+#main-content :is(a, [role='link']):not([aria-label]) :is(svg.lucide-arrow-right, svg.lucide-chevron-right, svg.lucide-arrow-up-right, svg.lucide-move-right) {
+  display: none !important;
+}
