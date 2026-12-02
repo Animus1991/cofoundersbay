@@ -5759,3 +5759,31 @@ html:not(.dark) #main-content [data-hero] {
     font-size: var(--type-small) !important;
   }
 }
+
+/* ── Home heights (the owner, docs §186) ──────────────────────────────────
+   The hero's field is the composer's 41px; its dictation and send buttons
+   sit inside it at the page's button height (31px, 29px on a phone). On a
+   phone every control on Home is 29px: the sm buttons were 27, the
+   starting points 29. */
+#main-content [data-hero] [data-testid='home-ask-input'] {
+  /* One line, centred in the 41px pill: a text-size rule's 20.79px leading
+     had left the words 4px high. */
+  line-height: 29px !important;
+}
+#main-content [data-hero] [data-testid='home-ask-form'] button {
+  height: 31px !important;
+  width: 31px !important;
+  min-height: 31px !important;
+  min-width: 31px !important;
+}
+@media (max-width: 639.98px) {
+  #main-content [data-hero] [data-testid='home-ask-form'] button {
+    height: 29px !important;
+    width: 29px !important;
+    min-height: 29px !important;
+    min-width: 29px !important;
+  }
+  #main-content [data-home-page] :is(button, a[class~='inline-flex'][class~='rounded-full']):not([role='tab']):not([role='combobox']):not([data-testid='home-ask-form'] *) {
+    min-height: 29px !important;
+  }
+}

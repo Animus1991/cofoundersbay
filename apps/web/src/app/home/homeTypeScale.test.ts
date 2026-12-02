@@ -17,3 +17,20 @@ describe('/home type scale', () => {
     expect(readFileSync('src/components/home/HomeFeedSection.tsx', 'utf8')).toMatch(/<Avatar className=\{cn\('h-10 w-10 shrink-0'/);
   });
 });
+
+describe('/home heights (docs §186)', () => {
+  it('gives the hero’s question field the composer’s 41px, its text centred', () => {
+    expect(readFileSync('src/components/dashboard/HomeAskHero.tsx', 'utf8')).toMatch(/relative flex h-\[41px\] items-center/);
+    expect(readFileSync('src/app/globals.css', 'utf8')).toMatch(/\[data-testid='home-ask-input'\] \{[^}]*line-height: 29px !important;/);
+  });
+  it('sizes an event’s date like a face beside it', () => {
+    expect(readFileSync('src/components/home/HomeEventList.tsx', 'utf8')).toMatch(/<DateBadge date=\{start\} inline size="xs" \/>/);
+    expect(readFileSync('src/components/common/DateBadge.tsx', 'utf8')).toMatch(/size === 'xs' \? 'h-10 w-10/);
+  });
+  it('keeps every section icon at 26px, on a phone too', () => {
+    expect(readFileSync('src/components/dashboard/SectionSticker.tsx', 'utf8')).toMatch(/h-\[26px\] w-\[26px\]/);
+  });
+  it('gives every control on Home 29px on a phone', () => {
+    expect(readFileSync('src/app/globals.css', 'utf8')).toMatch(/\[data-home-page\] :is\(button, a\[class~='inline-flex'\]\[class~='rounded-full'\]\)[^{]*\{\s*min-height: 29px !important;/);
+  });
+});

@@ -299,7 +299,9 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
           className={hero
             /* The hero field is one row — the pill, the placeholder, send at the
                right end; the scope picker stands beside it (§133.4, §142). */
-            ? 'relative flex items-center gap-1 rounded-full border border-input bg-card py-1.5 pe-1.5 ps-4 shadow-sm transition-colors focus-within:border-foreground/20'
+            /* 41px, the composer's own height (docs §186): one field height
+               on the page; dictation and send stay inside. */
+            ? 'relative flex h-[41px] items-center gap-1 rounded-full border border-input bg-card py-0 pe-[4px] ps-4 shadow-sm transition-colors focus-within:border-foreground/20'
             : band
               /* The band's ask pill: same one row, a quieter border, the scope
                  picker as the quiet control at its right (docs §135 A4). */
@@ -328,7 +330,8 @@ export function HomeAskHero({ role, name, lead, followUpsDue = 0, showWaiting = 
             className={hero || band
               // nowrap: the one-row pill never shows a sliver of a wrapped
               // placeholder line; Shift+Enter still inserts a newline.
-              ? 'block h-9 w-full min-w-0 resize-none overflow-hidden whitespace-nowrap bg-transparent py-2 text-sm text-foreground outline-none [scrollbar-width:none] placeholder:text-muted-foreground lg:h-[37px]'
+              ? cn('block w-full min-w-0 resize-none overflow-hidden whitespace-nowrap bg-transparent text-sm text-foreground outline-none [scrollbar-width:none] placeholder:text-muted-foreground',
+                hero ? 'h-[29px] py-0 leading-[29px]' : 'h-9 py-2 lg:h-[37px]')
               : 'block max-h-48 min-h-[3.25rem] w-full resize-none bg-transparent px-4 pt-3 text-sm text-foreground outline-none placeholder:text-muted-foreground'}
           />
           {listOpen && commands ? (

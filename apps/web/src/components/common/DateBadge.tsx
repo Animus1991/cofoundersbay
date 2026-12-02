@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils';
 export function DateBadge({ date, size = 'md', inline = false, className }: {
   date: Date | string | number;
   /** `lg` is the hero's square (featured events); `md` is every other card's; `sm` a strip's 160px cover. */
-  size?: 'sm' | 'md' | 'lg';
+  /** xs: the size of an avatar (h-10), for a list row beside faces (docs §186). */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** In a text row rather than on a cover: no corner position, no card shadow. */
   inline?: boolean;
   className?: string;
@@ -29,7 +30,7 @@ export function DateBadge({ date, size = 'md', inline = false, className }: {
         className={cn(
           'flex flex-col items-center justify-center gap-[3px] rounded-xl text-center leading-none',
           inline ? 'bg-muted' : 'bg-card shadow-sm',
-          size === 'lg' ? 'h-[54px] w-[54px]' : size === 'sm' ? 'h-[42px] w-[42px]' : 'h-[46px] w-[46px]',
+          size === 'lg' ? 'h-[54px] w-[54px]' : size === 'sm' ? 'h-[42px] w-[42px]' : size === 'xs' ? 'h-10 w-10 gap-[2px]' : 'h-[46px] w-[46px]',
         )}
       >
         <span className={cn('font-bold tabular-nums leading-none text-primary-accessible', size === 'lg' ? 'text-[19px]' : size === 'sm' ? 'text-[15px]' : 'text-[16px]')} aria-hidden="true">

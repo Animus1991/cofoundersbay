@@ -36,7 +36,7 @@ export function SectionSticker({
       data-keep-icon=""
       data-section-sticker=""
       aria-hidden="true"
-      className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', STICKER_TINT[tint], className)}
+      className={cn('flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-xl', STICKER_TINT[tint], className)}
     >
       {Icon ? <Icon className="icon-sm" /> : <CfbGlyph name={glyph ?? 'default'} className="icon-sm" />}
     </span>
