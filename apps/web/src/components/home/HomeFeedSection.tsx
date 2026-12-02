@@ -98,7 +98,7 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
                 </span>
               )}
             />
-            {item.body ? <p className={cn('card-body line-clamp-3 max-w-[80ch] first-letter:uppercase', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
+            {item.body ? <p className={cn('card-body line-clamp-3 max-w-[80ch] first-letter:uppercase sm:ps-14', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
           </CardContent>
           <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />
         </Card>
@@ -270,7 +270,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
         kind: 'event',
         at: -i,
         org: true,
-        why: { en: 'Coming up', el: 'Έρχεται' },
+        why: { en: 'Event', el: 'Εκδήλωση' },
         title: e.title,
         subtitle: fmtDate(e.startAt, { weekday: 'short', day: 'numeric', month: 'short' }),
         place: e.location ?? undefined,
@@ -292,7 +292,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
           kind: 'program',
           at: -i,
           org: true,
-          why: { en: `Open for applications until ${deadline}`, el: `Δέχεται αιτήσεις έως ${deadline}` },
+          why: { en: `Programme · open for applications until ${deadline}`, el: `Πρόγραμμα · δέχεται αιτήσεις έως ${deadline}` },
           title: p.title,
           subtitle: p.organization?.name ?? undefined,
           mark: { name: p.organization?.name ?? p.title, src: p.organization?.logoUrl, square: true },

@@ -228,7 +228,7 @@ describe('HomeFeedSection wall (docs §173)', () => {
     expect(screen.getByText('Event 4')).toBeTruthy();
     expect(screen.getByRole('link', { name: /See the post Community Author/ }).getAttribute('href')).toBe('/feed?post=p-com');
     const programmeCard = container.querySelector('[data-feed-item="program"]') as HTMLElement;
-    expect(programmeCard.textContent).toContain('Open for applications until');
+    expect(programmeCard.textContent).toContain('open for applications until');
     expect(programmeCard.textContent).toContain('Aegean Venture Lab');
     expect(programmeCard.textContent).not.toContain('Aegean Venture Lab ·');
   });
