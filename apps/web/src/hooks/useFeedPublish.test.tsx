@@ -16,7 +16,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   createFeedPost: mocks.createFeedPost,
 }));
-vi.mock('@/lib/feed-demo', () => ({ readComposedPosts: mocks.readComposedPosts }));
+vi.mock('@/lib/feed-demo', () => ({ readComposedPosts: mocks.readComposedPosts, DEMO_FEED_EVENT: 'cfb:demo-feed' }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 
 const post = (id: string): FeedPost => ({
@@ -91,5 +91,25 @@ describe('useFeedPublish', () => {
     expect(mocks.success).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
     expect(result.current.composed).toEqual([]);
+  });
+
+  it('sends a post’s link and pictures only when it has them (docs §188)', async () => {
+    const { wrap } = wrapper();
+    mocks.createFeedPost.mockResolvedValue({ post: post('p-2'), stored: true });
+    const { result } = renderHook(() => useFeedPublish(), { wrapper: wrap });
+    await act(async () => { await result.current.publish('deck', 'update', { link: 'https://harbor.example/deck', mediaUrls: ['/uploads/a.png'] }); });
+    expect(mocks.createFeedPost).toHaveBeenCalledWith({ content: 'deck', type: 'update', link: 'https://harbor.example/deck', mediaUrls: ['/uploads/a.png'] });
+    await act(async () => { await result.current.publish('plain', 'update', {}); });
+    expect(mocks.createFeedPost).toHaveBeenLastCalledWith({ content: 'plain', type: 'update' });
+  });
+
+  it('demo: reads its kept posts again when the session store changes (docs §188)', async () => {
+    const { wrap } = wrapper();
+    mocks.readComposedPosts.mockReturnValue([post('local-1')]);
+    const { result } = renderHook(() => useFeedPublish(), { wrapper: wrap });
+    await waitFor(() => expect(result.current.composed[0]?.likes).toBe(0));
+    mocks.readComposedPosts.mockReturnValue([{ ...post('local-1'), likes: 1, isLiked: true }]);
+    act(() => { window.dispatchEvent(new Event('cfb:demo-feed')); });
+    await waitFor(() => expect(result.current.composed[0]?.likes).toBe(1));
   });
 });

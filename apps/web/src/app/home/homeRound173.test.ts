@@ -13,10 +13,10 @@ const read = (path: string) => readFileSync(path, 'utf8');
 describe('/home (docs §173)', () => {
   const wall = read('src/components/home/HomeFeedSection.tsx');
 
-  it('says a wall card’s action in words with an arrow, not a framed button inside the card link', () => {
-    const card = wall.slice(wall.indexOf('function FeedCard'), wall.indexOf('const TABS'));
+  it('says a wall card’s action in words, never a framed button (docs §173; a real action since §188)', () => {
+    const card = wall.slice(wall.indexOf('function FeedAction'), wall.indexOf('const TABS'));
     expect(card).toMatch(/data-feed-action=""/);
-    expect(card).not.toMatch(/<Button variant="outline"/);
+    expect(card).not.toMatch(/variant="outline"/);
   });
 
   it('reads what members wrote at the text’s own ink', () => {

@@ -591,6 +591,18 @@ export const TOAST_EL: Record<string, string> = {
   "Mentor listing saved": "Η καταχώριση μέντορα αποθηκεύτηκε",
   "Provider listing saved": "Η καταχώριση παρόχου αποθηκεύτηκε",
   "Try again in a moment.": "Δοκιμάστε ξανά σε λίγο.",
+  // The feed answered in place (docs §188).
+  "Your browser did not allow it.": "Ο browser σας δεν το επέτρεψε.",
+  "Application sent": "Η αίτηση στάλθηκε",
+  "Could not answer the event": "Η απάντηση στην εκδήλωση δεν αποθηκεύτηκε",
+  "You’re going": "Θα είστε εκεί",
+  "You’re no longer going": "Η συμμετοχή σας αναιρέθηκε",
+  "Could not record the like": "Το «μου αρέσει» δεν αποθηκεύτηκε",
+  "Could not save the post": "Η ανάρτηση δεν αποθηκεύτηκε",
+  "Could not hide the post": "Η ανάρτηση δεν αποκρύφτηκε",
+  "Could not show the post again": "Η ανάρτηση δεν εμφανίστηκε ξανά",
+  "Could not change what you see": "Η επιλογή σας δεν αποθηκεύτηκε",
+  "Could not undo": "Η αναίρεση δεν έγινε",
 };
 
 const PREFIXES = Object.keys(TOAST_EL).filter((k) => k.endsWith(':'));

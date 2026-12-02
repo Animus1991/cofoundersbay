@@ -1,6 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FeedPostComposer } from './FeedPostComposer';
+import { FeedPostComposer, readLink } from './FeedPostComposer';
+
+const uploads = vi.hoisted(() => ({ uploadFeedMedia: vi.fn() }));
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api')>()),
+  uploadFeedMedia: uploads.uploadFeedMedia,
+}));
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -52,6 +58,66 @@ describe('FeedPostComposer', () => {
     fireEvent.focus(box());
     expect(box().className).not.toMatch(/focus-visible:ring-2|focus:ring-2/);
     expect(screen.getByRole('group', { name: /Post type/ }).parentElement?.className).toMatch(/flex-wrap/);
+    // Attachments work now (docs §188): neither button is a disabled promise.
+    expect((screen.getByRole('button', { name: /Attach an image/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: /Attach a link/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe('FeedPostComposer attachments (docs §188)', () => {
+  it('reads a web address as typed, and refuses what is not one', () => {
+    expect(readLink('harbor.example/deck')).toBe('https://harbor.example/deck');
+    expect(readLink('https://www.harbor.example')).toBe('https://www.harbor.example/');
+    expect(readLink('javascript:alert(1)')).toBeNull();
+    expect(readLink('not a link')).toBeNull();
+    expect(readLink('  ')).toBeNull();
+  });
+
+  it('posts a link with the words, and says so when it is not a web address', async () => {
+    const onPost = vi.fn();
+    render(<FeedPostComposer onPost={onPost} />);
+    fireEvent.focus(box());
+    fireEvent.change(box(), { target: { value: 'Our deck' } });
+    fireEvent.click(screen.getByRole('button', { name: /Attach a link/ }));
+    const field = screen.getByRole('textbox', { name: /^Link/ });
+    fireEvent.change(field, { target: { value: 'not a link' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Post/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/not a web address/);
+    expect(onPost).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'harbor.example/deck' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Post/ }));
+    await waitFor(() => expect(onPost).toHaveBeenCalledWith('Our deck', 'update', { link: 'https://harbor.example/deck' }));
+  });
+
+  it('uploads pictures, shows them with Remove, and posts what uploaded', async () => {
+    uploads.uploadFeedMedia.mockReset()
+      .mockResolvedValueOnce({ upload: { id: 'u1', url: '/uploads/feed_1.png' } })
+      .mockResolvedValueOnce({ upload: { id: 'u2', url: '/uploads/feed_2.png' } });
+    const onPost = vi.fn();
+    const { container } = render(<FeedPostComposer onPost={onPost} />);
+    fireEvent.focus(box());
+    fireEvent.change(box(), { target: { value: 'Pilot day' } });
+    const input = container.querySelector('[data-composer-file]') as HTMLInputElement;
+    const files = [new File(['a'], 'a.png', { type: 'image/png' }), new File(['b'], 'b.png', { type: 'image/png' })];
+    fireEvent.change(input, { target: { files } });
+    await waitFor(() => expect(uploads.uploadFeedMedia).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(container.querySelectorAll('[data-composer-pictures] li')).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: /Remove picture 2/ }));
+    expect(container.querySelectorAll('[data-composer-pictures] li')).toHaveLength(1);
+    await waitFor(() => expect((screen.getByRole('button', { name: /^Post/ }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: /^Post/ }));
+    await waitFor(() => expect(onPost).toHaveBeenCalledWith('Pilot day', 'update', { mediaUrls: ['/uploads/feed_1.png'] }));
+  });
+
+  it('keeps a post to four pictures and says why', async () => {
+    uploads.uploadFeedMedia.mockReset().mockImplementation(async (file: File) => ({ upload: { id: file.name, url: `/uploads/${file.name}` } }));
+    const { container } = render(<FeedPostComposer onPost={vi.fn()} />);
+    fireEvent.focus(box());
+    const input = container.querySelector('[data-composer-file]') as HTMLInputElement;
+    const files = Array.from({ length: 5 }, (_, i) => new File(['x'], `p${i}.png`, { type: 'image/png' }));
+    fireEvent.change(input, { target: { files } });
+    await waitFor(() => expect(container.querySelectorAll('[data-composer-pictures] li')).toHaveLength(4));
+    expect(screen.getByText(/at most 4 pictures/)).toBeTruthy();
     expect((screen.getByRole('button', { name: /Attach an image/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

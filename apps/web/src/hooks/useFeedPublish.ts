@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/toast';
+import type { FeedPostAttachments } from '@/components/feed/FeedPostComposer';
 import { createFeedPost, type FeedPost } from '@/lib/api';
-import { readComposedPosts } from '@/lib/feed-demo';
+import { DEMO_FEED_EVENT, readComposedPosts } from '@/lib/feed-demo';
 import { qk } from '@/lib/query-keys';
 
 /**
@@ -16,18 +17,33 @@ import { qk } from '@/lib/query-keys';
  *
  * `composed` is what the reader has written this session (the demo's kept
  * posts); a stored post joins it too, so it leads the wall until the next
- * read returns it.
+ * read returns it. A post carries its link and pictures when it has them
+ * (docs §188); in the demo, a like or a comment on a kept post shows at once.
  */
-export function useFeedPublish(): { publish: (content: string, type: FeedPost['type']) => Promise<void>; composed: FeedPost[] } {
+export function useFeedPublish(): { publish: (content: string, type: FeedPost['type'], attachments?: FeedPostAttachments) => Promise<void>; composed: FeedPost[] } {
   const { success } = useToast();
   const queryClient = useQueryClient();
   const [composed, setComposed] = useState<FeedPost[]>([]);
   useEffect(() => {
     setComposed(readComposedPosts());
+    // The demo's session store changed (a like, a save, a comment): its kept
+    // posts read again. A stored post is not in that store and is left alone.
+    const reread = () => setComposed((before) => {
+      const kept = readComposedPosts();
+      const keptIds = new Set(kept.map((p) => p.id));
+      return [...kept, ...before.filter((p) => !keptIds.has(p.id) && !p.id.startsWith('local-'))];
+    });
+    window.addEventListener(DEMO_FEED_EVENT, reread);
+    return () => window.removeEventListener(DEMO_FEED_EVENT, reread);
   }, []);
 
-  const publish = async (content: string, type: FeedPost['type']) => {
-    const { post, stored } = await createFeedPost({ content, type });
+  const publish = async (content: string, type: FeedPost['type'], attachments?: FeedPostAttachments) => {
+    const { post, stored } = await createFeedPost({
+      content,
+      type,
+      ...(attachments?.link ? { link: attachments.link } : {}),
+      ...(attachments?.mediaUrls?.length ? { mediaUrls: attachments.mediaUrls } : {}),
+    });
     if (stored) {
       setComposed((before) => [post, ...before.filter((p) => p.id !== post.id)]);
       await queryClient.invalidateQueries({ queryKey: qk('feed') });

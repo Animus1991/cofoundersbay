@@ -12,6 +12,7 @@ const read = (path: string) => readFileSync(path, 'utf8');
 describe('/home (docs §174)', () => {
   const wall = read('src/components/home/HomeFeedSection.tsx');
   const card = wall.slice(wall.indexOf('function FeedCard'), wall.indexOf('const TABS'));
+  const action = wall.slice(wall.indexOf('function FeedAction'), wall.indexOf('function FeedNote'));
 
   it('counts things waiting, each once, in the title', () => {
     const page = read('src/app/home/page.tsx');
@@ -21,13 +22,14 @@ describe('/home (docs §174)', () => {
 
   it('says a wall card’s action with the word alone, no arrow', () => {
     expect(wall).not.toMatch(/ArrowRight/);
-    expect(card).toMatch(/data-feed-action=""/);
+    expect(action).toMatch(/data-feed-action=""/);
   });
 
   it('puts the time in the card’s "why" line, and only the action in its corner', () => {
     const meta = card.slice(card.indexOf('meta={('), card.indexOf('asideStays'));
     expect(meta).toMatch(/RelativeTime/);
-    const aside = card.slice(card.indexOf('aside={('), card.indexOf('</CardContent>'));
+    const aside = card.slice(card.indexOf('aside={'), card.indexOf('</CardContent>'));
+    expect(aside.length).toBeGreaterThan(0);
     expect(aside).not.toMatch(/RelativeTime/);
   });
 

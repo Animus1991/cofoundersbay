@@ -35,6 +35,8 @@ describe('preferences', () => {
       interactionWeights: { likes: 5, comments: 1, shares: 1, bookmarks: 1 },
       timeDecayHours: 6,
       diversityBoost: 1,
+      quietAuthors: [],
+      dismissed: [],
     });
   });
 
@@ -104,11 +106,15 @@ function row(id: string, over: Record<string, unknown> = {}) {
   };
 }
 
+function commentRow(id: string, content: string, postId = 'p1') {
+  return { id, postId, content, createdAt: new Date(NOW), author: { id: 'u-b', role: 'mentor', profile: { displayName: 'Sofia', avatarUrl: null, headline: 'Mentor' } } };
+}
+
 function prismaMock() {
   return {
     connectionRequest: { findMany: vi.fn(async () => [{ requesterId: 'me', receiverId: 'u-b' }]) },
     feedPreference: { findUnique: vi.fn(async () => null), upsert: vi.fn(async () => ({})) },
-    feedHiddenPost: { findMany: vi.fn(async () => [{ postId: 'p-hidden' }]), upsert: vi.fn(async () => ({})) },
+    feedHiddenPost: { findMany: vi.fn(async () => [{ postId: 'p-hidden' }]), upsert: vi.fn(async () => ({})), deleteMany: vi.fn(async (_args?: unknown) => ({ count: 1 })) },
     feedPost: {
       findMany: vi.fn(async (_args?: { where?: unknown }) => [row('p1')] as unknown[]),
       findFirst: vi.fn(async () => ({ id: 'p1' })),
@@ -118,6 +124,11 @@ function prismaMock() {
     feedLike: { findUnique: vi.fn(async () => null), create: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
     feedBookmark: { findUnique: vi.fn(async () => ({ id: 'bm' })), create: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
     userFollow: { findMany: vi.fn(async (): Promise<Array<{ followingId: string }>> => []) },
+    upload: { findMany: vi.fn(async (_args?: unknown): Promise<Array<{ url: string }>> => []) },
+    feedComment: {
+      findMany: vi.fn(async (_args?: unknown) => [commentRow('c1', 'Same here')]),
+      create: vi.fn(async ({ data }: { data: { postId: string; content: string } }) => commentRow('c-new', data.content, data.postId)),
+    },
     $transaction: vi.fn(async (ops: unknown[]) => ops),
   };
 }
@@ -213,3 +224,108 @@ describe('FeedService', () => {
     expect(await feed.trending(5, NOW)).toEqual({ topics: [{ tag: 'ai', posts: 2, engagement: 5, growth: 100 }] });
   });
 });
+
+describe('FeedService comments, links and images (docs §188)', () => {
+  it('lists a post’s comments oldest first, and refuses a post the reader cannot see', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    const { comments } = await feed.listComments('me', 'p1');
+    expect(comments[0]).toMatchObject({ id: 'c1', postId: 'p1', content: 'Same here', author: { id: 'u-b', displayName: 'Sofia' } });
+    expect(prisma.feedComment.findMany.mock.calls[0][0]).toMatchObject({ where: { postId: 'p1', isHidden: false }, orderBy: { createdAt: 'asc' } });
+    prisma.feedPost.findFirst.mockResolvedValueOnce(null as never);
+    await expect(feed.listComments('me', 'p-private')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('adds a comment and moves the post’s count, refusing empty or oversized text', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    const { comment } = await feed.addComment('me', 'p1', { content: '  Congratulations!  ' });
+    expect(comment).toMatchObject({ id: 'c-new', content: 'Congratulations!' });
+    expect(prisma.feedPost.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { commentCount: { increment: 1 } } });
+    await expect(feed.addComment('me', 'p1', { content: '  ' })).rejects.toThrow(/needs some text/);
+    await expect(feed.addComment('me', 'p1', { content: 'x'.repeat(2001) })).rejects.toThrow(/at most 2000/);
+  });
+
+  it('stores a web link titled by its host, and refuses anything that is not http(s)', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    await feed.createPost('me', { content: 'Our deck', link: 'https://www.harbor.example/deck' });
+    expect(prisma.feedPost.create.mock.calls[0][0].data).toMatchObject({ linkPreview: { url: 'https://www.harbor.example/deck', title: 'harbor.example' } });
+    await expect(feed.createPost('me', { content: 'x', link: 'javascript:alert(1)' })).rejects.toThrow(/http/);
+    await expect(feed.createPost('me', { content: 'x', link: 'not a link' })).rejects.toThrow(/web address/);
+  });
+
+  it('takes only images the author uploaded for a post, at most four', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    await expect(feed.createPost('me', { content: 'Pilot', mediaUrls: ['https://elsewhere.example/a.png'] })).rejects.toThrow(/you uploaded/);
+    prisma.upload.findMany.mockResolvedValueOnce([{ url: '/uploads/feed_1.png' }]);
+    await feed.createPost('me', { content: 'Pilot', mediaUrls: ['/uploads/feed_1.png'] });
+    expect(prisma.upload.findMany.mock.calls[1][0]).toMatchObject({ where: { userId: 'me', kind: 'feed_media' } });
+    expect(prisma.feedPost.create.mock.calls[0][0].data).toMatchObject({ mediaUrls: ['/uploads/feed_1.png'] });
+    await expect(feed.createPost('me', { content: 'x', mediaUrls: ['a', 'b', 'c', 'd', 'e'] })).rejects.toThrow(/at most 4/);
+  });
+});
+
+describe('the reader’s say over the wall (docs §188)', () => {
+  it('keeps quiet members and dismissed entries as written, once each, newest kept when full', () => {
+    const prefs = readPreferences({ quietAuthors: ['U-Mixed', 'U-Mixed', ' ', 'x'.repeat(101)], dismissed: ['need:Need-1', 'event:e1', 'post:p1', 'nonsense'] });
+    expect(prefs.quietAuthors).toEqual(['U-Mixed']);
+    expect(prefs.dismissed).toEqual(['need:Need-1', 'event:e1']);
+    const many = readPreferences({ quietAuthors: Array.from({ length: 205 }, (_, i) => `u${i}`) });
+    expect(many.quietAuthors).toHaveLength(200);
+    expect(many.quietAuthors[199]).toBe('u204');
+    // A stored row written before §188 reads with empty lists.
+    expect(readPreferences({ topics: ['ai'] })).toMatchObject({ quietAuthors: [], dismissed: [] });
+  });
+
+  it('sinks a quiet member’s posts to a quarter of their score, without removing them', () => {
+    const [loud, quiet] = rankPosts([post({ id: 'q', authorId: 'muted', quiet: true }), post({ id: 'n', createdAt: hoursAgo(30) })], DEFAULT_FEED_PREFERENCES, NOW);
+    expect(loud.id).toBe('n');
+    expect(quiet.id).toBe('q');
+    const [alone] = rankPosts([post({ id: 'q', quiet: true })], DEFAULT_FEED_PREFERENCES, NOW);
+    const [plain] = rankPosts([post({ id: 'q' })], DEFAULT_FEED_PREFERENCES, NOW);
+    expect(alone.score).toBeCloseTo(plain.score * 0.25, 5);
+  });
+
+  it('ranks with the reader’s quiet list', async () => {
+    const prisma = prismaMock();
+    prisma.feedPreference.findUnique.mockResolvedValueOnce({ prefs: { quietAuthors: ['u-b'] } } as never);
+    prisma.feedPost.findMany.mockResolvedValue([
+      row('p1'),
+      row('p2', { authorId: 'u-c', createdAt: hoursAgo(30), author: { id: 'u-c', role: 'founder', profile: { displayName: 'Nikos', avatarUrl: null, headline: null } } }),
+    ]);
+    const feed = new FeedService(prisma as never);
+    expect((await feed.personalized('me', { limit: 10 }, NOW)).posts.map((p) => p.id)).toEqual(['p2', 'p1']);
+  });
+
+  it('quietens a member and takes it back, never the reader themself', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    expect((await feed.setQuietAuthor('me', 'u-b', true)).quietAuthors).toEqual(['u-b']);
+    const saved = (prisma.feedPreference.upsert.mock.calls as unknown as Array<[{ update: { prefs: { quietAuthors: string[] } } }]>)[0][0];
+    expect(saved.update.prefs.quietAuthors).toEqual(['u-b']);
+    prisma.feedPreference.findUnique.mockResolvedValueOnce({ prefs: { quietAuthors: ['u-b', 'u-c'] } } as never);
+    expect((await feed.setQuietAuthor('me', 'u-b', false)).quietAuthors).toEqual(['u-c']);
+    await expect(feed.setQuietAuthor('me', 'me', true)).rejects.toThrow(/own posts/);
+    await expect(feed.setQuietAuthor('me', '  ', true)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('dismisses an entry by kind and id, takes it back, and refuses anything else', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    expect((await feed.setDismissed('me', 'need:need-orion-angel', true)).dismissed).toEqual(['need:need-orion-angel']);
+    prisma.feedPreference.findUnique.mockResolvedValueOnce({ prefs: { dismissed: ['need:need-orion-angel', 'event:e1'] } } as never);
+    expect((await feed.setDismissed('me', 'need:need-orion-angel', false)).dismissed).toEqual(['event:e1']);
+    await expect(feed.setDismissed('me', 'post:p1', true)).rejects.toThrow(/kind:id/);
+    await expect(feed.setDismissed('me', 'need:', true)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('takes back a hide', async () => {
+    const prisma = prismaMock();
+    const feed = new FeedService(prisma as never);
+    expect(await feed.interact('me', { postId: 'p1', interaction: 'unhide' })).toEqual({ ok: true, hidden: false });
+    expect(prisma.feedHiddenPost.deleteMany).toHaveBeenCalledWith({ where: { userId: 'me', postId: 'p1' } });
+  });
+});
+

@@ -1,4 +1,4 @@
-import type { FeedPost } from '@/lib/api';
+import type { FeedComment, FeedPost } from '@/lib/api';
 
 /**
  * Posts the reader has written, kept for the session.
@@ -27,13 +27,14 @@ export function readComposedPosts(): FeedPost[] {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     // Anything without the two fields the list keys and renders on is dropped
-    // rather than rendered half-formed.
+    // rather than rendered half-formed. The session's likes, saves and
+    // comments read over them, as over the sample posts (docs §188).
     return parsed.filter(
       (post): post is FeedPost =>
         !!post && typeof post === 'object'
         && typeof (post as FeedPost).id === 'string'
         && typeof (post as FeedPost).content === 'string',
-    );
+    ).map(withDemoReactions);
   } catch {
     return [];
   }
@@ -53,12 +54,17 @@ export function addComposedPost(input: {
   content: string;
   type: FeedPost['type'];
   author: FeedPost['author'];
+  /** Up to four pictures and a web link (docs §188). */
+  images?: string[];
+  link?: FeedPost['link'];
 }): FeedPost[] {
   const post: FeedPost = {
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     author: input.author,
     type: input.type,
     content: input.content,
+    ...(input.images?.length ? { images: input.images.slice(0, 4) } : {}),
+    ...(input.link ? { link: input.link } : {}),
     likes: 0,
     comments: 0,
     shares: 0,
@@ -80,4 +86,154 @@ export function clearComposedPosts(): FeedPost[] {
     }
   }
   return [];
+}
+
+/*
+ * What the reader does to posts in the demo, kept for the session (docs §188):
+ * likes, saves, shares, hides, comments, the members they asked to see less
+ * of and the entries they said are not for them. The demo's answers read
+ * these over the sample posts, so a like survives a reload the way a stored
+ * one would, and the next session starts clean.
+ */
+/** Said on `window` when the session's store changes, so a kept post reads again. */
+export const DEMO_FEED_EVENT = 'cfb:demo-feed';
+
+const COMMENTS_KEY = 'cfb:demo-feed-comments';
+const REACTIONS_KEY = 'cfb:demo-feed-reactions';
+const PREFS_KEY = 'cfb:demo-feed-prefs';
+
+type DemoReaction = { liked?: boolean; bookmarked?: boolean; hidden?: boolean; shared?: number };
+
+function readJson<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = sessionStorage.getItem(key);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? (parsed as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* a blocked write costs persistence, not the answer on screen */
+  }
+  try {
+    window.dispatchEvent(new Event(DEMO_FEED_EVENT));
+  } catch {
+    /* nothing listens outside a browser */
+  }
+}
+
+/** The comments the reader wrote this session under one post. */
+export function readDemoComments(postId: string): FeedComment[] {
+  const all = readJson<Record<string, unknown>>(COMMENTS_KEY, {});
+  const list = all[postId];
+  return Array.isArray(list) ? list.filter((c): c is FeedComment => !!c && typeof (c as FeedComment).id === 'string' && typeof (c as FeedComment).content === 'string') : [];
+}
+
+export function addDemoComment(comment: FeedComment): FeedComment {
+  const all = readJson<Record<string, FeedComment[]>>(COMMENTS_KEY, {});
+  all[comment.postId] = [...readDemoComments(comment.postId), comment];
+  writeJson(COMMENTS_KEY, all);
+  return comment;
+}
+
+/**
+ * One reaction, toggled as the API toggles it. `base` is the post as the demo
+ * serves it before this session, so a second like takes the first back.
+ */
+export function recordDemoReaction(
+  postId: string,
+  interaction: string,
+  base: { isLiked: boolean; isBookmarked: boolean } | null,
+): Record<string, unknown> {
+  const all = readJson<Record<string, DemoReaction>>(REACTIONS_KEY, {});
+  const r: DemoReaction = { ...(all[postId] ?? {}) };
+  let answer: Record<string, unknown> = { ok: true };
+  if (interaction === 'like') {
+    r.liked = !(r.liked ?? base?.isLiked ?? false);
+    answer = { ok: true, liked: r.liked };
+  } else if (interaction === 'bookmark') {
+    r.bookmarked = !(r.bookmarked ?? base?.isBookmarked ?? false);
+    answer = { ok: true, bookmarked: r.bookmarked };
+  } else if (interaction === 'share') {
+    r.shared = (r.shared ?? 0) + 1;
+  } else if (interaction === 'hide' || interaction === 'unhide') {
+    r.hidden = interaction === 'hide';
+    answer = { ok: true, hidden: r.hidden };
+  } else {
+    return answer;
+  }
+  all[postId] = r;
+  writeJson(REACTIONS_KEY, all);
+  return answer;
+}
+
+/** A post as the session left it: its like, save, shares and comments. */
+export function withDemoReactions(post: FeedPost): FeedPost {
+  const r = readJson<Record<string, DemoReaction>>(REACTIONS_KEY, {})[post.id];
+  const added = readDemoComments(post.id).length;
+  if (!r && !added) return post;
+  const liked = r?.liked ?? post.isLiked;
+  return {
+    ...post,
+    isLiked: liked,
+    likes: Math.max(0, post.likes + (liked === post.isLiked ? 0 : liked ? 1 : -1)),
+    isBookmarked: r?.bookmarked ?? post.isBookmarked,
+    shares: post.shares + (r?.shared ?? 0),
+    comments: post.comments + added,
+  };
+}
+
+/** The posts the reader hid this session. */
+export function demoHiddenPostIds(): Set<string> {
+  const all = readJson<Record<string, DemoReaction>>(REACTIONS_KEY, {});
+  return new Set(Object.entries(all).filter(([, r]) => r?.hidden).map(([id]) => id));
+}
+
+/** The members the reader sees less of, and the entries that are not for them. */
+export function readDemoFeedSay(): { quietAuthors: string[]; dismissed: string[] } {
+  const say = readJson<{ quietAuthors?: unknown; dismissed?: unknown }>(PREFS_KEY, {});
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
+  return { quietAuthors: ids(say.quietAuthors), dismissed: ids(say.dismissed) };
+}
+
+export function setDemoFeedSay(list: 'quietAuthors' | 'dismissed', value: string, on: boolean): { quietAuthors: string[]; dismissed: string[] } {
+  const say = readDemoFeedSay();
+  const rest = say[list].filter((v) => v !== value);
+  const next = { ...say, [list]: on ? [...rest, value] : rest };
+  writeJson(PREFS_KEY, next);
+  return next;
+}
+
+/**
+ * A small copy of a picture for the demo's session (docs §188): at most
+ * 1280px on its long side, as a data URL, so four of them fit the session's
+ * storage. Where the browser cannot scale it, the file as it is.
+ */
+export async function demoImageUrl(file: File): Promise<string> {
+  const original = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read the image'));
+    reader.readAsDataURL(file);
+  });
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return original;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height, 1));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } catch {
+    return original;
+  }
 }

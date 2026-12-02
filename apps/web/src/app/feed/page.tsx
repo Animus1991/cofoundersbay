@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { ReportBlockModal } from '@/components/common/ReportBlockModal';
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import {
   TrendingUp,
   Users,
@@ -27,7 +27,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { badgeVariants } from '@/components/ui/badge';
 import { FeedPostComposer } from '@/components/feed/FeedPostComposer';
+import { FeedHiddenLine, type FeedSayChoice } from '@/components/feed/FeedHiddenLine';
 import { PostCard, POST_TYPE_CONFIG } from '@/components/feed/PostCard';
+import { useFeedSay } from '@/hooks/useFeedReactions';
+import { useStoredUser } from '@/hooks/useStoredUser';
+import { patchFeedPost, toggleLike, toggleSave } from '@/lib/feed-cache';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
@@ -399,28 +403,10 @@ export default function FeedPage() {
   // The feed answers at once and the server catches up; the promise settles
   // with the server, so the assistant reports the like only once it is kept.
   // A failed write puts the feed back the way the server has it.
+  // A like and a save change the post in every list that shows it — Home's
+  // wall too, not only this tab (docs §188) — and the server follows.
   const handleLike = async (postId: string, isCurrentlyLiked: boolean): Promise<PageControlRunResult> => {
-    queryClient.setQueryData(
-      feedKey,
-      (old: InfiniteData<{ posts: FeedPost[]; hasMore: boolean; nextCursor?: string }, number> | undefined) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            posts: page.posts.map((p) =>
-              p.id === postId
-                ? {
-                    ...p,
-                    isLiked: !isCurrentlyLiked,
-                    likes: isCurrentlyLiked ? p.likes - 1 : p.likes + 1
-                  }
-                : p
-            ),
-          })),
-        };
-      },
-    );
+    patchFeedPost(queryClient, postId, (p) => (p.isLiked === isCurrentlyLiked ? toggleLike(p) : p));
     // The endpoint toggles: the same 'like' interaction likes and unlikes.
     const result = await settle(() => recordInteractionMutation.mutateAsync({ postId, interaction: 'like' }));
     if (result) void queryClient.invalidateQueries({ queryKey: feedKey });
@@ -428,20 +414,7 @@ export default function FeedPage() {
   };
 
   const handleBookmark = async (postId: string, isCurrentlyBookmarked: boolean): Promise<PageControlRunResult> => {
-    queryClient.setQueryData(
-      feedKey,
-      (old: InfiniteData<{ posts: FeedPost[]; hasMore: boolean; nextCursor?: string }, number> | undefined) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            posts: page.posts.map((p) =>
-              p.id === postId ? { ...p, isBookmarked: !isCurrentlyBookmarked } : p
-            ),
-          })),
-        };
-    });
+    patchFeedPost(queryClient, postId, (p) => (p.isBookmarked === isCurrentlyBookmarked ? toggleSave(p) : p));
     // Toggles as well; the toast now waits for the server to agree.
     const result = await settle(() => recordInteractionMutation.mutateAsync({ postId, interaction: 'bookmark' }));
     if (result) {
@@ -453,6 +426,26 @@ export default function FeedPage() {
   };
 
   const [reporting, setReporting] = useState<{ id: string; name: string } | null>(null);
+
+  // The reader's say over what they see (docs §188): a post that is not for
+  // them, or fewer from its author, leaves a line in its place with Undo; the
+  // next read leaves it out (or ranks it lower) without anything moving now.
+  const me = useStoredUser();
+  const say = useFeedSay();
+  const [said, setSaid] = useState<ReadonlyMap<string, FeedSayChoice>>(() => new Map());
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const composedIds = new Set(composed.map((p) => p.id));
+  const isOwn = (post: FeedPost) => composedIds.has(post.id) || (Boolean(me?.id) && post.author?.id === me?.id);
+  const choose = async (post: FeedPost, choice: FeedSayChoice) => {
+    const done = choice === 'not_interested' ? await say.hidePost(post.id, true) : await say.quietAuthor(post.author.id, true);
+    if (done) setSaid((before) => new Map(before).set(post.id, choice));
+  };
+  const undoChoice = async (post: FeedPost, choice: FeedSayChoice) => {
+    setUndoing(post.id);
+    const done = choice === 'not_interested' ? await say.hidePost(post.id, false) : await say.quietAuthor(post.author.id, false);
+    setUndoing(null);
+    if (done) setSaid((before) => { const next = new Map(before); next.delete(post.id); return next; });
+  };
 
   // A shared link is /feed?post=<id>: bring that post into view and mark it,
   // once it is in the list.
@@ -819,18 +812,28 @@ export default function FeedPage() {
                     )}
                   />
                 )
-              ) : posts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  onLike={() => void handleLike(post.id, post.isLiked)}
-                  onBookmark={() => void handleBookmark(post.id, post.isBookmarked)}
-                  onComment={() => {}}
-                  onShare={() => handleShare(post.id)}
-                  onView={() => handlePostView(post.id)}
-                  onReport={() => setReporting({ id: post.author.id, name: post.author.displayName })}
-                />
-              ))}
+              ) : posts.map((post) => {
+                const choice = said.get(post.id);
+                if (choice) {
+                  return <FeedHiddenLine key={post.id} choice={choice} busy={undoing === post.id} onUndo={() => void undoChoice(post, choice)} />;
+                }
+                // The sample posts are not the reader's to hide: they stand in
+                // for an empty feed (and the demo's own say works on its posts).
+                const canSay = !showingSamples && !isOwn(post);
+                return (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    onLike={() => void handleLike(post.id, post.isLiked)}
+                    onBookmark={() => void handleBookmark(post.id, post.isBookmarked)}
+                    onShare={() => handleShare(post.id)}
+                    onView={() => handlePostView(post.id)}
+                    onReport={() => setReporting({ id: post.author.id, name: post.author.displayName })}
+                    onNotInterested={canSay ? () => void choose(post, 'not_interested') : undefined}
+                    onLessFromMember={canSay ? () => void choose(post, 'less_from_member') : undefined}
+                  />
+                );
+              })}
             </div>
 
             {/* Load More — shown only when the endpoint says there is more,

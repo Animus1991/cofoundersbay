@@ -20,11 +20,21 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export const CLIENT_POST_TYPES = ['update', 'milestone', 'question', 'announcement', 'achievement'] as const;
 export type ClientPostType = (typeof CLIENT_POST_TYPES)[number];
-const INTERACTIONS = ['view', 'like', 'comment', 'share', 'bookmark', 'hide'] as const;
+// 'unhide' takes back a 'hide' (docs §188): the wall's undo.
+const INTERACTIONS = ['view', 'like', 'comment', 'share', 'bookmark', 'hide', 'unhide'] as const;
 type Interaction = (typeof INTERACTIONS)[number];
 const PREFERENCE_ROLES = ['founder', 'cofounder', 'existing_founder', 'mentor', 'investor', 'angel_investor', 'service_provider', 'incubator_admin'] as const;
 
-export const FEED_LIMITS = { content: 3000, window: 300, page: 50, topics: 20, topic: 40, trendingDays: 7 } as const;
+export const FEED_LIMITS = { content: 3000, window: 300, page: 50, topics: 20, topic: 40, trendingDays: 7, comment: 2000, media: 4, link: 2000, quiet: 200, dismissed: 500 } as const;
+
+/** A member whose posts the reader asked to see less of sinks to a quarter of their score (docs §188). */
+export const QUIET_FACTOR = 0.25;
+
+/**
+ * An entry on the wall the reader said is not for them (docs §188): its kind
+ * and its id. Posts are hidden through `FeedHiddenPost` instead.
+ */
+export const DISMISS_KEY = /^(person|member|update|need|event|program):[\w.:-]{1,120}$/;
 
 export interface FeedPreferences {
   topics: string[];
@@ -33,6 +43,10 @@ export interface FeedPreferences {
   interactionWeights: { likes: number; comments: number; shares: number; bookmarks: number };
   timeDecayHours: number;
   diversityBoost: number;
+  /** Members the reader sees fewer posts from — never none (docs §188). */
+  quietAuthors: string[];
+  /** Wall entries the reader said are not for them, as `kind:id` (docs §188). */
+  dismissed: string[];
 }
 
 export const DEFAULT_FEED_PREFERENCES: FeedPreferences = {
@@ -42,6 +56,8 @@ export const DEFAULT_FEED_PREFERENCES: FeedPreferences = {
   interactionWeights: { likes: 1, comments: 1, shares: 1, bookmarks: 1 },
   timeDecayHours: 72,
   diversityBoost: 0.2,
+  quietAuthors: [],
+  dismissed: [],
 };
 
 const TO_CLIENT_TYPE: Record<FeedPostType, ClientPostType> = {
@@ -77,6 +93,9 @@ export function readPreferences(raw: unknown, base: FeedPreferences = DEFAULT_FE
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const list = (v: unknown, ok: (s: string) => boolean, max: number) =>
     Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string').map((s) => s.trim().toLowerCase().replace(/^#/, '')).filter(ok))].slice(0, max) : undefined;
+  // Ids keep their case; when a list is full the newest are kept.
+  const ids = (v: unknown, ok: (s: string) => boolean, max: number) =>
+    Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string').map((s) => s.trim()).filter(ok))].slice(-max) : undefined;
   const w = (r.interactionWeights && typeof r.interactionWeights === 'object' ? r.interactionWeights : {}) as Record<string, unknown>;
   const contentTypes = list(r.contentTypes, (s) => (CLIENT_POST_TYPES as readonly string[]).includes(s), CLIENT_POST_TYPES.length) as ClientPostType[] | undefined;
   return {
@@ -91,6 +110,8 @@ export function readPreferences(raw: unknown, base: FeedPreferences = DEFAULT_FE
     },
     timeDecayHours: clamp(r.timeDecayHours, 6, 720, base.timeDecayHours),
     diversityBoost: clamp(r.diversityBoost, 0, 1, base.diversityBoost),
+    quietAuthors: ids(r.quietAuthors, (s) => s.length > 0 && s.length <= 100, FEED_LIMITS.quiet) ?? base.quietAuthors ?? [],
+    dismissed: ids(r.dismissed, (s) => DISMISS_KEY.test(s), FEED_LIMITS.dismissed) ?? base.dismissed ?? [],
   };
 }
 
@@ -107,6 +128,8 @@ export interface RankInput {
   /** The reader follows the author one way (UserFollow), no accepted connection. */
   followed?: boolean;
   isPinned: boolean;
+  /** The reader asked for fewer posts from this author (docs §188). */
+  quiet?: boolean;
 }
 
 export interface Ranked {
@@ -128,7 +151,7 @@ export function rankPosts(posts: RankInput[], prefs: FeedPreferences, now: numbe
     if (mode === 'trending') {
       const recentWindow = Math.exp(-ageHours / 72);
       if (engagement > 0.4) reasons.push('Popular this week');
-      return { id: p.id, authorId: p.authorId, score: engagement * recentWindow, reasons };
+      return { id: p.id, authorId: p.authorId, score: engagement * recentWindow * (p.quiet ? QUIET_FACTOR : 1), reasons };
     }
     const recency = Math.exp(-ageHours / prefs.timeDecayHours);
     const topicHits = p.tags.filter((t) => prefs.topics.includes(t));
@@ -146,7 +169,10 @@ export function rankPosts(posts: RankInput[], prefs: FeedPreferences, now: numbe
     }
     if (engagement > 0.4) reasons.push('Popular this week');
     if (!reasons.length) reasons.push('Recent');
-    return { id: p.id, authorId: p.authorId, score: recency * 0.5 + Math.min(engagement, 1) * 0.25 + topic + role + network + pinned, reasons };
+    // Fewer, not none: a quiet author's post sinks, and still comes when
+    // there is little else (docs §188).
+    const quiet = p.quiet ? QUIET_FACTOR : 1;
+    return { id: p.id, authorId: p.authorId, score: (recency * 0.5 + Math.min(engagement, 1) * 0.25 + topic + role + network + pinned) * quiet, reasons };
   });
   scored.sort((a, b) => b.score - a.score);
   // Diversity: each further post by an author already shown is damped.
@@ -166,6 +192,59 @@ type PostRow = Prisma.FeedPostGetPayload<{
     bookmarks: { select: { id: true } };
   };
 }>;
+
+const COMMENT_AUTHOR = { select: { id: true, role: true, profile: { select: { displayName: true, avatarUrl: true, headline: true } } } } as const;
+
+type CommentRow = Prisma.FeedCommentGetPayload<{ include: { author: typeof COMMENT_AUTHOR } }>;
+
+/** A comment as the client reads it (docs §188). */
+function toClientComment(row: CommentRow) {
+  return {
+    id: row.id,
+    postId: row.postId,
+    author: {
+      id: row.author.id,
+      displayName: row.author.profile?.displayName ?? 'Member',
+      avatarUrl: row.author.profile?.avatarUrl ?? undefined,
+      headline: row.author.profile?.headline ?? undefined,
+      role: row.author.role,
+    },
+    content: row.content,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/**
+ * The web address a post carries (docs §188): http or https only, titled by
+ * its host until a preview is fetched. Nothing else is taken from the input.
+ */
+export function readPostLink(value: unknown): { url: string; title: string } | null {
+  const raw = typeof value === 'string'
+    ? value
+    : value && typeof value === 'object' && typeof (value as { url?: unknown }).url === 'string'
+      ? (value as { url: string }).url
+      : '';
+  const text = raw.trim();
+  if (!text) return null;
+  if (text.length > FEED_LIMITS.link) throw new BadRequestException(`A link is at most ${FEED_LIMITS.link} characters`);
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    throw new BadRequestException('The link is not a web address');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new BadRequestException('A link starts with http:// or https://');
+  return { url: url.toString(), title: url.hostname.replace(/^www\./, '') };
+}
+
+/** The image addresses a post asks for, before they are checked against the author's uploads. */
+export function readPostMedia(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new BadRequestException('mediaUrls is a list');
+  const urls = [...new Set(value.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter(Boolean))];
+  if (urls.length > FEED_LIMITS.media) throw new BadRequestException(`A post carries at most ${FEED_LIMITS.media} images`);
+  return urls;
+}
 
 function toClientPost(row: PostRow, ranked?: Ranked) {
   const link = row.linkPreview && typeof row.linkPreview === 'object' ? (row.linkPreview as { url?: string; title?: string; image?: string }) : null;
@@ -238,13 +317,42 @@ export class FeedService {
 
   async updatePreferences(userId: string, body: unknown): Promise<FeedPreferences> {
     const current = await this.getPreferences(userId);
-    const next = readPreferences(body, current);
+    return this.savePreferences(userId, readPreferences(body, current));
+  }
+
+  private async savePreferences(userId: string, next: FeedPreferences): Promise<FeedPreferences> {
     await this.prisma.feedPreference.upsert({
       where: { userId },
       create: { userId, prefs: next as unknown as Prisma.InputJsonValue },
       update: { prefs: next as unknown as Prisma.InputJsonValue },
     });
     return next;
+  }
+
+  /**
+   * Fewer posts from one member, or as many again (docs §188): their posts
+   * sink in this reader's ranking, never vanish — "less", as the menu says.
+   */
+  async setQuietAuthor(userId: string, authorId: string, quiet: boolean): Promise<FeedPreferences> {
+    const id = (authorId ?? '').trim();
+    if (!id || id.length > 100) throw new BadRequestException('A member id is required');
+    if (id === userId) throw new BadRequestException('Your own posts cannot be quietened');
+    const current = await this.getPreferences(userId);
+    const rest = current.quietAuthors.filter((a) => a !== id);
+    return this.savePreferences(userId, { ...current, quietAuthors: quiet ? [...rest, id].slice(-FEED_LIMITS.quiet) : rest });
+  }
+
+  /**
+   * A wall entry the reader said is not for them — a person, a new member,
+   * a founder update, a need, an event or a programme — or its undo
+   * (docs §188). Posts are hidden with the 'hide' interaction instead.
+   */
+  async setDismissed(userId: string, key: string, dismissed: boolean): Promise<FeedPreferences> {
+    const k = (key ?? '').trim();
+    if (!DISMISS_KEY.test(k)) throw new BadRequestException('An entry is kind:id — a person, member, update, need, event or programme');
+    const current = await this.getPreferences(userId);
+    const rest = current.dismissed.filter((d) => d !== k);
+    return this.savePreferences(userId, { ...current, dismissed: dismissed ? [...rest, k].slice(-FEED_LIMITS.dismissed) : rest });
   }
 
   /**
@@ -278,6 +386,7 @@ export class FeedService {
     const topicFilter = (query.topics ?? []).map((t) => t.toLowerCase().replace(/^#/, ''));
     const networkSet = new Set(network);
     const followedSet = new Set(followed);
+    const quietSet = new Set(prefs.quietAuthors);
     const tagged = topicFilter.length ? rows.filter((r) => hashtags(r.content).some((t) => topicFilter.includes(t))) : rows;
     const candidates = query.following ? tagged.filter((r) => networkSet.has(r.authorId) || followedSet.has(r.authorId)) : tagged;
     const ranked = rankPosts(
@@ -293,6 +402,7 @@ export class FeedService {
         inNetwork: networkSet.has(r.authorId),
         followed: followedSet.has(r.authorId),
         isPinned: r.isPinned,
+        quiet: quietSet.has(r.authorId),
       })),
       prefs,
       now,
@@ -343,11 +453,52 @@ export class FeedService {
     if (!content) throw new BadRequestException('A post needs some text');
     if (content.length > FEED_LIMITS.content) throw new BadRequestException(`A post is at most ${FEED_LIMITS.content} characters`);
     const type = (CLIENT_POST_TYPES as readonly unknown[]).includes(b.type) ? (b.type as ClientPostType) : 'update';
+    // A link and up to four images (docs §188). An image must be one the
+    // author uploaded as a post image: never an address from elsewhere.
+    const link = readPostLink(b.link);
+    const mediaUrls = readPostMedia(b.mediaUrls);
+    if (mediaUrls.length) {
+      const owned = await this.prisma.upload.findMany({ where: { userId: authorId, kind: 'feed_media', url: { in: mediaUrls } }, select: { url: true } });
+      if (owned.length !== mediaUrls.length) throw new BadRequestException('An image must be one you uploaded for this post');
+    }
     const row = await this.prisma.feedPost.create({
-      data: { authorId, content, postType: FROM_CLIENT_TYPE[type], visibility: 'public' },
+      data: { authorId, content, postType: FROM_CLIENT_TYPE[type], visibility: 'public', mediaUrls, ...(link ? { linkPreview: link } : {}) },
       include: this.include(authorId),
     });
     return { post: { ...toClientPost(row), type }, stored: true };
+  }
+
+  /** The conversation under a post the reader can see, oldest first (docs §188). */
+  async listComments(viewerId: string, postId: string) {
+    await this.assertVisible(viewerId, postId);
+    const rows = await this.prisma.feedComment.findMany({
+      where: { postId, isHidden: false },
+      orderBy: { createdAt: 'asc' },
+      take: FEED_LIMITS.page,
+      include: { author: COMMENT_AUTHOR },
+    });
+    return { comments: rows.map(toClientComment) };
+  }
+
+  /** A comment on a post the reader can see; the post's count moves with it. */
+  async addComment(authorId: string, postId: string, body: unknown) {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const content = typeof b.content === 'string' ? b.content.trim() : '';
+    if (!content) throw new BadRequestException('A comment needs some text');
+    if (content.length > FEED_LIMITS.comment) throw new BadRequestException(`A comment is at most ${FEED_LIMITS.comment} characters`);
+    await this.assertVisible(authorId, postId);
+    const results = await this.prisma.$transaction([
+      this.prisma.feedComment.create({ data: { postId, authorId, content }, include: { author: COMMENT_AUTHOR } }),
+      this.prisma.feedPost.update({ where: { id: postId }, data: { commentCount: { increment: 1 } } }),
+    ]);
+    const created = (await results[0]) as CommentRow;
+    return { comment: toClientComment(created) };
+  }
+
+  private async assertVisible(viewerId: string, postId: string) {
+    const network = await this.networkIds(viewerId);
+    const post = await this.prisma.feedPost.findFirst({ where: { AND: [{ id: postId }, this.visibleWhere(viewerId, network)] }, select: { id: true } });
+    if (!post) throw new NotFoundException('Post not found');
   }
 
   async interact(userId: string, body: unknown) {
@@ -394,6 +545,10 @@ export class FeedService {
     if (interaction === 'hide') {
       await this.prisma.feedHiddenPost.upsert({ where: { userId_postId: { userId, postId } }, create: { userId, postId }, update: {} });
       return { ok: true, hidden: true };
+    }
+    if (interaction === 'unhide') {
+      await this.prisma.feedHiddenPost.deleteMany({ where: { userId, postId } });
+      return { ok: true, hidden: false };
     }
     // 'comment' is counted where comments are written; recording it here changes nothing.
     return { ok: true };

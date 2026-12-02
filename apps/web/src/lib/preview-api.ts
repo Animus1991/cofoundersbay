@@ -33,12 +33,12 @@ import { messageSnippet, readProjectDelivery, textMatches } from '@cofounderbay/
 import { stepsProgress, type MilestoneStep } from '@cofounderbay/shared';
 import { canRemoveGroupMember, GROUP_MEMBER_PROBLEM_COPY, groupRoleChoices, type GroupMemberProblem, type GroupRole } from '@cofounderbay/shared';
 import { PREVIEW_MESSAGE_EL } from './i18n/strings-messages';
-import { addComposedPost } from './feed-demo';
+import { addComposedPost, addDemoComment, demoHiddenPostIds, readComposedPosts, readDemoComments, readDemoFeedSay, recordDemoReaction, setDemoFeedSay, withDemoReactions } from './feed-demo';
 import { heuristicConnections, heuristicExtract, heuristicQuestions, heuristicSynthesis, placeVariants } from '@cofounderbay/shared';
 import { computeMatchScore, industryFit, locationFit, matchFrictions, matchStrengths, roleFit, seekerWants, skillsFit, type ProfileSnapshot } from '@cofounderbay/shared';
 import { roleFamily } from './role-family';
 import { homeAudience, type HomeAudience } from './role-home';
-import type { FeedPost } from './api';
+import type { FeedComment, FeedPost } from './api';
 import { ORG, ORG_FOUNDERS, ORG_INVESTORS, ORG_MENTORS, ORG_SLUG, ORG_STAFF, orgPerson } from './demo/org-world';
 import { demoInvestorPerson } from './demo/investors-world';
 import { demoProviderPerson } from './demo/marketplace-world';
@@ -1507,6 +1507,7 @@ const FEED_POSTS = [
     },
     type: 'milestone',
     content: 'Athens Tech Angels committed €375K to the Harbor seed. Next: the remaining €375K and a complementary cofounder.',
+    images: ['https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=1200&h=675&fit=crop&crop=entropy&auto=format&q=75'],
     likes: 47,
     comments: 12,
     shares: 5,
@@ -1525,6 +1526,7 @@ const FEED_POSTS = [
     },
     type: 'question',
     content: 'What is your go-to stack for MVPs in 2026 — Next.js + Nest or something leaner?',
+    link: { url: 'https://nextjs.org/docs', title: 'nextjs.org' },
     likes: 23,
     comments: 31,
     shares: 2,
@@ -1554,6 +1556,33 @@ const FEED_POSTS = [
     tags: ['mentorship', 'pricing'],
   },
 ];
+
+/**
+ * A few of each sample post's comments (docs §188): the thread says how many
+ * of the post's comments it shows, so a count of 12 over two is not a gap.
+ */
+const FEED_COMMENTS: Record<string, FeedComment[]> = {
+  'post-1': [
+    { id: 'c-1a', postId: 'post-1', author: { id: 'user-marcus', displayName: 'Marcus Chen', headline: 'Technical cofounder · Full-stack', role: 'cofounder' }, content: 'Huge step for Harbor. Congratulations to the whole team.', createdAt: '2026-09-04T10:40:00.000Z' },
+    { id: 'c-1b', postId: 'post-1', author: { id: 'user-sarah', displayName: 'Dr. Sarah Kim', headline: 'Startup mentor · Former product lead · 3x founder', role: 'mentor' }, content: 'Well earned. Happy to help with the cofounder search — send me the profile you want.', createdAt: '2026-09-04T11:05:00.000Z' },
+  ],
+  'post-2': [
+    { id: 'c-2a', postId: 'post-2', author: { id: 'user-elena', displayName: 'Elena Papadopoulos', headline: 'Founder & CEO at Harbor', role: 'founder' }, content: 'Next.js and Nest here too. Sharing the types between them paid off in week one.', createdAt: '2026-09-03T09:00:00.000Z' },
+    { id: 'c-2b', postId: 'post-2', author: { id: 'user-sarah', displayName: 'Dr. Sarah Kim', headline: 'Startup mentor · Former product lead · 3x founder', role: 'mentor' }, content: 'Leaner: one Next.js app until a second client needs the API.', createdAt: '2026-09-03T10:30:00.000Z' },
+  ],
+  'post-3': [
+    { id: 'c-3a', postId: 'post-3', author: { id: 'user-elena', displayName: 'Elena Papadopoulos', headline: 'Founder & CEO at Harbor', role: 'founder' }, content: 'Booked a slot — bringing our pricing page.', createdAt: '2026-09-01T17:10:00.000Z' },
+  ],
+};
+
+const DEMO_FEED_PREFERENCES = {
+  topics: ['fundraising', 'product'],
+  roles: ['founder', 'mentor'],
+  contentTypes: ['update', 'milestone', 'question'],
+  interactionWeights: { likes: 1, comments: 1, shares: 1, bookmarks: 1 },
+  timeDecayHours: 72,
+  diversityBoost: 0.2,
+};
 
 const ME_PROFILE = {
   profile: {
@@ -3958,11 +3987,61 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       return { ok: true };
     }
   }
-  // The demo keeps a composed post for the session and says it did not store it.
+  // Comments under a post: the sample conversation, then what the reader
+  // wrote this session, with the API's refusals (docs §188).
+  const feedComments = pathname.match(/^\/api\/feed\/posts\/([^/]+)\/comments$/);
+  if (feedComments) {
+    const postId = decodeURIComponent(feedComments[1]);
+    if (method === 'POST') {
+      const content = typeof body.content === 'string' ? body.content.trim() : '';
+      if (!content) throw new DemoRefusal(400, 'A comment needs some text', { messageEl: 'Το σχόλιο χρειάζεται κείμενο.' });
+      if (content.length > 2000) throw new DemoRefusal(400, 'A comment is at most 2000 characters', { messageEl: 'Ένα σχόλιο έχει έως 2000 χαρακτήρες.' });
+      const comment = addDemoComment({
+        id: `demo-comment-${Date.now()}`,
+        postId,
+        author: { id: ME_ID, displayName: 'Alex Demo', headline: 'Founder exploring CoFounderBay', role: 'founder' },
+        content,
+        createdAt: new Date().toISOString(),
+      });
+      return { comment };
+    }
+    return { comments: [...(FEED_COMMENTS[postId] ?? []), ...readDemoComments(postId)] };
+  }
+  // Likes, saves, shares and hides, toggled as the API toggles them.
+  if (pathname === '/api/feed/interaction' && method === 'POST') {
+    const postId = typeof body.postId === 'string' ? body.postId : '';
+    const base = FEED_POSTS.find((p) => p.id === postId) ?? readComposedPosts().find((p) => p.id === postId) ?? null;
+    return recordDemoReaction(postId, typeof body.interaction === 'string' ? body.interaction : '', base);
+  }
+  // Fewer posts from a member, and entries that are not for the reader.
+  const feedSay = pathname.match(/^\/api\/feed\/(quiet|dismissed)\/([^/]+)$/);
+  if (feedSay && (method === 'POST' || method === 'DELETE')) {
+    const value = decodeURIComponent(feedSay[2]);
+    if (feedSay[1] === 'quiet' && value === ME_ID) throw new DemoRefusal(400, 'Your own posts cannot be quietened', { messageEl: 'Οι δικές σας αναρτήσεις δεν μπορούν να περιοριστούν.' });
+    if (feedSay[1] === 'dismissed' && !/^(person|member|update|need|event|program):[\w.:-]{1,120}$/.test(value)) {
+      throw new DemoRefusal(400, 'An entry is kind:id — a person, member, update, need, event or programme', { messageEl: 'Μια καταχώριση γράφεται είδος:αναγνωριστικό.' });
+    }
+    setDemoFeedSay(feedSay[1] === 'quiet' ? 'quietAuthors' : 'dismissed', value, method === 'POST');
+    return { ...DEMO_FEED_PREFERENCES, ...readDemoFeedSay() };
+  }
+  // The demo keeps a composed post for the session and says it did not store
+  // it: its words, its pictures and its link (docs §188).
   if (pathname === '/api/feed/posts' && method === 'POST') {
     const content = typeof body.content === 'string' ? body.content.trim().slice(0, 3000) : '';
     const type = typeof body.type === 'string' ? (body.type as FeedPost['type']) : 'update';
-    const [post] = addComposedPost({ content, type, author: { id: 'me', displayName: 'You', headline: undefined } });
+    const images = Array.isArray(body.mediaUrls) ? body.mediaUrls.filter((u): u is string => typeof u === 'string').slice(0, 4) : [];
+    let link: FeedPost['link'];
+    if (typeof body.link === 'string' && body.link.trim()) {
+      let url: URL;
+      try {
+        url = new URL(body.link.trim());
+      } catch {
+        throw new DemoRefusal(400, 'The link is not a web address', { messageEl: 'Ο σύνδεσμος δεν είναι διεύθυνση ιστού.' });
+      }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new DemoRefusal(400, 'A link starts with http:// or https://', { messageEl: 'Ένας σύνδεσμος ξεκινά με http:// ή https://.' });
+      link = { url: url.toString(), title: url.hostname.replace(/^www\./, '') };
+    }
+    const [post] = addComposedPost({ content, type, author: { id: 'me', displayName: 'You', headline: undefined }, images, link });
     return { post, stored: false };
   }
   // A tag and the My network tab narrow the sample posts the way the API
@@ -3975,13 +4054,21 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       CONNECTIONS.filter((c) => c.status === 'accepted').map((c) => (c.requesterId === ME_ID ? c.receiverId : c.requesterId)),
     );
     const followed = new Set(previewFollowedIds(previewNowMs()));
+    // The session's hides, likes, saves and comments read over the samples;
+    // a member the reader sees less of comes last (docs §188).
+    const hidden = demoHiddenPostIds();
+    const quiet = new Set(readDemoFeedSay().quietAuthors);
     const posts = FEED_POSTS
+      .filter((p) => !hidden.has(p.id))
       .filter((p) => !topics.length || p.tags.some((t) => topics.includes(t.toLowerCase())))
-      .filter((p) => sp.get('scope') !== 'following' || network.has(p.author.id) || followed.has(p.author.id));
+      .filter((p) => sp.get('scope') !== 'following' || network.has(p.author.id) || followed.has(p.author.id))
+      .map((p) => withDemoReactions(p as FeedPost))
+      .sort((a, b) => Number(quiet.has(a.author.id)) - Number(quiet.has(b.author.id)));
     return { posts, hasMore: false };
   }
   if (pathname === '/api/feed/preferences') {
     return {
+      ...readDemoFeedSay(),
       topics: ['fundraising', 'product'],
       roles: ['founder', 'mentor'],
       contentTypes: ['update', 'milestone', 'question'],

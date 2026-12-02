@@ -2,39 +2,37 @@
 
 import { useEffect, useState } from 'react';
 import {
-  Heart,
   MessageCircle,
-  Share2,
-  Bookmark,
   MoreHorizontal,
+  EyeOff,
   Flag,
-  Send,
+  UserMinus,
   TrendingUp,
   Sparkles,
   Award,
   Target,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { CardHead, CardFoot } from '@/components/common/CardAnatomy';
+import { CardHead } from '@/components/common/CardAnatomy';
 import { FactLine } from '@/components/common/FactLine';
 import { RelativeTime } from '@/components/common/RelativeTime';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { WithDisabledReason } from '@/components/common/UnavailableButton';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { FEED_SAY_COPY } from '@/components/feed/FeedHiddenLine';
+import { PostComments } from '@/components/feed/PostComments';
+import { PostMedia } from '@/components/feed/PostMedia';
+import { PostReactions } from '@/components/feed/PostReactions';
 import { roleRing, roleTone } from '@/lib/role-tone';
 import { BilingualText } from '@/components/common/BilingualText';
 import { bilingualAria } from '@/lib/i18n/format';
 import { feedReason } from '@/lib/feed-reasons';
-import { cn, initialsOf } from '@/lib/utils';
-import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
-import { useStoredUser } from '@/hooks/useStoredUser';
+import { cn } from '@/lib/utils';
 import type { FeedPost } from '@/lib/api';
 
 type PostType = FeedPost['type'];
@@ -58,8 +56,11 @@ export const POST_TYPE_CONFIG: Record<PostType, { icon: typeof Target; color: st
  * the mark's left edge. `id`/`tabIndex`/`data-linked` let a permalink land
  * on the card and ring it.
  *
- * Commenting is not wired to the API yet, so the box explains itself
- * instead of swallowing what someone wrote.
+ * The post's pictures and link sit under its words, and the foot and the
+ * conversation are the same parts Home's wall uses (`PostReactions`,
+ * `PostComments`, docs §188): comments are stored now, so the box takes
+ * them. The menu says the reader's two choices about what they see, beside
+ * Report.
  */
 export function PostCard({
   post,
@@ -69,21 +70,24 @@ export function PostCard({
   onShare,
   onView,
   onReport,
+  onNotInterested,
+  onLessFromMember,
 }: {
   post: FeedPost;
   onLike: () => void;
   onBookmark: () => void;
-  onComment: () => void;
+  /** Told when the reader adds a comment (the post's count already moved). */
+  onComment?: () => void;
   onShare: () => void;
   onView?: () => void;
   /** Opens the report dialog for the post's author. */
   onReport: () => void;
+  /** Hides the post for the reader (docs §188); absent on their own post. */
+  onNotInterested?: () => void;
+  /** Fewer posts from its author (docs §188); absent on their own post. */
+  onLessFromMember?: () => void;
 }) {
-  // The reader's own picture beside the comment box (the demo's is Alex's).
-  const me = useStoredUser();
-  const sayOne = useBilingualString();
   const [showComments, setShowComments] = useState(false);
-  const [commentText, setCommentText] = useState('');
   const config = POST_TYPE_CONFIG[post.type] ?? POST_TYPE_CONFIG.update;
 
   // Track view when component mounts
@@ -154,7 +158,21 @@ export function PostCard({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {/* "Bookmark" and "Copy Link" were here too: the same Save and
-                      Share as the buttons at the foot of this card (docs §88). */}
+                      Share as the buttons at the foot of this card (docs §88).
+                      The reader's two choices about what they see come first
+                      (docs §188), then Report. */}
+                  {onNotInterested ? (
+                    <DropdownMenuItem className="gap-2" onSelect={onNotInterested}>
+                      <span data-keep-icon=""><EyeOff className="icon-sm" aria-hidden="true" /></span>
+                      <BilingualText en={FEED_SAY_COPY.not_interested.menu.en} el={FEED_SAY_COPY.not_interested.menu.el} compact />
+                    </DropdownMenuItem>
+                  ) : null}
+                  {onLessFromMember ? (
+                    <DropdownMenuItem className="gap-2" onSelect={onLessFromMember}>
+                      <span data-keep-icon=""><UserMinus className="icon-sm" aria-hidden="true" /></span>
+                      <BilingualText en={FEED_SAY_COPY.less_from_member.menu.en} el={FEED_SAY_COPY.less_from_member.menu.el} compact />
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem className="text-status-danger" onSelect={onReport}>
                     <Flag className="icon-sm mr-2" aria-hidden="true" />
                     <BilingualText en="Report" el="Αναφορά" compact />
@@ -176,6 +194,8 @@ export function PostCard({
                 columns (3–7 of the card's eight), so the bound is a column
                 line, not a percentage approximation of one. */}
             <p className="eighths-text card-body text-foreground whitespace-pre-wrap first-letter:uppercase">{post.content}</p>
+            {/* Its pictures and link, where the post is read (docs §188). */}
+            <PostMedia images={post.images} link={post.link} className="eighths-text" />
           </div>
           {(post.tags?.length ?? 0) > 0 && (
             /* Tags read as one dotted-facts row under the columns — the card's
@@ -186,90 +206,19 @@ export function PostCard({
           )}
         </div>
 
-        {/* The counts at the left of the foot, the actions at its right. */}
-        <CardFoot
-          meta={(
-            <FactLine
-              items={[
-                <BilingualText key="likes" en={`${post.likes} ${post.likes === 1 ? 'like' : 'likes'}`} el={`${post.likes} μου αρέσει`} compact />,
-                <BilingualText key="comments" en={`${post.comments} ${post.comments === 1 ? 'comment' : 'comments'}`} el={`${post.comments} ${post.comments === 1 ? 'σχόλιο' : 'σχόλια'}`} compact />,
-                <BilingualText key="shares" en={`${post.shares} ${post.shares === 1 ? 'share' : 'shares'}`} el={`${post.shares} ${post.shares === 1 ? 'κοινοποίηση' : 'κοινοποιήσεις'}`} compact />,
-              ]}
-            />
-          )}
-        >
-          {/* Each verb's own quiet tint on hover (docs §137, B2.2). */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLike}
-            aria-pressed={post.isLiked}
-            className={cn('rounded-full hover:bg-status-accent-bg hover:text-status-accent', post.isLiked && 'text-status-accent')}
-          >
-            <Heart className={cn('icon-sm mr-1', post.isLiked && 'fill-current')} aria-hidden="true" />
-            <BilingualText en="Like" el="Μου αρέσει" compact />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={showComments}
-            onClick={() => setShowComments(!showComments)}
-            className="rounded-full hover:bg-status-info-bg hover:text-status-info"
-          >
-            <MessageCircle className="icon-sm mr-1" aria-hidden="true" />
-            <BilingualText en="Comment" el="Σχόλιο" compact />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onShare} className="rounded-full hover:bg-status-neutral-bg hover:text-status-neutral">
-            <Share2 className="icon-sm mr-1" aria-hidden="true" />
-            <BilingualText en="Share" el="Κοινοποίηση" compact />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBookmark}
-            className={cn('rounded-full hover:bg-status-warning-bg hover:text-status-warning', post.isBookmarked && 'text-status-warning')}
-            // The name carries the word on the button ("Save"); it was
-            // "Bookmark post", which a voice user saying "Save" never reached.
-            aria-label={
-              post.isBookmarked
-                ? bilingualAria('Saved — remove from saved', 'Αποθηκευμένη — αφαίρεση από τα αποθηκευμένα')
-                : bilingualAria('Save post', 'Αποθήκευση ανάρτησης')
-            }
-            aria-pressed={post.isBookmarked}
-          >
-            <Bookmark className={cn('icon-sm sm:mr-1', post.isBookmarked && 'fill-current')} aria-hidden="true" />
-            <span className="hidden sm:inline"><BilingualText en="Save" el="Αποθήκευση" compact /></span>
-          </Button>
-        </CardFoot>
+        {/* The counts at the left of the foot, the actions at its right: the
+            same foot as on Home's wall (docs §188). */}
+        <PostReactions
+          post={post}
+          onLike={onLike}
+          onBookmark={onBookmark}
+          onShare={onShare}
+          commentsOpen={showComments}
+          onToggleComments={() => setShowComments(!showComments)}
+        />
 
-        {/* Comments Section */}
-        {showComments && (
-          <div className="flex gap-3 border-t border-border pt-3">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={me?.avatarUrl ?? undefined} alt="" />
-              <AvatarFallback className="text-xs">{me?.displayName ? initialsOf(me.displayName) : 'ME'}</AvatarFallback>
-            </Avatar>
-            <div className="flex min-w-0 flex-1 gap-2">
-              {/* The page passed onComment={() => {}}: Send cleared the
-                  box and nothing was stored - there is no comment route
-                  for feed posts. Until there is, the box says so instead
-                  of swallowing what someone wrote. */}
-              <Textarea
-                placeholder={sayOne('Comments on feed posts are not saved yet', 'Τα σχόλια σε δημοσιεύσεις δεν αποθηκεύονται ακόμη')}
-                aria-label={bilingualAria('Comment', 'Σχόλιο')}
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                className="min-h-[60px] resize-none"
-                disabled
-              />
-              <WithDisabledReason reasonEn="Comments on feed posts are not saved yet" reasonEl="Τα σχόλια σε δημοσιεύσεις δεν αποθηκεύονται ακόμη">
-                <Button aria-label={bilingualAria('Post comment', 'Δημοσίευση σχολίου')} size="sm" disabled>
-                  <Send className="icon-sm" />
-                </Button>
-              </WithDisabledReason>
-            </div>
-          </div>
-        )}
+        {/* The conversation, stored (docs §188). */}
+        {showComments ? <PostComments post={post} onAdded={() => onComment?.()} /> : null}
       </CardContent>
     </Card>
   );

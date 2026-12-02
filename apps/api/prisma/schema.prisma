@@ -161,6 +161,7 @@ enum UploadKind {
   message_attachment
   event_attachment
   research_asset
+  feed_media
 }
 
 enum ResearchNodeType {

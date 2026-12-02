@@ -70,6 +70,21 @@ export class UploadsController {
     return this.persistUpload({ userId: user.id, file, kind: 'message_attachment', prefix: 'msg', policy: 'message' });
   }
 
+  /** An image for a feed post (docs §188): images only, as an avatar is. */
+  @Post('feed-media')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 8 * 1024 * 1024 }, // 8MB
+    }),
+  )
+  async uploadFeedMedia(
+    @CurrentUser() user: { id: string },
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.persistUpload({ userId: user.id, file, kind: 'feed_media', prefix: 'feed', policy: 'avatar' });
+  }
+
   @Post('research-asset')
   @UseInterceptors(
     FileInterceptor('file', {

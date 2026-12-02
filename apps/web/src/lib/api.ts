@@ -1,5 +1,6 @@
 import { resolvePreviewApiNow } from '@/lib/preview-api';
 import { leavePreviewDemoForRealAccount } from '@/lib/preview-demo';
+import { demoImageUrl } from '@/lib/feed-demo';
 import type { AssistantFeedbackCounts, AssistantFeedbackReason, CompatAnswers, CompatComparison, MentorListingInput, ProviderListingInput, PublicStats, TransparencyReport } from '@cofounderbay/shared';
 import { DIGEST_TOPIC_DEFAULTS, DIGEST_TOPICS, isAssistantFeedbackReason, type AssignableGroupRole, type DigestTopic, type NewOrganization } from '@cofounderbay/shared';
 import type { MilestoneStep } from '@cofounderbay/shared';
@@ -742,6 +743,10 @@ export type FeedPreferences = {
   };
   timeDecayHours: number;
   diversityBoost: number;
+  /** Members the reader sees fewer posts from — never none (docs §188). */
+  quietAuthors?: string[];
+  /** Wall entries the reader said are not for them, as `kind:id` (docs §188). */
+  dismissed?: string[];
 };
 
 export async function getPersonalizedFeed(params?: {
@@ -776,16 +781,62 @@ export async function updateFeedPreferences(preferences: Partial<FeedPreferences
 }
 
 /**
- * Publishes a post. `stored` is true when the API kept it; the preview demo
- * answers `false` and keeps the post for the browser session instead.
+ * Publishes a post, with a web link and up to four images the author
+ * uploaded for it (docs §188). `stored` is true when the API kept it; the
+ * preview demo answers `false` and keeps the post for the browser session
+ * instead.
  */
-export async function createFeedPost(params: { content: string; type: FeedPost['type'] }): Promise<{ post: FeedPost; stored: boolean }> {
+export async function createFeedPost(params: { content: string; type: FeedPost['type']; link?: string; mediaUrls?: string[] }): Promise<{ post: FeedPost; stored: boolean }> {
   return apiRequest('/api/feed/posts', { method: 'POST', body: JSON.stringify(params) });
+}
+
+/** A comment under a post (docs §188). */
+export type FeedComment = {
+  id: string;
+  postId: string;
+  author: { id: string; displayName: string; avatarUrl?: string; headline?: string; role?: string };
+  content: string;
+  createdAt: string;
+};
+
+/** The conversation under a post, oldest first: at most 50 (docs §188). */
+export async function listFeedComments(postId: string): Promise<{ comments: FeedComment[] }> {
+  return apiRequest(`/api/feed/posts/${encodeURIComponent(postId)}/comments`);
+}
+
+export async function addFeedComment(postId: string, content: string): Promise<{ comment: FeedComment }> {
+  return apiRequest(`/api/feed/posts/${encodeURIComponent(postId)}/comments`, { method: 'POST', body: JSON.stringify({ content }) });
+}
+
+/** The images a post may carry, and the size the API takes (docs §188). */
+export const FEED_MEDIA = { max: 4, bytes: 8 * 1024 * 1024, accept: 'image/png,image/jpeg,image/webp,image/gif' } as const;
+
+/**
+ * An image for a post (docs §188): the API keeps images only, up to 8 MB.
+ * The demo keeps a small copy in the browser, so the session's post still
+ * shows it after a reload.
+ */
+export async function uploadFeedMedia(file: File): Promise<{ upload: { id: string; url: string } }> {
+  if (isPreviewDemoSession()) return { upload: { id: `demo-media-${Date.now()}`, url: await demoImageUrl(file) } };
+  const form = new FormData();
+  form.append('file', file);
+  return apiRequest('/api/uploads/feed-media', { method: 'POST', body: form });
+}
+
+/** Fewer posts from one member, or as many again (docs §188). */
+export async function setFeedAuthorQuiet(authorId: string, quiet: boolean): Promise<FeedPreferences> {
+  return apiRequest(`/api/feed/quiet/${encodeURIComponent(authorId)}`, { method: quiet ? 'POST' : 'DELETE' });
+}
+
+/** A wall entry (`kind:id`) that is not for the reader, or its undo (docs §188). */
+export async function setFeedEntryDismissed(key: string, dismissed: boolean): Promise<FeedPreferences> {
+  return apiRequest(`/api/feed/dismissed/${encodeURIComponent(key)}`, { method: dismissed ? 'POST' : 'DELETE' });
 }
 
 export async function recordFeedInteraction(params: {
   postId: string;
-  interaction: 'view' | 'like' | 'comment' | 'share' | 'bookmark' | 'hide';
+  /** 'unhide' takes back a 'hide' (docs §188). */
+  interaction: 'view' | 'like' | 'comment' | 'share' | 'bookmark' | 'hide' | 'unhide';
   duration?: number; // seconds viewed
 }): Promise<{ ok: boolean }> {
   return apiRequest('/api/feed/interaction', {
