@@ -1,29 +1,35 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, type Ref } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
 import { CoverImage } from '@/components/common/CoverImage';
+import { EmptyState } from '@/components/common/EmptyState';
 import { RelativeTime } from '@/components/common/RelativeTime';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FailedLine } from '@/components/dashboard/SectionCard';
 import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { SectionLink } from '@/components/home/SectionLink';
 import type { MatchConnection } from '@/components/common/MatchCard';
-import { getMeProfile, getPersonalizedFeed, listPrograms, searchProfiles, type SearchHit } from '@/lib/api';
+import { POST_TYPE_CONFIG } from '@/components/feed/PostCard';
+import { useStoredUser } from '@/hooks/useStoredUser';
+import { getMeProfile, getPersonalizedFeed, listPrograms, searchProfiles, type FeedPost, type SearchHit } from '@/lib/api';
 import { listCommitmentCards } from '@/lib/commitments-api';
-import { curateFeed, type FeedItem } from '@/lib/home-feed';
+import { authorRelation, curateFeed, filterFeed, type FeedItem, type FeedTab } from '@/lib/home-feed';
+import { bilingualAria } from '@/lib/i18n/format';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { explainMatch, viewerFacts } from '@/lib/match-explain';
-import { usePageControls, usePageList } from '@/lib/page-controls';
+import { choiceControl, usePageControls, usePageList } from '@/lib/page-controls';
 import { qk, queryKeys } from '@/lib/query-keys';
+import { homeAudience } from '@/lib/role-home';
 import { homeEventSections, homeEventsQuery } from '@/lib/home-events';
-import { getUpdatesFeed } from '@/lib/updates-api';
+import { getFollowing, getUpdatesFeed } from '@/lib/updates-api';
 import { cn, formatRelativeTime, initialsOf } from '@/lib/utils';
 
 const DAY = 86_400_000;
@@ -81,15 +87,43 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
   );
 }
 
+const TABS = {
+  for_you: { en: 'For you', el: 'Για εσάς' },
+  network: { en: 'My network', el: 'Το δίκτυό μου' },
+  orgs: { en: 'Organisations', el: 'Φορείς' },
+} as const;
+
+const RELATION_WHY = {
+  self: { en: 'Your post', el: 'Η ανάρτησή σας' },
+  connection: { en: 'From a connection', el: 'Από σύνδεσή σας' },
+  following: { en: 'From someone you follow', el: 'Από μέλος που ακολουθείτε' },
+  community: { en: 'From the community', el: 'Από την κοινότητα' },
+} as const;
+
 /**
- * What is happening around the reader, under the people (docs §118): one entry
- * to a row across the whole column, each saying why it is here. Only what the
- * platform really holds appears, and nothing already shown higher on the page
- * appears twice.
+ * What is happening around the reader — the wall (docs §172): the posts,
+ * updates, needs, programmes and events the platform really holds, each
+ * saying why it is here. The tabs keep the same list: everything, the
+ * reader's network (connections and people they follow), or what
+ * organisations publish. Nothing already shown higher on the page appears
+ * twice.
  */
-export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: readonly SearchHit[]; shownAbove: ReadonlySet<string>; /** Where the reader stands with a post's author: only a connection is "your network". */ connectionOf?: (userId: string) => MatchConnection }) {
+export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPosts, lead }: {
+  people: readonly SearchHit[];
+  shownAbove: ReadonlySet<string>;
+  /** Where the reader stands with an author: a connection is "your network". */
+  connectionOf?: (userId: string) => MatchConnection;
+  myId: string | null;
+  /** What the reader just posted this session: it leads the wall. */
+  myPosts: readonly FeedPost[];
+  /** The assistant's suggestion card, on the For you view only. */
+  lead?: ReactNode;
+}) {
   const fmtDate = useDateFormat();
+  const me = useStoredUser();
+  const [tab, setTab] = useState<FeedTab>('for_you');
   const [all, setAll] = useState(false);
+  const pickTab = (next: FeedTab) => { setTab(next); setAll(false); };
   // "Show more" hands the keyboard to the first entry it reveals (docs §118).
   const focusNew = useRef(false);
   const firstNew = useRef<HTMLAnchorElement>(null);
@@ -100,39 +134,36 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
       firstNew.current?.focus();
     }
   }, [all]);
-  // The feed's own reads wait until the section is near the screen: the people
-  // and the steps above it are what a first visit is for.
-  const section = useRef<HTMLElement>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const node = section.current;
-    if (!node || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined; }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) { setNear(true); observer.disconnect(); }
-    }, { rootMargin: '600px 0px' });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  const opts = { staleTime: 60_000, retry: 0, enabled: near } as const;
 
   const profile = useQuery({ queryKey: queryKeys.me.profile(), queryFn: getMeProfile, staleTime: 60_000, retry: 0 });
-  const members = useQuery({ queryKey: qk('search', 'profiles', 'newest'), queryFn: () => searchProfiles({ sortBy: 'recent', limit: 8 }), ...opts });
-  const updates = useQuery({ queryKey: qk('founder-updates', 'feed'), queryFn: getUpdatesFeed, ...opts });
-  const needs = useQuery({ queryKey: qk('commitments', 'cards', 'home-feed'), queryFn: () => listCommitmentCards({}), ...opts });
-  // The strip's own read, under its key: the events after its six are the
-  // feed's, so the same answer serves both and nothing repeats.
+  const members = useQuery({ queryKey: qk('search', 'profiles', 'newest'), queryFn: () => searchProfiles({ sortBy: 'recent', limit: 8 }), staleTime: 60_000, retry: 0 });
+  const updates = useQuery({ queryKey: qk('founder-updates', 'feed'), queryFn: getUpdatesFeed, staleTime: 60_000, retry: 0 });
+  const needs = useQuery({ queryKey: qk('commitments', 'cards', 'home-feed'), queryFn: () => listCommitmentCards({}), staleTime: 60_000, retry: 0 });
+  // The side list's own read, under its key: the events after its three are
+  // the wall's, so the same answer serves both and nothing repeats.
   const events = useQuery(homeEventsQuery);
-  const programs = useQuery({ queryKey: qk('programs', 'home-feed'), queryFn: () => listPrograms({ limit: 6 }), ...opts });
-  const posts = useQuery({ queryKey: qk('feed', 'home-feed'), queryFn: () => getPersonalizedFeed({ limit: 6 }), ...opts });
+  const programs = useQuery({ queryKey: qk('programs', 'home-feed'), queryFn: () => listPrograms({ limit: 6 }), staleTime: 60_000, retry: 0 });
+  const posts = useQuery({ queryKey: qk('feed', 'home-feed'), queryFn: () => getPersonalizedFeed({ limit: 6 }), staleTime: 60_000, retry: 0 });
+  // Who the reader follows (the My network tab reads them too) and, only
+  // while that tab is open, the network-scoped posts read.
+  const following = useQuery({ queryKey: qk('follows', 'list'), queryFn: getFollowing, staleTime: 60_000, retry: 0 });
+  const networkPosts = useQuery({ queryKey: qk('feed', 'home-feed', 'network'), queryFn: () => getPersonalizedFeed({ limit: 6, scope: 'following' }), staleTime: 60_000, retry: 0, enabled: tab === 'network' });
 
-  const sources = [members, updates, needs, events, programs, posts];
+  const sources = tab === 'network'
+    ? [members, updates, needs, events, programs, posts, following, networkPosts]
+    : [members, updates, needs, events, programs, posts, following];
   const missing = sources.filter((q) => q.isError && q.data === undefined);
-  const loading = !near || sources.some((q) => q.isLoading);
+  const loading = sources.some((q) => q.isLoading);
 
   const items = useMemo(() => {
     const now = Date.now();
     const list: FeedItem[] = [];
     const viewer = viewerFacts(profile.data?.profile ?? null);
+    const relCtx = {
+      myId,
+      connected: (id: string) => connectionOf?.(id) === 'connected',
+      followed: new Set((following.data ?? []).map((p) => p.id)),
+    };
 
     // Someone new who also fits is told once, as new.
     const fresh = (members.data?.hits ?? [])
@@ -173,11 +204,13 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
       });
     });
 
+    // Updates come only from people the reader follows — always network.
     (updates.data ?? []).forEach((u) => {
       list.push({
         id: `update-${u.id}`,
         kind: 'update',
         at: Date.parse(u.createdAt) || 0,
+        network: true,
         why: { en: 'From a founder you follow', el: 'Από ιδρυτή που ακολουθείτε' },
         title: u.title,
         subtitle: u.author.displayName,
@@ -190,11 +223,17 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
     });
 
     (needs.data ?? []).filter((c) => !c.isMine).slice(0, 4).forEach((c) => {
+      const relation = authorRelation(c.owner.id, relCtx);
       list.push({
         id: `need-${c.id}`,
         kind: 'need',
         at: Date.parse(c.updatedAt ?? c.createdAt ?? '') || 0,
-        why: { en: 'Someone is looking for help', el: 'Κάποιος ζητά βοήθεια' },
+        network: relation === 'connection' || relation === 'following',
+        why: relation === 'connection'
+          ? { en: 'A connection is looking for help', el: 'Σύνδεσή σας ζητά βοήθεια' }
+          : relation === 'following'
+            ? { en: 'Someone you follow is looking for help', el: 'Μέλος που ακολουθείτε ζητά βοήθεια' }
+            : { en: 'Someone is looking for help', el: 'Κάποιος ζητά βοήθεια' },
         title: c.title,
         subtitle: c.owner.displayName,
         body: c.missing,
@@ -210,6 +249,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
         id: `event-${e.id}`,
         kind: 'event',
         at: -i,
+        org: true,
         why: { en: 'Coming up', el: 'Έρχεται' },
         title: e.title,
         subtitle: [fmtDate(e.startAt, { weekday: 'short', day: 'numeric', month: 'short' }), e.location].filter(Boolean).join(' · '),
@@ -224,15 +264,16 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
 
     (programs.data?.programs ?? [])
       .filter((p) => p.applicationDeadline && Date.parse(p.applicationDeadline) > now)
-      .slice(0, 2)
       .forEach((p, i) => {
+        const deadline = fmtDate(p.applicationDeadline as string, { day: 'numeric', month: 'short' });
         list.push({
           id: `program-${p.id}`,
           kind: 'program',
           at: -i,
-          why: { en: 'Open for applications', el: 'Δέχεται αιτήσεις' },
+          org: true,
+          why: { en: `Open for applications until ${deadline}`, el: `Δέχεται αιτήσεις έως ${deadline}` },
           title: p.title,
-          subtitle: [p.organization?.name, fmtDate(p.applicationDeadline as string, { day: 'numeric', month: 'short' })].filter(Boolean).join(' · '),
+          subtitle: p.organization?.name ?? undefined,
           mark: { name: p.organization?.name ?? p.title, src: p.organization?.logoUrl, square: true },
           image: p.coverImageUrl,
           href: `/programs/${p.id}`,
@@ -240,30 +281,50 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
         });
       });
 
-    (posts.data?.posts ?? []).forEach((p) => {
+    // The reader's own posts lead, then — only on My network — that scoped
+    // read's posts, then the wall's. The first copy of an id wins, and a
+    // cached tab read cannot change For you (docs §172).
+    const mergedPosts: { post: FeedPost; self: boolean }[] = [];
+    const seenPosts = new Set<string>();
+    for (const [source, self] of [[myPosts, true], [tab === 'network' ? networkPosts.data?.posts ?? [] : [], false], [posts.data?.posts ?? [], false]] as const) {
+      for (const post of source) {
+        if (seenPosts.has(post.id)) continue;
+        seenPosts.add(post.id);
+        mergedPosts.push({ post, self });
+      }
+    }
+
+    mergedPosts.forEach(({ post: p, self }) => {
+      const relation = self ? 'self' : authorRelation(p.author?.id, relCtx);
+      const kindLabel = p.type !== 'update' ? POST_TYPE_CONFIG[p.type] : null;
+      const why = RELATION_WHY[relation];
       list.push({
         id: `post-${p.id}`,
         kind: 'post',
         at: Date.parse(p.createdAt) || 0,
-        why: connectionOf?.(p.author.id) === 'connected'
-          ? { en: 'From your network', el: 'Από το δίκτυό σας' }
-          : { en: 'From the community', el: 'Από την κοινότητα' },
-        title: p.author.displayName,
+        network: relation !== 'community',
+        org: homeAudience(p.author?.role) === 'org',
+        pinned: self,
+        why: kindLabel
+          ? { en: `${kindLabel.label} · ${why.en}`, el: `${kindLabel.labelEl} · ${why.el}` }
+          : { ...why },
+        title: self ? (me?.displayName ?? p.author.displayName) : p.author.displayName,
         subtitle: p.author.headline,
         body: p.content,
-        mark: { name: p.author.displayName, src: p.author.avatarUrl },
+        mark: { name: self ? (me?.displayName ?? p.author.displayName) : p.author.displayName, src: self ? (me?.avatarUrl ?? p.author.avatarUrl) : p.author.avatarUrl },
         image: p.images?.[0],
-        href: '/feed',
-        action: { en: 'Open the feed', el: 'Άνοιγμα ροής' },
+        href: `/feed?post=${encodeURIComponent(p.id)}`,
+        action: { en: 'See the post', el: 'Δείτε την ανάρτηση' },
         when: p.createdAt,
       });
     });
 
     return list;
-  }, [profile.data, people, shownAbove, members.data, updates.data, needs.data, events.data, programs.data, posts.data, fmtDate, connectionOf]);
+  }, [profile.data, people, shownAbove, members.data, updates.data, needs.data, events.data, programs.data, posts.data, networkPosts.data, following.data, myPosts, myId, me, fmtDate, connectionOf, tab]);
 
-  const curated = useMemo(() => curateFeed(items, all ? items.length : FIRST), [items, all]);
-  const more = items.length - curated.length;
+  const visible = useMemo(() => filterFeed(items, tab), [items, tab]);
+  const curated = useMemo(() => curateFeed(visible, all ? visible.length : FIRST), [visible, all]);
+  const more = visible.length - curated.length;
   // An all-failed read is not an empty feed: publish no rows rather than zero.
   const canReportRows = !loading && (missing.length === 0 || curated.length > 0);
 
@@ -281,14 +342,19 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
   usePageList([
     {
       id: 'around_you',
-      labelEn: 'Around you',
-      labelEl: 'Γύρω σας',
+      labelEn: `Around you — ${TABS[tab].en}`,
+      labelEl: `Γύρω σας — ${TABS[tab].el}`,
       rows: canReportRows ? curated.map((item) => rowOf(item, 'en')) : undefined,
       rowsEl: canReportRows ? curated.map((item) => rowOf(item, 'el')) : undefined,
-      total: missing.length || loading ? undefined : items.length,
+      total: missing.length || loading ? undefined : visible.length,
     },
   ]);
   usePageControls([
+    choiceControl('around_you_view', 'Around you: show', 'Γύρω σας: προβολή', [
+      { value: 'for_you', en: 'For you', el: 'Για εσάς' },
+      { value: 'network', en: 'My network', el: 'Το δίκτυό μου' },
+      { value: 'orgs', en: 'Organisations', el: 'Φορείς' },
+    ], tab, (v) => pickTab(v as FeedTab)),
     {
       id: 'show_all_around_you',
       labelEn: 'Show every entry around you',
@@ -300,23 +366,65 @@ export function HomeFeedSection({ people, shownAbove, connectionOf }: { people: 
     },
   ]);
 
-  // With nothing to show the section is absent: the page above already says
-  // what to do next. A failed read is not an empty feed — it says so.
-  if (!loading && curated.length === 0 && missing.length === 0) return null;
+  const empty = {
+    for_you: {
+      title: { en: 'Nothing around you yet', el: 'Τίποτα γύρω σας ακόμη' },
+      description: { en: 'Share something above, or see who fits what you are looking for.', el: 'Μοιραστείτε κάτι παραπάνω, ή δείτε ποιοι ταιριάζουν με όσα ψάχνετε.' },
+      href: '/matches',
+      action: { en: 'See people', el: 'Δείτε ανθρώπους' },
+      illustration: undefined,
+    },
+    network: {
+      title: { en: 'Nothing from your network yet', el: 'Τίποτα από το δίκτυό σας ακόμη' },
+      description: { en: 'Updates and posts by your connections and the people you follow appear here.', el: 'Εδώ εμφανίζονται οι ενημερώσεις και οι αναρτήσεις των συνδέσεών σας και όσων ακολουθείτε.' },
+      href: '/discover',
+      action: { en: 'Find people', el: 'Εύρεση ατόμων' },
+      illustration: 'connection' as const,
+    },
+    orgs: {
+      title: { en: 'No open programme or event right now', el: 'Κανένα ανοιχτό πρόγραμμα ή εκδήλωση αυτή τη στιγμή' },
+      description: { en: 'Organisations post programmes open for applications and upcoming events here.', el: 'Οι φορείς δημοσιεύουν εδώ προγράμματα που δέχονται αιτήσεις και επερχόμενες εκδηλώσεις.' },
+      href: '/programs',
+      action: { en: 'See programmes', el: 'Δείτε τα προγράμματα' },
+      illustration: undefined,
+    },
+  }[tab];
 
   return (
-    <section ref={section} className="space-y-3" aria-labelledby="home-around-you" data-home-feed="">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <SectionSticker glyph="feed" />
-          <h2 id="home-around-you" className="card-title"><BilingualText en="Around you" el="Γύρω σας" compact /></h2>
+    <section className="space-y-3" aria-labelledby="home-around-you" data-home-feed="">
+      <Tabs value={tab} onValueChange={(v) => pickTab(v as FeedTab)}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <SectionSticker glyph="feed" />
+            <h2 id="home-around-you" className="card-title"><BilingualText en="Around you" el="Γύρω σας" compact /></h2>
+          </div>
+          <TabsList className="order-last w-full sm:order-none sm:w-auto" aria-label={bilingualAria('Show', 'Προβολή')}>
+            {(Object.keys(TABS) as FeedTab[]).map((value) => (
+              <TabsTrigger key={value} value={value}><BilingualText en={TABS[value].en} el={TABS[value].el} compact /></TabsTrigger>
+            ))}
+          </TabsList>
+          <SectionLink href="/feed" en="The whole feed" el="Όλη η ροή" className="ms-auto" />
         </div>
-        <SectionLink href="/feed" en="The whole feed" el="Όλη η ροή" />
-      </div>
+      </Tabs>
+      {tab === 'for_you' ? lead : null}
       <div className="space-y-4" id={moreId} data-home-quiet="">
-        {loading && curated.length === 0
-          ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
-          : curated.map((item, i) => <FeedCard key={item.id} item={item} linkRef={i === FIRST ? firstNew : undefined} />)}
+        {loading && curated.length === 0 ? (
+          [0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
+        ) : curated.length > 0 ? (
+          curated.map((item, i) => <FeedCard key={item.id} item={item} linkRef={i === FIRST ? firstNew : undefined} />)
+        ) : missing.length === 0 ? (
+          <EmptyState
+            size="sm"
+            illustration={empty.illustration ?? 'default'}
+            title={<BilingualText en={empty.title.en} el={empty.title.el} />}
+            description={<BilingualText en={empty.description.en} el={empty.description.el} />}
+            action={(
+              <Button variant="secondary" size="sm" asChild>
+                <Link href={empty.href}><BilingualText en={empty.action.en} el={empty.action.el} compact /></Link>
+              </Button>
+            )}
+          />
+        ) : null}
       </div>
       {missing.length > 0 ? (
         <FailedLine

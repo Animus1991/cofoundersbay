@@ -7,7 +7,7 @@ import { previewOrgApi } from './demo/org-api';
 import { previewCommitmentsApi } from './demo/commitments-world';
 import { previewSavedSearchesApi } from './demo/saved-searches-world';
 import { previewVerificationApi } from './demo/verification-world';
-import { previewUpdatesApi } from './demo/updates-world';
+import { previewFollowedIds, previewUpdatesApi } from './demo/updates-world';
 import { previewSavedItemsApi } from './demo/saved-items-world';
 import { previewPerksApi } from './demo/perks-world';
 import { previewProfileViewersApi } from './demo/profile-viewers-world';
@@ -3965,17 +3965,19 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
     const [post] = addComposedPost({ content, type, author: { id: 'me', displayName: 'You', headline: undefined } });
     return { post, stored: false };
   }
-  // A tag and the Following tab narrow the sample posts the way the API
-  // narrows real ones: by hashtag, and to the reader's accepted connections.
+  // A tag and the My network tab narrow the sample posts the way the API
+  // narrows real ones: by hashtag, and to the reader's network — accepted
+  // connections and the people they follow (docs §172).
   if (pathname.startsWith('/api/feed/personalized')) {
     const sp = new URLSearchParams(path.split('?')[1] ?? '');
     const topics = (sp.get('topics') ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
     const network = new Set(
       CONNECTIONS.filter((c) => c.status === 'accepted').map((c) => (c.requesterId === ME_ID ? c.receiverId : c.requesterId)),
     );
+    const followed = new Set(previewFollowedIds(previewNowMs()));
     const posts = FEED_POSTS
       .filter((p) => !topics.length || p.tags.some((t) => topics.includes(t.toLowerCase())))
-      .filter((p) => sp.get('scope') !== 'following' || network.has(p.author.id));
+      .filter((p) => sp.get('scope') !== 'following' || network.has(p.author.id) || followed.has(p.author.id));
     return { posts, hasMore: false };
   }
   if (pathname === '/api/feed/preferences') {

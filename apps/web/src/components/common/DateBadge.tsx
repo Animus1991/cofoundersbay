@@ -9,10 +9,12 @@ import { cn } from '@/lib/utils';
  * tinted wash, with the full date in an sr-only line for screen readers.
  * EventCard's badge, shared so the catalogue family draws the same one.
  */
-export function DateBadge({ date, size = 'md', className }: {
+export function DateBadge({ date, size = 'md', inline = false, className }: {
   date: Date | string | number;
   /** `lg` is the hero's square (featured events); `md` is every other card's; `sm` a strip's 160px cover. */
   size?: 'sm' | 'md' | 'lg';
+  /** In a text row rather than on a cover: no corner position, no card shadow. */
+  inline?: boolean;
   className?: string;
 }) {
   const fmtDate = useDateFormat();
@@ -22,10 +24,11 @@ export function DateBadge({ date, size = 'md', className }: {
   // `.card-meta`'s line-height beat `leading-none`, so the month spilled out
   // of the square (2px on /events, a whole line on the home strip).
   return (
-    <div data-card-mark="" className={cn('absolute', size === 'lg' ? 'left-4 top-4' : size === 'sm' ? 'left-2 top-2' : 'left-3 top-3', className)}>
+    <div data-card-mark="" className={cn(inline ? 'relative shrink-0' : cn('absolute', size === 'lg' ? 'left-4 top-4' : size === 'sm' ? 'left-2 top-2' : 'left-3 top-3'), className)}>
       <div
         className={cn(
-          'flex flex-col items-center justify-center gap-[3px] rounded-xl bg-card text-center leading-none shadow-sm',
+          'flex flex-col items-center justify-center gap-[3px] rounded-xl text-center leading-none',
+          inline ? 'bg-muted' : 'bg-card shadow-sm',
           size === 'lg' ? 'h-[54px] w-[54px]' : size === 'sm' ? 'h-[42px] w-[42px]' : 'h-[46px] w-[46px]',
         )}
       >

@@ -55,8 +55,14 @@ describe('ranking', () => {
     );
     expect(ranked.map((r) => r.id)).toEqual(['topic', 'friend', 'fresh', 'old']);
     expect(ranked.find((r) => r.id === 'topic')?.reasons).toContain('Matches #fundraising');
-    expect(ranked.find((r) => r.id === 'friend')?.reasons).toContain('From your network');
+    expect(ranked.find((r) => r.id === 'friend')?.reasons).toContain('From a connection');
     expect(ranked.find((r) => r.id === 'old')?.reasons).toEqual(['Recent']);
+    // A one-way follow names itself instead of the network (docs §172).
+    const followed = rankPosts([post({ id: 'fol', followed: true }), post({ id: 'both', inNetwork: true, followed: true })], prefs, NOW);
+    expect(followed.find((r) => r.id === 'fol')?.reasons).toContain('From someone you follow');
+    expect(followed.find((r) => r.id === 'both')?.reasons).not.toContain('From someone you follow');
+    const investor = rankPosts([post({ id: 'investor', authorRole: 'investor' })], readPreferences({ roles: ['investor'] }), NOW);
+    expect(investor[0]?.reasons).toContain('From an investor');
   });
 
   it('damps engagement so one viral post cannot bury a fresh one, and damps repeated authors', () => {
@@ -111,6 +117,7 @@ function prismaMock() {
     },
     feedLike: { findUnique: vi.fn(async () => null), create: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
     feedBookmark: { findUnique: vi.fn(async () => ({ id: 'bm' })), create: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
+    userFollow: { findMany: vi.fn(async (): Promise<Array<{ followingId: string }>> => []) },
     $transaction: vi.fn(async (ops: unknown[]) => ops),
   };
 }
@@ -129,7 +136,7 @@ describe('FeedService', () => {
       isLiked: false,
       isBookmarked: true,
       tags: ['pricing'],
-      relevanceReasons: expect.arrayContaining(['From your network']),
+      relevanceReasons: expect.arrayContaining(['From a connection']),
     });
     const where = prisma.feedPost.findMany.mock.calls[0]?.[0]?.where;
     expect(JSON.stringify(where)).toContain('"notIn":["p-hidden"]');
@@ -148,6 +155,22 @@ describe('FeedService', () => {
     expect((await feed.personalized('me', { limit: 10, following: true }, NOW)).posts.map((p) => p.id)).toEqual(['p1']);
     expect((await feed.personalized('me', { limit: 10, topics: ['#Fundraising'] }, NOW)).posts.map((p) => p.id)).toEqual(['p2']);
     expect((await feed.personalized('me', { limit: 10, topics: ['fundraising'], following: true }, NOW)).posts).toEqual([]);
+  });
+
+  it('widens Following to people the reader follows, without opening connections_only posts to them', async () => {
+    const prisma = prismaMock();
+    prisma.userFollow.findMany.mockResolvedValue([{ followingId: 'u-c' }]);
+    prisma.feedPost.findMany.mockResolvedValue([
+      row('p1'),
+      row('p2', { authorId: 'u-c', author: { id: 'u-c', role: 'founder', profile: { displayName: 'Nikos', avatarUrl: null, headline: null } }, content: 'Closed our seed #fundraising' }),
+    ]);
+    const feed = new FeedService(prisma as never);
+    const posts = (await feed.personalized('me', { limit: 10, following: true }, NOW)).posts;
+    expect(posts.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+    expect(posts.find((p) => p.id === 'p2')?.relevanceReasons).toContain('From someone you follow');
+    // Visibility is unchanged: connections_only still opens to connections only.
+    const where = prisma.feedPost.findMany.mock.calls[0]?.[0]?.where;
+    expect(JSON.stringify(where)).toContain('"authorId":{"in":["u-b"]}');
   });
 
   it('toggles a like with its count, toggles a bookmark, and hides for the reader only', async () => {

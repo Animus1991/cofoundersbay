@@ -21,8 +21,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { usePageRail } from '@/components/layout/PageRailContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { bilingualAria, bilingualInline } from '@/lib/i18n/format';
-import { readComposedPosts } from '@/lib/feed-demo';
+import { bilingualAria } from '@/lib/i18n/format';
 import { BilingualText } from '@/components/common/BilingualText';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -37,10 +36,10 @@ import { feedEn, feedEl } from '@/lib/i18n/strings-feed';
 import { isPreviewDemo } from '@/lib/preview-demo';
 import { SampleDataNotice } from '@/components/common/SampleDataNotice';
 import { qk } from '@/lib/query-keys';
+import { useFeedPublish } from '@/hooks/useFeedPublish';
 import { choiceControl, rowOptions, settle, usePageControls, usePageList, type PageControlRunResult } from '@/lib/page-controls';
 import {
   getPersonalizedFeed,
-  createFeedPost,
   getFeedPreferences,
   updateFeedPreferences,
   recordFeedInteraction,
@@ -325,7 +324,8 @@ export default function FeedPage() {
     queryKey: feedKey,
     initialPageParam: 0,
     // "Following" asked for exactly what "All" asked for and showed the same
-    // list; it now asks for the reader's connections' posts (docs §88).
+    // list; "My network" now asks for posts by the reader's connections and
+    // the people they follow (docs §88, §172).
     queryFn: ({ pageParam }) => getPersonalizedFeed({
       limit: PAGE_SIZE,
       offset: pageParam as number,
@@ -340,17 +340,15 @@ export default function FeedPage() {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Whatever the reader composed this session leads; the feed follows.
-  const [composed, setComposed] = useState<FeedPost[]>([]);
-  useEffect(() => {
-    setComposed(readComposedPosts());
-  }, []);
+  // Whatever the reader composed this session leads; the feed follows. The
+  // fetched copy wins once it arrives, so like/save state stays live.
+  const { publish, composed } = useFeedPublish();
 
-  const feedData = feedPages
-    ? { posts: [...composed, ...feedPages.pages.flatMap((page) => page?.posts ?? [])] }
-    : composed.length
-      ? { posts: composed }
-      : undefined;
+  const fetched = feedPages ? feedPages.pages.flatMap((page) => page?.posts ?? []) : [];
+  const fetchedIds = new Set(fetched.map((p) => p.id));
+  const feedData = feedPages || composed.length
+    ? { posts: [...composed.filter((p) => !fetchedIds.has(p.id)), ...fetched] }
+    : undefined;
 
   // Fetch feed preferences
   const {
@@ -389,7 +387,7 @@ export default function FeedPage() {
   });
 
   // The sample posts stand in for an empty feed, never for a narrowed one:
-  // a tag or the Following tab with nothing in it says so.
+  // a tag or the My network tab with nothing in it says so.
   const narrowed = !!tag || activeTab === 'following';
   const showingSamples = !feedData?.posts?.length && isPreviewDemo() && !narrowed;
   const posts = feedData?.posts?.length
@@ -397,29 +395,6 @@ export default function FeedPage() {
     : showingSamples
       ? DEMO_POSTS
       : [];
-
-  // The API stores the post and the feed is read again; the preview demo
-  // keeps it for the session (`lib/feed-demo.ts`) and says so.
-  const handlePost = async (content: string, type: PostType) => {
-    try {
-      const { stored } = await createFeedPost({ content, type: type as FeedPost['type'] });
-      if (stored) {
-        await queryClient.invalidateQueries({ queryKey: qk('feed') });
-        success(bilingualInline('Posted', 'Δημοσιεύτηκε'));
-        return;
-      }
-      setComposed(readComposedPosts());
-      success(
-        bilingualInline('Posted', 'Δημοσιεύτηκε'),
-        bilingualInline(
-          'Kept for this session — this is the demo, so nothing is stored.',
-          'Κρατείται για αυτή τη συνεδρία — είναι το demo, οπότε δεν αποθηκεύεται τίποτα.',
-        ),
-      );
-    } catch {
-      showError(bilingualInline('Could not post', 'Η δημοσίευση απέτυχε'));
-    }
-  };
 
   // The feed answers at once and the server catches up; the promise settles
   // with the server, so the assistant reports the like only once it is kept.
@@ -547,7 +522,7 @@ export default function FeedPage() {
   usePageControls([
     choiceControl('feed_tab', 'Feed', 'Ροή', [
       { value: 'all', en: 'All', el: 'Όλα' },
-      { value: 'following', en: 'Following', el: 'Ακολουθώ' },
+      { value: 'following', en: 'My network', el: 'Το δίκτυό μου' },
       { value: 'trending', en: 'Trending', el: 'Τάσεις' },
     ], activeTab, (v) => setActiveTab(v as typeof activeTab)),
     { id: 'refresh', labelEn: 'Refresh the feed', labelEl: 'Ανανέωση ροής', writes: false, run: () => void refetchFeed() },
@@ -697,7 +672,7 @@ export default function FeedPage() {
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
             <TabsList>
               <TabsTrigger value="all"><BilingualText en="All" el="Όλα" compact /></TabsTrigger>
-              <TabsTrigger value="following"><BilingualText en="Following" el="Ακολουθώ" compact /></TabsTrigger>
+              <TabsTrigger value="following"><BilingualText en="My network" el="Το δίκτυό μου" compact /></TabsTrigger>
               <TabsTrigger value="trending"><BilingualText en="Trending" el="Τάσεις" compact /></TabsTrigger>
             </TabsList>
           </Tabs>
@@ -736,7 +711,7 @@ export default function FeedPage() {
         <div className="max-w-4xl space-y-6">
 
             {/* Create Post */}
-            <FeedPostComposer onPost={handlePost} />
+            <FeedPostComposer onPost={publish} />
 
             {/* Below `lg` the rail is a sheet, so the topics also sit here, one press from a filter. */}
             {!tag && (trendingData?.topics ?? []).length > 0 ? (
@@ -818,8 +793,8 @@ export default function FeedPage() {
                   <EmptyState
                     size="sm"
                     illustration="connection"
-                    title={<BilingualText en="Nothing from your connections yet" el="Τίποτα από τις συνδέσεις σας ακόμη" />}
-                    description={<BilingualText en="Posts by the people you are connected with appear here." el="Οι αναρτήσεις όσων είστε συνδεδεμένοι εμφανίζονται εδώ." />}
+                    title={<BilingualText en="Nothing from your network yet" el="Τίποτα από το δίκτυό σας ακόμη" />}
+                    description={<BilingualText en="Posts by your connections and the people you follow appear here." el="Εδώ εμφανίζονται οι αναρτήσεις των συνδέσεών σας και όσων ακολουθείτε." />}
                     action={(
                       <Button variant="secondary" size="sm" asChild>
                         <Link href="/discover"><BilingualText en="Find people" el="Εύρεση ατόμων" compact /></Link>

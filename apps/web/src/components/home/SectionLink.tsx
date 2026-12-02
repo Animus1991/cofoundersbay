@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 
 /**
- * The way from a home section to its page ("All", "See everyone"), with an
+ * The way from a home section to its page ("All", "Όλοι"), with an
  * arrow (docs §143). In the Studio theme a link is ink like the text around
  * it, so the bare word read as a label, not something to press.
  */

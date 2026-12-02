@@ -33,10 +33,10 @@ describe('the one home events read', () => {
     listEventsMock.mockResolvedValue({ events: [] });
   });
 
-  it('serves the strip, the suggestion and the feed from one cache entry', async () => {
+  it('serves the side list and the wall from one cache entry', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     listEventsMock.mockResolvedValue({ events: Array.from({ length: 11 }, (_, i) => event(`ev-${i + 1}`)) });
-    // The three consumers ask the same query object: one request, not three.
+    // The consumers ask the same query object: one request, not two.
     await client.fetchQuery(homeEventsQuery);
     await client.fetchQuery(homeEventsQuery);
     expect(listEventsMock).toHaveBeenCalledTimes(1);
@@ -44,9 +44,9 @@ describe('the one home events read', () => {
 
     const data = await client.fetchQuery(homeEventsQuery);
     const sections = homeEventSections(data?.events);
-    expect(sections.strip.map((e) => e.id)).toEqual(['ev-1', 'ev-2', 'ev-3', 'ev-4', 'ev-5', 'ev-6']);
-    expect(sections.feed.map((e) => e.id)).toEqual(['ev-7', 'ev-8', 'ev-9']);
-    expect(sections.strip.some((e) => sections.feed.includes(e))).toBe(false);
+    expect(sections.side.map((e) => e.id)).toEqual(['ev-1', 'ev-2', 'ev-3']);
+    expect(sections.feed.map((e) => e.id)).toEqual(['ev-4', 'ev-5', 'ev-6', 'ev-7', 'ev-8', 'ev-9']);
+    expect(sections.side.some((e) => sections.feed.includes(e))).toBe(false);
   });
 
   it('is not the /events catalog key: that read still asks for its own limit', async () => {
@@ -62,8 +62,8 @@ describe('the one home events read', () => {
     expect(listEventsMock).toHaveBeenLastCalledWith({ scope: 'upcoming', limit: 48 });
   });
 
-  it('gives the feed nothing when the strip already covers the list', () => {
-    expect(homeEventSections(Array.from({ length: 5 }, (_, i) => event(`ev-${i + 1}`))).feed).toEqual([]);
-    expect(homeEventSections(Array.from({ length: 6 }, (_, i) => event(`ev-${i + 1}`))).feed).toEqual([]);
+  it('gives the wall nothing when the side list already covers the events', () => {
+    expect(homeEventSections(Array.from({ length: 2 }, (_, i) => event(`ev-${i + 1}`))).feed).toEqual([]);
+    expect(homeEventSections(Array.from({ length: 3 }, (_, i) => event(`ev-${i + 1}`))).feed).toEqual([]);
   });
 });

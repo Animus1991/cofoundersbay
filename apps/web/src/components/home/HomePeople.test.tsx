@@ -34,27 +34,19 @@ const person = (id: string, name: string): SearchHit => ({
 
 afterEach(cleanup);
 
-describe('HomePeople rail (docs §131.2, §133.2)', () => {
-  it('renders fixed-width tiles in a snap-scrolling rail, never crushed', () => {
+describe('HomePeople rows (docs §118, §172)', () => {
+  it('lists one person per row, the name linking to the profile', () => {
     const { container } = render(<HomePeople matches={[person('u1', 'Marcus Chen'), person('u2', 'Eleni Papadopoulou')]} viewer={null} myId="me" />);
-    // The rail itself is the shared PersonTileRail inside the section.
-    const rail = container.querySelector('[data-home-people] [aria-label]')!;
-    expect(rail.className).toContain('overflow-x-auto');
-    expect(rail.className).toContain('snap-x');
-    expect(rail.getAttribute('aria-label')).toContain('People who fit');
-    const tiles = container.querySelectorAll('[data-home-people] [class*="w-[200px]"]');
-    expect(tiles).toHaveLength(2);
-    for (const tile of tiles) {
-      expect(tile.className).toContain('shrink-0');
-      expect(tile.className).toContain('snap-start');
-    }
+    const rows = container.querySelectorAll('[data-home-person]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].getAttribute('data-home-person')).toBe('u1');
+    const named = screen.getByRole('link', { name: 'Marcus Chen' });
+    expect(named.getAttribute('href')).toBe('/profiles/u1');
   });
 
-  it('keeps the primary action’s full label — it never truncates', () => {
+  it('keeps the one action per row, named for the person', () => {
     render(<HomePeople matches={[person('u1', 'Marcus Chen')]} viewer={null} myId="me" />);
     const connect = screen.getByRole('button', { name: /Connect with Marcus Chen/ });
     expect(connect.textContent).toContain('Connect');
-    // The nowrap rule lives on the action slot, beside CardMoreMenu.
-    expect(connect.parentElement!.className).toContain('whitespace-nowrap');
   });
 });

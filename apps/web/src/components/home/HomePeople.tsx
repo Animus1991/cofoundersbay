@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BilingualText } from '@/components/common/BilingualText';
-import type { CardMoreItem } from '@/components/common/CardMoreMenu';
-import { PersonTile, PersonTileRail } from '@/components/common/PersonTile';
+import { PersonHovercard } from '@/components/common/PersonHovercard';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useConnectionActions } from '@/hooks/useConnectionWith';
@@ -15,12 +15,15 @@ import { bilingualAria } from '@/lib/i18n/format';
 import { explainMatch, type ViewerFacts } from '@/lib/match-explain';
 import { usePageList } from '@/lib/page-controls';
 import { qk } from '@/lib/query-keys';
+import { roleRing, roleTone } from '@/lib/role-tone';
+import { cn, initialsOf } from '@/lib/utils';
 
 /**
- * People worth meeting, a few at a time (docs §116): the face, what they do,
- * the one reason they are here, and the next step with them. Everything the
- * full list can do stays on /matches. One to a row (docs §118), the action at
- * the right of the head, or under the text on a phone.
+ * People worth meeting, a few at a time (docs §116, §172): the face, what they
+ * do, the one reason they are here, and the next step with them. Everything
+ * the full list can do stays on /matches. One to a row (docs §118, §172): the
+ * name opens the profile; in a narrow column the action sits under the words,
+ * and in a wide one at the right.
  */
 export function HomePeople({ matches, viewer, myId, limit = 3 }: {
   matches: SearchHit[];
@@ -46,7 +49,7 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
   const people = matches.filter((person) => person?.userId).slice(0, limit);
   const stateOf = (userId: string) => (sentTo.has(userId) ? 'sent' : connectionOf(userId));
 
-  // The first page's people, as the cards say them, with where the
+  // The first page's people, as the rows say them, with where the
   // connection stands. Connecting and accepting stay the assistant's own
   // actions (send_connection with its Undo, respond_connection): a page
   // command for the same write put two cards under one request.
@@ -73,15 +76,15 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
 
   const actionOf = (person: SearchHit, state: string, name: string) => (
     state === 'received' ? (
-      <Button size="sm" className="w-full" onClick={() => void accept(person.userId)} aria-label={bilingualAria(`Accept ${name}'s request`, `Αποδοχή αιτήματος: ${name}`)}>
+      <Button size="sm" onClick={() => void accept(person.userId)} aria-label={bilingualAria(`Accept ${name}'s request`, `Αποδοχή αιτήματος: ${name}`)}>
         <BilingualText en="Accept" el="Αποδοχή" compact />
       </Button>
     ) : state === 'sent' ? (
-      <Button size="sm" variant="ghost" className="w-full" disabled>
-        <BilingualText en="Request sent" el="Το αίτημα στάλθηκε" compact />
+      <Button size="sm" variant="ghost" disabled aria-label={bilingualAria(`Request sent to ${name}`, `Το αίτημα στάλθηκε: ${name}`)}>
+        <BilingualText en="Sent" el="Στάλθηκε" compact />
       </Button>
     ) : state === 'connected' ? (
-      <Button size="sm" className="w-full" asChild>
+      <Button size="sm" asChild>
         <Link href={`/messages?to=${encodeURIComponent(person.userId)}`}>
           <BilingualText en="Message" el="Μήνυμα" compact />
         </Link>
@@ -89,7 +92,7 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
     ) : (
       <Button
         size="sm"
-        className="w-full gap-1.5"
+        className="gap-1.5"
         disabled={connect.isPending}
         onClick={() => connect.mutate(person.userId)}
         aria-label={bilingualAria(`Connect with ${name}`, `Σύνδεση με ${name}`)}
@@ -100,37 +103,41 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
     )
   );
 
-  // The connected tile's primary action already opens the thread; the menu
-  // keeps the profile alone. Every tile keeps that one.
-  const moreOf = (person: SearchHit): CardMoreItem[] => [
-    { key: 'profile', en: 'Full profile', el: 'Πλήρες προφίλ', icon: ArrowRight, href: `/profiles/${person.userId}` },
-  ];
-
-  // A rail of portrait tiles on the accent wash (docs §131.2, §134): the face
-  // leads, the name and role sit under it, one reason, one verb. The tile is
-  // `PersonTile` (components/common), shared with the role overviews.
   return (
-    <div data-home-people="">
-      <PersonTileRail labelEn="People who fit" labelEl="Άτομα που ταιριάζουν">
-        {people.map((person) => {
-          const reason = explainMatch(person, viewer, { nowMs: Date.now() })[0] ?? null;
-          const state = stateOf(person.userId);
-          const name = person.displayName ?? '';
-          return (
-            <PersonTile
-              key={person.userId}
-              userId={person.userId}
-              name={name}
-              avatarUrl={person.avatarUrl}
-              role={person.role}
-              headline={person.headline}
-              reason={reason}
-              action={actionOf(person, state, name)}
-              more={moreOf(person)}
-            />
-          );
-        })}
-      </PersonTileRail>
-    </div>
+    <ul className="divide-y divide-border" data-home-people="">
+      {people.map((person) => {
+        const reason = explainMatch(person, viewer, { nowMs: Date.now() })[0] ?? null;
+        const state = stateOf(person.userId);
+        const name = person.displayName ?? '';
+        return (
+          <li key={person.userId} className="flex items-start gap-3 py-3 [container-type:inline-size]" data-home-person={person.userId}>
+            {/* The face opens the profile too; it is decorative next to the
+                named link, so it leaves the tab order. */}
+            <Link href={`/profiles/${person.userId}`} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded-full">
+              <Avatar className={cn('h-10 w-10', roleRing(person.role))}>
+                <AvatarImage src={person.avatarUrl ?? undefined} alt="" />
+                <AvatarFallback className={cn('text-sm font-semibold', roleTone(person.role))}>{initialsOf(name)}</AvatarFallback>
+              </Avatar>
+            </Link>
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2 [@container(min-width:26rem)]:flex-row [@container(min-width:26rem)]:gap-3">
+              <div className="min-w-0 flex-1 self-stretch">
+                <p className="line-clamp-2 break-words">
+                  <PersonHovercard userId={person.userId}>
+                    <Link href={`/profiles/${person.userId}`} className="person-name transition-colors hover:text-primary-accessible">{name}</Link>
+                  </PersonHovercard>
+                </p>
+                {person.headline ? <p className="truncate text-xs text-muted-foreground">{person.headline}</p> : null}
+                {reason ? (
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    <BilingualText en={reason.en} el={reason.el} compact wrap />
+                  </p>
+                ) : null}
+              </div>
+              <div className="shrink-0">{actionOf(person, state, name)}</div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

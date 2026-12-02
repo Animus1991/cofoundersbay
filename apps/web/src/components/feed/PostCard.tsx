@@ -31,6 +31,7 @@ import {
 import { roleRing, roleTone } from '@/lib/role-tone';
 import { BilingualText } from '@/components/common/BilingualText';
 import { bilingualAria } from '@/lib/i18n/format';
+import { feedReason } from '@/lib/feed-reasons';
 import { cn, initialsOf } from '@/lib/utils';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { useStoredUser } from '@/hooks/useStoredUser';
@@ -163,7 +164,12 @@ export function PostCard({
             </div>
             {(post.relevanceReasons?.length ?? 0) > 0 && (
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium"><BilingualText en="Why you're seeing this" el="Γιατί το βλέπετε" compact />:</span> {post.relevanceReasons?.join(', ')}
+                <span className="font-medium"><BilingualText en="Why you're seeing this" el="Γιατί το βλέπετε" compact />:</span>{' '}
+                {/* The API's reasons are English; their Greek lives in feed-reasons (docs §172). */}
+                <BilingualText
+                  en={(post.relevanceReasons ?? []).map((r) => feedReason(r).en).join(', ')}
+                  el={(post.relevanceReasons ?? []).map((r) => feedReason(r).el).join(', ')}
+                />
               </p>
             )}
             {/* `.eighths-text`: the post's five eighths are the zone's own

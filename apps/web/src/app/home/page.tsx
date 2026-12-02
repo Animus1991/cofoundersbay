@@ -12,25 +12,28 @@ import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { EmptyIllustration } from '@/components/common/EmptyIllustration';
 import { HomeAskHero } from '@/components/dashboard/HomeAskHero';
 import { HomeContinuationCard, useHomeContinuation } from '@/components/home/HomeContinue';
-import { HomeEventStrip } from '@/components/home/HomeEventStrip';
+import { HomeEventList } from '@/components/home/HomeEventList';
 import { HomeAssistantSuggestion } from '@/components/home/HomeAssistantSuggestion';
 import { SectionLink } from '@/components/home/SectionLink';
 import { useTodayRows } from '@/components/dashboard/HomeToday';
 import { dedupeWaitingRows } from '@/lib/home-waiting';
 import { HomeFeedSection } from '@/components/home/HomeFeedSection';
 import { HomePeople } from '@/components/home/HomePeople';
+import { FeedPostComposer } from '@/components/feed/FeedPostComposer';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRoleOptional } from '@/contexts/RoleContext';
 import { useConnectionWith } from '@/hooks/useConnectionWith';
+import { useFeedPublish } from '@/hooks/useFeedPublish';
+import { useStickyTop } from '@/hooks/useStickyTop';
 import { useStoredUser } from '@/hooks/useStoredUser';
 import { getMeProfile, getRecommendations } from '@/lib/api';
 import { viewerFacts } from '@/lib/match-explain';
 import { usePageControls, usePageList } from '@/lib/page-controls';
 import { qk, queryKeys } from '@/lib/query-keys';
-import { HOME_COPY, homeAudience, homeOrder, memberRole, overviewPathFor, saysWhatTheyWant } from '@/lib/role-home';
+import { HOME_COPY, homeAudience, memberRole, overviewPathFor, saysWhatTheyWant } from '@/lib/role-home';
 import { cn } from '@/lib/utils';
 
 /* The cast's own member for each audience — provider and org read as the
@@ -47,10 +50,12 @@ const PEOPLE_ON_TOP = 3;
 const WAITING_ON_TOP = 3;
 
 /**
- * The first page (docs §118-119), the same shape for every member: one sentence
- * on what they came for, a line with what waits on them, three people who fit,
- * the steps while any are left, then what is happening around them. One card to
- * a row, across the whole column. The working detail is on Overview.
+ * The first page (docs §118-119, §172), the same shape for every member: one
+ * sentence on what they came for, then — on a phone — what is in progress,
+ * what waits on them, the steps while any are left, the composer and the wall
+ * of what is happening around them, the people who fit, and the events ahead.
+ * From xl the wall takes the left two-thirds and the reader's own column sits
+ * at the right, sticky. The working detail is on Overview.
  */
 function Home() {
   const params = useSearchParams();
@@ -75,6 +80,8 @@ function Home() {
   });
   const { data: recommendations, isLoading: peopleLoading } = peopleQuery;
   const { connectionWith, connectionOf, settled } = useConnectionWith(Boolean(myId), myId);
+  const { publish, composed } = useFeedPublish();
+  const sideRef = useStickyTop<HTMLDivElement>();
 
   const me = profile?.profile;
   const steps = [
@@ -126,58 +133,59 @@ function Home() {
   );
   const viewer = viewerFacts(profile?.profile ?? null);
   const loading = profileLoading || peopleLoading;
-  const { stepsFirst, peopleEmptyButton } = homeOrder({ loading, peopleCount: people.length, showSteps });
+  // The empty card's call-to-action, only while the steps are not already
+  // asking for the same thing.
+  const peopleEmptyButton = !showSteps;
   const peopleBlock = loading ? (
-    <div className="space-y-4">
-      {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+    <div className="space-y-2 pt-2">
+      {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
     </div>
   ) : people.length > 0 ? (
     <HomePeople matches={people} viewer={viewer} myId={myId} limit={PEOPLE_ON_TOP} />
   ) : unreadPeople || unreadProfile ? (
-    <Card>
-      <CardContent>
-        <FailedLine
-          en={unreadPeople ? 'Suggested people could not be loaded.' : 'Your profile could not be loaded.'}
-          el={unreadPeople ? 'Δεν φορτώθηκαν τα προτεινόμενα άτομα.' : 'Δεν φορτώθηκε το προφίλ σας.'}
-          busy={unreadPeople ? peopleQuery.isFetching : profileQuery.isFetching}
-          onRetry={() => void (unreadPeople ? peopleQuery : profileQuery).refetch()}
-        />
-      </CardContent>
-    </Card>
+    // A failed read is not an empty list: the card says so and offers the retry.
+    <div className="pt-2">
+      <FailedLine
+        en={unreadPeople ? 'Suggested people could not be loaded.' : 'Your profile could not be loaded.'}
+        el={unreadPeople ? 'Δεν φορτώθηκαν τα προτεινόμενα άτομα.' : 'Δεν φορτώθηκε το προφίλ σας.'}
+        busy={unreadPeople ? peopleQuery.isFetching : profileQuery.isFetching}
+        onRetry={() => void (unreadPeople ? peopleQuery : profileQuery).refetch()}
+      />
+    </div>
   ) : (
-    <Card>
-      <CardContent>
-        <div className="flex items-start gap-4">
-          {/* The same mark the empty states carry — this card is one. */}
-          <div data-keep-icon="" className="h-14 w-14 shrink-0 text-muted-foreground">
-            <EmptyIllustration type="connection" />
-          </div>
-          <div className="min-w-0 flex-1 space-y-3">
-            <p className="card-body text-muted-foreground">
-              <BilingualText en={`${copy.want.en}, and the people who fit will appear here.`} el={`${copy.want.el} και εδώ θα εμφανιστούν οι άνθρωποι που ταιριάζουν.`} wrap />
-            </p>
-            {peopleEmptyButton ? (
-              <Button size="sm" asChild>
-                <Link href="/profile/edit"><BilingualText en={copy.want.en} el={copy.want.el} compact /></Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-start gap-4 pt-2">
+      {/* The same mark the empty states carry — this card is one. */}
+      <div data-keep-icon="" className="h-14 w-14 shrink-0 text-muted-foreground">
+        <EmptyIllustration type="connection" />
+      </div>
+      <div className="min-w-0 flex-1 space-y-3">
+        <p className="card-body text-muted-foreground">
+          <BilingualText en={`${copy.want.en}, and the people who fit will appear here.`} el={`${copy.want.el} και εδώ θα εμφανιστούν οι άνθρωποι που ταιριάζουν.`} wrap />
+        </p>
+        {peopleEmptyButton ? (
+          <Button size="sm" asChild>
+            <Link href="/profile/edit"><BilingualText en={copy.want.en} el={copy.want.el} compact /></Link>
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 
-  const peopleSection = (
-    <section className="space-y-3" aria-labelledby="home-people">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <SectionSticker glyph="people" />
-          <h2 id="home-people" className="card-title"><BilingualText en="People who fit" el="Άνθρωποι που ταιριάζουν" compact /></h2>
-        </div>
-        <SectionLink href="/matches" en="See everyone" el="Δείτε όλους" />
-      </div>
-      {/* Many names on one page: medium weight, so the section titles lead. */}
-      <div data-home-quiet="">{peopleBlock}</div>
+  const peopleCard = (
+    <section aria-labelledby="home-people" className="order-6 min-w-0">
+      <Card>
+        <CardContent className="space-y-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <SectionSticker glyph="people" />
+              <h2 id="home-people" className="card-title"><BilingualText en="People who fit" el="Άνθρωποι που ταιριάζουν" compact wrap /></h2>
+            </div>
+            <SectionLink href="/matches" en="All" el="Όλοι" />
+          </div>
+          {/* Many names on one page: medium weight, so the section titles lead. */}
+          <div data-home-quiet="">{peopleBlock}</div>
+        </CardContent>
+      </Card>
     </section>
   );
 
@@ -240,12 +248,14 @@ function Home() {
       askAi={false}
     >
       {/* The hero spans the page (docs §144); under it, two columns from xl
-          (§131.2, §142): the event strip, the people rail and the feed on the
-          left; what is in progress, what waits and the steps on the right. The right column is one stack of
-          its own, so a short card there no longer stretches or pushes the
-          row beside it (a 140px gap under "Continue" and an empty band under
-          the strip at 1440). On a phone that stack is `display: contents`
-          and the order utilities keep the one-column priority order. */}
+          (§131.2, §142, §172): the composer and the wall on the left, the
+          reader's own column on the right — what is in progress, what waits,
+          the steps, the people who fit, the events ahead. The right column is
+          one stack of its own, so a short card there no longer stretches or
+          pushes the row beside it. On a phone that stack is `display:
+          contents` and the order utilities keep the one-column priority
+          order: hero, in progress, waiting, steps, composer and wall, people,
+          events. */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* The greeting leads the brand card: one «Καλημέρα, …», the one-line
             purpose, the question field and three starting points (docs §131.2). */}
@@ -259,10 +269,11 @@ function Home() {
             purposeEl={copy.description.el}
           />
         </div>
-        {/* Sticky from xl (docs §143): the column ended at ~640px and left the
-            right third empty beside the whole feed. Taller than the window
-            (the first steps of a new account), it scrolls on its own. */}
-        <div className="contents xl:sticky xl:top-20 xl:col-start-3 xl:row-span-3 xl:row-start-2 xl:-mx-1 xl:flex xl:max-h-[calc(100dvh-6rem)] xl:flex-col xl:gap-6 xl:self-start xl:overflow-y-auto xl:px-1 xl:pb-1" data-home-side="">
+        {/* Sticky from xl (docs §143, §172): taller than the window it scrolls
+            with the page until its last card shows and holds there
+            (`useStickyTop`). As an inner scroller it hid the events list at
+            1280×800 and 1440×900. */}
+        <div ref={sideRef} className="contents xl:sticky xl:top-[var(--sticky-top,5rem)] xl:col-start-3 xl:row-start-2 xl:flex xl:flex-col xl:gap-6 xl:self-start" data-home-side="">
           {/* The one thing in progress, straight under the hero on a phone.
               One row, one verb. */}
           {continuation ? (
@@ -306,18 +317,22 @@ function Home() {
               </Card>
             </section>
           ) : null}
-          {/* The assistant's one offer, after what waits (docs §142). */}
-          <HomeAssistantSuggestion people={people} shownAbove={shownAbove} connectionOf={connectionOf} className="order-3 min-w-0" />
-          {stepsSection ? <div className={cn('min-w-0', stepsFirst ? 'order-5' : 'order-6')}>{stepsSection}</div> : null}
+          {stepsSection ? <div className="order-4 min-w-0">{stepsSection}</div> : null}
+          {peopleCard}
+          <HomeEventList className="order-7 min-w-0" />
         </div>
-        {/* The photo strip: small covers with the date badge, before the
-            people rail (docs §131.2). */}
-        <div className="order-4 min-w-0 xl:col-span-2 xl:col-start-1">
-          <HomeEventStrip />
-        </div>
-        <div className={cn('min-w-0 xl:col-span-2 xl:col-start-1', stepsFirst ? 'order-6' : 'order-5')}>{peopleSection}</div>
-        <div className="order-7 min-w-0 xl:col-span-2 xl:col-start-1">
-          <HomeFeedSection people={people} shownAbove={shownAbove} connectionOf={connectionOf} />
+        {/* The wall: compose, then what is happening around you — with the
+            assistant's one offer as its lead on the For you view (docs §172). */}
+        <div className="order-5 min-w-0 space-y-6 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+          <FeedPostComposer onPost={publish} />
+          <HomeFeedSection
+            people={people}
+            shownAbove={shownAbove}
+            connectionOf={connectionOf}
+            myId={myId}
+            myPosts={composed}
+            lead={<HomeAssistantSuggestion people={people} shownAbove={shownAbove} connectionOf={connectionOf} />}
+          />
         </div>
       </div>
     </AppShell>

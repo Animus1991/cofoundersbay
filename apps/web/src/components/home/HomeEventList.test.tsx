@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HomeEventStrip } from './HomeEventStrip';
+import { HomeEventList } from './HomeEventList';
 import { LanguagePreferenceProvider } from '@/lib/i18n/LanguagePreferenceContext';
 import type { EventItem } from '@/lib/api';
 
@@ -32,8 +32,8 @@ const event = (id: string): EventItem => ({
   viewerRsvp: null,
 });
 
-function Strip() {
-  return <LanguagePreferenceProvider><HomeEventStrip /></LanguagePreferenceProvider>;
+function List() {
+  return <LanguagePreferenceProvider><HomeEventList /></LanguagePreferenceProvider>;
 }
 
 beforeEach(() => {
@@ -42,55 +42,54 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('HomeEventStrip (docs §131.2)', () => {
+describe('HomeEventList (docs §172)', () => {
   it('renders nothing while loading or when no events are on', () => {
     state.loading = true;
-    const { container, rerender } = render(<Strip />);
+    const { container, rerender } = render(<List />);
     expect(container.firstChild).toBeNull();
     state.loading = false;
     state.events = { events: [] };
-    rerender(<Strip />);
+    rerender(<List />);
     expect(container.firstChild).toBeNull();
   });
 
-  it('links each cover to its event and offers all of them', () => {
+  it('links each row to its event and offers all of them', () => {
     state.events = { events: [event('ev-1'), event('ev-2')] };
-    render(<Strip />);
+    render(<List />);
     const links = screen.getAllByRole('link');
     expect(links.some((a) => a.getAttribute('href') === '/events/ev-1')).toBe(true);
     expect(links.some((a) => a.getAttribute('href') === '/events/ev-2')).toBe(true);
     expect(links.some((a) => a.getAttribute('href') === '/events')).toBe(true);
   });
 
-  it('keeps the covers in a snap-scrolling rail, 160px that may grow to 220px (docs §133.3, §143)', () => {
-    state.events = { events: [event('ev-1')] };
-    const { container } = render(<Strip />);
-    const rail = container.querySelector('[data-home-events]')!;
-    expect(rail.className).toContain('overflow-x-auto');
-    expect(rail.className).toContain('snap-x');
-    // The next six for everyone, so not "for you".
-    expect(screen.getByRole('group', { name: /Coming up|Επόμενες εκδηλώσεις/ })).toBe(rail);
-    const card = screen.getByRole('link', { name: /Demo day ev-1/ });
-    expect(card.className).toContain('basis-[160px]');
-    expect(card.className).toContain('max-w-[220px]');
-    expect(card.className).toContain('shrink-0');
-    expect(card.querySelector('p')!.className).toContain('line-clamp-2');
-  });
-
-  it('shows only the first six of a longer list — the feed tells the rest', () => {
+  it('shows only the first three of nine — the wall tells the rest', () => {
     state.events = { events: Array.from({ length: 9 }, (_, i) => event(`ev-${i + 1}`)) };
-    render(<Strip />);
-    for (let i = 1; i <= 6; i += 1) {
+    render(<List />);
+    for (let i = 1; i <= 3; i += 1) {
       expect(screen.getByRole('link', { name: new RegExp(`Demo day ev-${i} `) })).toBeTruthy();
     }
-    expect(screen.queryByRole('link', { name: /Demo day ev-7 / })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Demo day ev-4 / })).toBeNull();
     expect(screen.queryByRole('link', { name: /Demo day ev-9 / })).toBeNull();
   });
 
-  it('marks on the cover an event the reader is going to (docs §143)', () => {
+  it('says once, inside the link’s name, that the reader is going', () => {
     state.events = { events: [{ ...event('ev-1'), viewerRsvp: 'going' }, event('ev-2')] };
-    render(<Strip />);
+    render(<List />);
     expect(screen.getByRole('link', { name: /Demo day ev-1 .*Going/ })).toBeTruthy();
     expect(screen.getAllByText('Going')).toHaveLength(1);
+  });
+
+  it('says the weekday and place once, and lets the row name itself', () => {
+    state.events = { events: [event('ev-1')] };
+    render(<List />);
+    const row = screen.getByRole('link', { name: /Demo day ev-1/ });
+    expect(row.textContent).toContain('Saturday · Athens');
+    expect(row.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('names an online event when it has no location', () => {
+    state.events = { events: [{ ...event('ev-1'), location: null, isOnline: true }] };
+    render(<List />);
+    expect(screen.getByRole('link', { name: /Demo day ev-1/ }).textContent).toContain('Online');
   });
 });

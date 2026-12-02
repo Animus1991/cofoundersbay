@@ -100,6 +100,8 @@ export const TOAST_EL: Record<string, string> = {
   "Board summary generated": "Η σύνοψη του πίνακα δημιουργήθηκε",
   "Board updated": "Ο πίνακας ενημερώθηκε",
   "Bookmark updated": "Ο σελιδοδείκτης ενημερώθηκε",
+  "Posted": "Δημοσιεύτηκε",
+  "Kept for this session — this is the demo, so nothing is stored.": "Κρατείται για αυτή τη συνεδρία — είναι το demo, οπότε δεν αποθηκεύεται τίποτα.",
   "Post saved": "Η ανάρτηση αποθηκεύτηκε",
   "Could not save the preferences": "Οι προτιμήσεις δεν αποθηκεύτηκαν",
   "Could not add the comment": "Το σχόλιο δεν προστέθηκε",

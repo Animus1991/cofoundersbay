@@ -176,3 +176,47 @@ test('Home feed expansion keeps the keyboard at the first new entry', async ({ p
   await more.press('Enter');
   await expect(cards.nth(before).getByRole('link')).toBeFocused();
 });
+
+test('Home wall: composer, tabs and a side column that scrolls with the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/home', { waitUntil: 'networkidle' });
+
+  const composer = page.getByRole('textbox', { name: /Write a post/ });
+  const wall = page.locator('[data-home-feed]');
+  await expect(composer).toBeVisible();
+  await expect(wall).toBeVisible();
+  const composerBox = await composer.boundingBox();
+  const wallBox = await wall.boundingBox();
+  expect(composerBox).not.toBeNull();
+  expect(wallBox).not.toBeNull();
+  expect(composerBox!.y).toBeLessThan(wallBox!.y);
+
+  const network = wall.getByRole('tab', { name: /My network/ });
+  await network.click();
+  await expect(network).toHaveAttribute('aria-selected', 'true');
+  const networkItems = wall.locator('[data-feed-item]');
+  await expect.poll(async () => (await networkItems.count()) > 0 || (await wall.getByText(/Nothing from your network yet/).count()) > 0).toBe(true);
+  if (await networkItems.count()) {
+    expect((await networkItems.evaluateAll((items) => items.map((item) => item.getAttribute('data-feed-item'))))
+      .every((kind) => kind != null && ['update', 'post', 'need'].includes(kind))).toBe(true);
+  } else {
+    await expect(wall.getByText(/Nothing from your network yet/)).toBeVisible();
+  }
+
+  const organisations = wall.getByRole('tab', { name: /Organisations/ });
+  await organisations.click();
+  await expect(organisations).toHaveAttribute('aria-selected', 'true');
+  const orgItems = wall.locator('[data-feed-item]');
+  await expect(orgItems.first()).toBeVisible();
+  const orgKinds = await orgItems.evaluateAll((items) => items.map((item) => item.getAttribute('data-feed-item')));
+  expect(orgKinds.every((kind) => kind != null && ['program', 'event', 'post'].includes(kind))).toBe(true);
+
+  const side = page.locator('[data-home-side]');
+  await expect(side).toHaveCSS('overflow-y', 'visible');
+  expect(await side.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  const events = page.locator('[data-home-events]');
+  if (await events.count()) {
+    await events.scrollIntoViewIfNeeded();
+    await expect(events).toBeInViewport();
+  }
+});

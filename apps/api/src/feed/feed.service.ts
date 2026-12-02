@@ -104,6 +104,8 @@ export interface RankInput {
   shares: number;
   tags: string[];
   inNetwork: boolean;
+  /** The reader follows the author one way (UserFollow), no accepted connection. */
+  followed?: boolean;
   isPinned: boolean;
 }
 
@@ -135,9 +137,13 @@ export function rankPosts(posts: RankInput[], prefs: FeedPreferences, now: numbe
     const network = p.inNetwork ? 0.1 : 0;
     const pinned = p.isPinned ? 0.2 : 0;
     if (p.isPinned) reasons.push('Pinned');
-    if (p.inNetwork) reasons.push('From your network');
+    if (p.inNetwork) reasons.push('From a connection');
+    if (!p.inNetwork && p.followed) reasons.push('From someone you follow');
     if (topicHits.length) reasons.push(`Matches #${topicHits[0]}`);
-    if (role) reasons.push(`From a ${p.authorRole.replace(/_/g, ' ')}`);
+    if (role) {
+      const roleWords = p.authorRole.replace(/_/g, ' ');
+      reasons.push(`From ${/^[aeiou]/i.test(roleWords) ? 'an' : 'a'} ${roleWords}`);
+    }
     if (engagement > 0.4) reasons.push('Popular this week');
     if (!reasons.length) reasons.push('Recent');
     return { id: p.id, authorId: p.authorId, score: recency * 0.5 + Math.min(engagement, 1) * 0.25 + topic + role + network + pinned, reasons };
@@ -208,6 +214,15 @@ export class FeedService {
     return rows.map((r) => (r.requesterId === userId ? r.receiverId : r.requesterId));
   }
 
+  /** People the reader follows one way (UserFollow) — never an accepted connection. */
+  private async followedIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.userFollow.findMany({
+      where: { followerId: userId },
+      select: { followingId: true },
+    });
+    return rows.map((r) => r.followingId);
+  }
+
   /** What one reader may see: public posts, their network's connection posts, their own. */
   private visibleWhere(viewerId: string, network: string[]): Prisma.FeedPostWhereInput {
     return {
@@ -233,16 +248,19 @@ export class FeedService {
   }
 
   /**
-   * `following` keeps the posts of the reader's network (accepted
-   * connections): the Following tab asked for exactly what All asked for and
-   * showed the same list (docs §88).
+   * `following` keeps the posts of the reader's network — accepted
+   * connections and the people they follow: the Following tab asked for
+   * exactly what All asked for and showed the same list (docs §88, §172).
+   * A follow never widens visibility: `connections_only` posts still open to
+   * accepted connections only.
    */
   async personalized(viewerId: string, query: { limit?: number; offset?: number; contentTypes?: string[]; topics?: string[]; refresh?: boolean; following?: boolean }, now = Date.now()) {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), FEED_LIMITS.page);
     const offset = Math.max(query.offset ?? 0, 0);
-    const [prefs, network, hidden] = await Promise.all([
+    const [prefs, network, followed, hidden] = await Promise.all([
       this.getPreferences(viewerId),
       this.networkIds(viewerId),
+      this.followedIds(viewerId),
       this.prisma.feedHiddenPost.findMany({ where: { userId: viewerId }, select: { postId: true } }),
     ]);
     const types = (query.contentTypes?.length ? query.contentTypes : prefs.contentTypes).filter((t): t is ClientPostType => (CLIENT_POST_TYPES as readonly string[]).includes(t));
@@ -259,8 +277,9 @@ export class FeedService {
     });
     const topicFilter = (query.topics ?? []).map((t) => t.toLowerCase().replace(/^#/, ''));
     const networkSet = new Set(network);
+    const followedSet = new Set(followed);
     const tagged = topicFilter.length ? rows.filter((r) => hashtags(r.content).some((t) => topicFilter.includes(t))) : rows;
-    const candidates = query.following ? tagged.filter((r) => networkSet.has(r.authorId)) : tagged;
+    const candidates = query.following ? tagged.filter((r) => networkSet.has(r.authorId) || followedSet.has(r.authorId)) : tagged;
     const ranked = rankPosts(
       candidates.map((r) => ({
         id: r.id,
@@ -272,6 +291,7 @@ export class FeedService {
         shares: r.shareCount,
         tags: hashtags(r.content),
         inNetwork: networkSet.has(r.authorId),
+        followed: followedSet.has(r.authorId),
         isPinned: r.isPinned,
       })),
       prefs,
