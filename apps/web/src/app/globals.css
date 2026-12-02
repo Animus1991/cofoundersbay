@@ -5634,22 +5634,11 @@ html:not(.dark) #main-content [data-hero] {
    grows except to join its step (13.49 → 13.86 body, 12.24 → 12.87 month).
    On a phone, body and secondary are one size, as the card ladder already
    had them. Scoped to /home; the other pages follow one by one. */
-[data-home-page] {
-  --home-title: 13.582px;
-  --home-body: 12.663px;
-  --home-small: 12.663px;
-}
-@media (min-width: 1024px) {
-  [data-home-page] {
-    --home-title: 14.6501px;
-    --home-body: 13.8558px;
-    --home-small: 12.8661px;
-  }
-}
+/* Its steps are the platform's since §183 (the block below). */
 /* Titles: section and card titles (already here), people's names, an
    event's day. */
 #main-content [data-home-page] :is(.card-title, [data-home-people] .person-name, [data-home-events] [data-card-mark] span.font-bold) {
-  font-size: var(--home-title) !important;
+  font-size: var(--type-title) !important;
 }
 #main-content [data-home-page] [data-home-events] [data-card-mark] span.font-bold {
   font-weight: 600 !important;
@@ -5665,7 +5654,7 @@ html:not(.dark) #main-content [data-hero] {
   [data-home-events] li a .font-medium,
   [data-testid^='home-next-title']
 ) {
-  font-size: var(--home-body) !important;
+  font-size: var(--type-body) !important;
 }
 /* Secondary: the line under a title, every meta line, every control's
    label, section links, kickers, an event's month. */
@@ -5677,5 +5666,96 @@ html:not(.dark) #main-content [data-hero] {
   #home-suggestion,
   [data-home-events] [data-card-mark] span.text-\[11px\]
 ) {
-  font-size: var(--home-small) !important;
+  font-size: var(--type-small) !important;
+}
+
+/* ── One type scale on every page (the owner, docs §183) ──────────────────
+   Home's scale (§182), made the platform's. Measured before: 6 to 12 sizes
+   a page, many a few tenths of a pixel apart (14.00 under 14.65, 13.49
+   beside 13.86, 13.00 beside 12.87, 12.24…), which read as unevenness, not
+   hierarchy. Now: the page's title and its figures, then titles, body and
+   secondary. Every size is one the platform already had; nothing grows but
+   to join its step. On a phone and a tablet, body and secondary are one
+   size, as the card ladder had them. It covers the page and its dialogs;
+   the side menu and the top bars keep their own sizes, and a number badge
+   (a round counter) stays a mark. */
+:root {
+  --type-figure: 13.582px;
+  --type-title: 13.582px;
+  --type-body: 12.663px;
+  --type-small: 12.663px;
+}
+@media (min-width: 1024px) {
+  :root {
+    --type-figure: 16.765px;
+    --type-title: 14.6501px;
+    --type-body: 13.8558px;
+    --type-small: 12.8661px;
+  }
+}
+/* Figures: one step for every big number (the readiness score was 19.68). */
+:is(#main-content, [role='dialog'], [role='alertdialog']) :is([class~='text-3xl'], .score-emblem-figure):not(h1, .page-title) {
+  font-size: var(--type-figure) !important;
+}
+/* Body: what is read. */
+:is(#main-content, [role='dialog'], [role='alertdialog']) :is(
+  .card-body,
+  .card-body :is(span, strong, b, em),
+  .page-lead,
+  [class~='text-sm'],
+  :is(p, div, dd, li, span, time)[class~='text-base'],
+  :is(p, dd, li)[class~='text-lg'],
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea,
+  button[role='combobox'],
+  button[role='combobox'] span
+):not(h1, .page-title, .page-stat, .page-figure, .card-title, .person-name, .page-section) {
+  font-size: var(--type-body) !important;
+}
+/* Titles: section headings, card titles, names, an event's day. */
+:is(#main-content, [role='dialog'], [role='alertdialog']) :is(
+  .card-title,
+  .person-name,
+  .page-section,
+  :is(h2, h3, h4)[class~='text-lg'],
+  :is(h2, h3, h4)[class~='text-base'],
+  [data-card-mark] span.font-bold
+):not(h1, .page-title, .page-stat, .page-figure) {
+  font-size: var(--type-title) !important;
+}
+:is(#main-content, [role='dialog'], [role='alertdialog']) [data-card-mark] span.font-bold {
+  font-weight: 600 !important;
+}
+/* Secondary: the line under a title, every meta line, every control's
+   label, a date's month, a label on a photo. A round counter keeps its own. */
+:is(#main-content, [role='dialog'], [role='alertdialog']) :is(
+  .card-subtitle,
+  .card-meta,
+  .page-stat-label,
+  .page-stat-meta,
+  .type-caption,
+  time,
+  [class~='text-xs'],
+  [class~='text-2xs'],
+  [class~='text-[12px]'],
+  [class~='text-[11px]'],
+  button:not([role='combobox']),
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  a[class~='inline-flex'][class~='rounded-full'],
+  [data-section-link]
+):not([class~='rounded-full'][class*='min-w-[']) {
+  font-size: var(--type-small) !important;
+}
+:is(#main-content, [role='dialog'], [role='alertdialog']) :is(button:not([role='combobox']), [role='button'], [role='tab'], [role='menuitem'], a[class~='inline-flex'][class~='rounded-full']) :is(span, p, div):not([class~='rounded-full'][class*='min-w-[']) {
+  font-size: var(--type-small) !important;
+}
+/* A round counter (a number badge: rounded, with a minimum width) stays a
+   mark on a desktop; on a phone it was a size above the text beside it. */
+@media (max-width: 1023.98px) {
+  :is(#main-content, [role='dialog'], [role='alertdialog']) [class~='rounded-full'][class*='min-w-['] {
+    font-size: var(--type-small) !important;
+  }
 }
