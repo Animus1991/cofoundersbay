@@ -114,7 +114,7 @@ export const PAGE_REGISTRY: PageMeta[] = [
   { path: '/tenant/settings', title: 'Tenant Settings', description: 'General workspace settings: membership policy, notifications, and email preferences.', section: 'Tenant', audience: ['tenant_admin'], status: 'complete' },
 
   // ── Platform admin ──
-  { path: '/admin', title: 'Admin console', description: 'Moderation queue, users, content, cohorts and the platform\'s operational tools.', helpId: 'admin-overview', helpTitle: 'What this console covers', helpTitleEl: 'Τι καλύπτει αυτή η κονσόλα', section: 'Admin', audience: ['platform_admin'], priority: 'critical', status: 'complete' },
+  { path: '/admin', title: 'Admin console', description: 'Moderation queue, users, content, cohorts and the platform\'s operational tools.', helpId: 'admin-overview', helpTitle: 'What this console covers', helpTitleEl: 'Τι καλύπτει το κέντρο διαχείρισης', section: 'Admin', audience: ['platform_admin'], priority: 'critical', status: 'complete' },
   { path: '/admin/users', title: 'Users', description: 'Search and moderate platform accounts.', section: 'Admin', status: 'complete' },
   { path: '/admin/user-management', title: 'User management', description: 'Advanced filters, bulk actions, and verification controls.', helpId: 'admin-user-management', helpTitle: 'User management', helpTitleEl: 'Διαχείριση χρηστών', section: 'Admin', status: 'complete' },
   { path: '/admin/analytics', title: 'Global analytics', description: 'Growth, engagement, and financial platform metrics.', helpId: 'admin-analytics', helpTitle: 'Reading the analytics', helpTitleEl: 'Πώς διαβάζονται τα αναλυτικά', section: 'Admin', status: 'complete' },
@@ -128,16 +128,16 @@ export const PAGE_REGISTRY: PageMeta[] = [
   // page. Titles here match the heading each route already renders.
   { path: '/admin/dashboard', title: 'Platform overview', description: 'Users, activity, what waits on an admin, and API health.', section: 'Admin', audience: ['platform_admin'], status: 'complete' },
   { path: '/admin/audit-log', title: 'Audit log', description: 'Immutable record of administrative actions — who changed what, and when.', section: 'Admin', status: 'complete' },
-  { path: '/admin/automations', title: 'Automation rules', description: 'Trigger-and-action rules that run without manual review.', section: 'Admin', status: 'complete' },
-  { path: '/admin/billing', title: 'Billing administration', description: 'Platform revenue, invoices, and subscription states across all accounts.', section: 'Admin', status: 'complete' },
+  { path: '/admin/automations', title: 'Automations', description: 'Trigger-and-action rules that run without manual review.', section: 'Admin', status: 'complete' },
+  { path: '/admin/billing', title: 'Billing', description: 'Platform revenue, invoices, and subscription states across all accounts.', section: 'Admin', status: 'complete' },
   { path: '/admin/communities', title: 'Communities', description: 'Every community on the platform, with membership and activity levels.', section: 'Admin', status: 'complete' },
-  { path: '/admin/domains', title: 'Domain management', description: 'Verify and route custom domains for tenant workspaces.', section: 'Admin', status: 'complete' },
+  { path: '/admin/domains', title: 'Domains', description: 'Verify and route custom domains for tenant workspaces.', section: 'Admin', status: 'complete' },
   { path: '/admin/feature-flags', title: 'Feature flags', description: 'Roll features out or back per environment without a deploy.', section: 'Admin', status: 'complete' },
   { path: '/admin/programs', title: 'Programs', description: 'Accelerators and cohorts platform-wide — approve, pause, or audit.', section: 'Admin', status: 'complete' },
-  { path: '/admin/reports', title: 'Reports & moderation', description: 'User-submitted reports awaiting a moderation decision.', section: 'Admin', status: 'complete' },
-  { path: '/admin/sso', title: 'SSO configuration', description: 'Identity providers, ACS endpoints, and test sign-in for enterprise tenants.', section: 'Admin', status: 'complete' },
-  { path: '/admin/taxonomy', title: 'Taxonomy management', description: 'Skills, industries, and stage vocabularies that matching and search read from.', section: 'Admin', status: 'complete' },
-  { path: '/admin/tenants', title: 'Tenant management', description: 'Provision, suspend, and inspect tenant workspaces.', section: 'Admin', status: 'complete' },
+  { path: '/admin/reports', title: 'Reports', description: 'User-submitted reports awaiting a moderation decision.', section: 'Admin', status: 'complete' },
+  { path: '/admin/sso', title: 'Single sign-on (SSO)', description: 'Identity providers, ACS endpoints, and test sign-in for enterprise tenants.', section: 'Admin', status: 'complete' },
+  { path: '/admin/taxonomy', title: 'Taxonomy', description: 'Skills, industries, and stage vocabularies that matching and search read from.', section: 'Admin', status: 'complete' },
+  { path: '/admin/tenants', title: 'Organisations', description: 'Provision, suspend, and inspect tenant workspaces.', section: 'Admin', status: 'complete' },
 
   // ── Account ──
   { path: '/profile', title: 'My Profile', description: 'This is exactly how others see you. Keep skills, headline, and bio current \u2014 it powers matches and search.', section: 'Account', status: 'complete' },

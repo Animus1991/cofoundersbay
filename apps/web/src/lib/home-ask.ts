@@ -192,7 +192,7 @@ export const HOME_ASK: Record<HomeRole, { scopes: HomeAskScope[]; actions: HomeA
     actions: [
       { id: 'attention', en: 'What needs an admin', el: 'Τι περιμένει διαχειριστή', glyph: 'shield', tool: 'get_moderation_queue', prompt: { en: 'What is waiting for an admin right now: open reports and platform figures?', el: 'Τι περιμένει διαχειριστή αυτή τη στιγμή: ανοιχτές αναφορές και στατιστικά πλατφόρμας;' } },
       { id: 'reports', en: 'Reports waiting', el: 'Αναφορές σε αναμονή', glyph: 'bell', tool: 'get_moderation_queue', prompt: { en: 'Show the reports waiting for review, most serious first.', el: 'Δείξε τις αναφορές σε αναμονή, τις σοβαρότερες πρώτα.' } },
-      WEEK("Brief me on the platform's week from the platform stats and the open reports.", 'Ενημέρωσέ με για την εβδομάδα της πλατφόρμας από τα στατιστικά πλατφόρμας και τις ανοιχτές αναφορές.', 'get_platform_stats'),
+      WEEK("Brief me on the platform's week from the platform stats and the reports still waiting.", 'Ενημέρωσέ με για την εβδομάδα της πλατφόρμας από τα στατιστικά πλατφόρμας και τις ανοιχτές αναφορές.', 'get_platform_stats'),
     ],
   },
 };

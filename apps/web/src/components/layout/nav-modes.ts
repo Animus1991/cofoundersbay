@@ -328,7 +328,7 @@ export const adminWorkSections: NavSection[] = [
   {
     section: 'Platform',
     links: [
-      { href: '/admin/tenants', label: 'Tenants', icon: Building2 },
+      { href: '/admin/tenants', label: 'Organisations', icon: Building2 },
       { href: '/admin/programs', label: 'Programs', icon: Award },
       { href: '/admin/billing', label: 'Billing', icon: DollarSign },
     ],
@@ -337,11 +337,11 @@ export const adminWorkSections: NavSection[] = [
     section: 'Config',
     links: [
       { href: '/admin/taxonomy', label: 'Taxonomy', icon: Boxes },
-      { href: '/admin/feature-flags', label: 'Feature Flags', icon: FlaskConical },
+      { href: '/admin/feature-flags', label: 'Feature flags', icon: FlaskConical },
       { href: '/admin/automations', label: 'Automations', icon: Workflow },
-      { href: '/admin/sso', label: 'SSO', icon: Lock },
+      { href: '/admin/sso', label: 'Single sign-on (SSO)', icon: Lock },
       { href: '/admin/domains', label: 'Domains', icon: Globe },
-      { href: '/admin/audit-log', label: 'Audit Log', icon: ClipboardSignature },
+      { href: '/admin/audit-log', label: 'Audit log', icon: ClipboardSignature },
     ],
     collapsed: true,
   },

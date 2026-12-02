@@ -847,7 +847,7 @@ export default function AdminPage() {
   return (
     <AppShell
       title="Admin console"
-      titleEl="Κονσόλα διαχείρισης"
+      titleEl="Κέντρο διαχείρισης"
       description="Reports, people, content and the platform's tools."
       descriptionEl="Αναφορές, άνθρωποι, περιεχόμενο και τα εργαλεία της πλατφόρμας."
       showHelp

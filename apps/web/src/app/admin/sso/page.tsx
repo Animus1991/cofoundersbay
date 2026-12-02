@@ -76,8 +76,8 @@ export default function SSOAdminPage() {
 
   return (
     <AppShell
-      title="SSO Configuration"
-      titleEl="Ρύθμιση SSO"
+      title="Single sign-on (SSO)"
+      titleEl="Ενιαία σύνδεση (SSO)"
       description="Configure Single Sign-On for organization tenants"
       descriptionEl="Ρυθμίστε την ενιαία σύνδεση (SSO) για τους οργανισμούς"
     >

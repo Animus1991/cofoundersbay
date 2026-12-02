@@ -14,9 +14,9 @@ import { bilingualAria } from '@/lib/i18n/format';
 // console holds the moderation queue and the twelve operational sections.
 const ADMIN_NAV = [
   { href: '/admin/dashboard',    label: 'Overview',       labelEl: 'Επισκόπηση',   icon: LayoutDashboard },
-  { href: '/admin',              label: 'Console',        labelEl: 'Κονσόλα',      icon: LayoutGrid },
+  { href: '/admin',              label: 'Admin console',  labelEl: 'Κέντρο διαχείρισης',      icon: LayoutGrid },
   { href: '/admin/tenants',      label: 'Organisations',  labelEl: 'Οργανισμοί',   icon: Building2 },
-  { href: '/admin/sso',          label: 'SSO',            labelEl: 'SSO',          icon: KeyRound },
+  { href: '/admin/sso',          label: 'Single sign-on (SSO)', labelEl: 'Ενιαία σύνδεση (SSO)',          icon: KeyRound },
   { href: '/admin/domains',      label: 'Domains',        labelEl: 'Τομείς',       icon: Globe },
   { href: '/admin/automations',  label: 'Automations',    labelEl: 'Αυτοματισμοί', icon: Zap },
 ];

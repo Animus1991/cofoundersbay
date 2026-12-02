@@ -387,7 +387,7 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
 
   // ── Platform admin ──
   '/admin': {
-    title: 'Κονσόλα διαχείρισης',
+    title: 'Κέντρο διαχείρισης',
     description:
       'Ουρά ελέγχου, χρήστες, περιεχόμενο, κύκλοι και τα λειτουργικά εργαλεία της πλατφόρμας.',
     section: 'Διαχείριση',
@@ -404,7 +404,7 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
     section: 'Διαχείριση',
   },
   '/admin/analytics': {
-    title: 'Παγκόσμια αναλυτικά',
+    title: 'Συνολικά αναλυτικά',
     description:
       'Μετρικές ανάπτυξης, engagement και οικονομικών της πλατφόρμας.',
     section: 'Διαχείριση',
@@ -450,12 +450,12 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
     section: 'Διαχείριση',
   },
   '/admin/automations': {
-    title: 'Κανόνες αυτοματισμού',
+    title: 'Αυτοματισμοί',
     description: 'Κανόνες ενεργοποίησης-ενέργειας που εκτελούνται χωρίς χειροκίνητο έλεγχο.',
     section: 'Διαχείριση',
   },
   '/admin/billing': {
-    title: 'Διαχείριση χρεώσεων',
+    title: 'Τιμολόγηση',
     description: 'Έσοδα πλατφόρμας, τιμολόγια και καταστάσεις συνδρομών σε όλους τους λογαριασμούς.',
     section: 'Διαχείριση',
   },
@@ -480,22 +480,22 @@ export const PAGE_META_EL: Record<string, PageMetaEl> = {
     section: 'Διαχείριση',
   },
   '/admin/reports': {
-    title: 'Αναφορές & εποπτεία',
+    title: 'Αναφορές',
     description: 'Αναφορές χρηστών που περιμένουν απόφαση εποπτείας.',
     section: 'Διαχείριση',
   },
   '/admin/sso': {
-    title: 'Ρύθμιση SSO',
+    title: 'Ενιαία σύνδεση (SSO)',
     description: 'Πάροχοι ταυτότητας, endpoints ACS και δοκιμαστική σύνδεση για εταιρικούς tenants.',
     section: 'Διαχείριση',
   },
   '/admin/taxonomy': {
-    title: 'Διαχείριση ταξινομίας',
+    title: 'Ταξινομία',
     description: 'Λεξιλόγια δεξιοτήτων, κλάδων και σταδίων που διαβάζουν η αντιστοίχιση και η αναζήτηση.',
     section: 'Διαχείριση',
   },
   '/admin/tenants': {
-    title: 'Διαχείριση tenants',
+    title: 'Οργανισμοί',
     description: 'Δημιουργία, αναστολή και έλεγχος χώρων εργασίας tenant.',
     section: 'Διαχείριση',
   },

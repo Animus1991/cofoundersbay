@@ -380,8 +380,8 @@ export default function DomainsAdminPage() {
 
   return (
     <AppShell
-      title="Domain Management"
-      titleEl="Διαχείριση τομέων"
+      title="Domains"
+      titleEl="Τομείς"
       description="Configure subdomains and custom domains for each tenant organization."
       descriptionEl="Ρυθμίστε υποτομείς και προσαρμοσμένους τομείς για κάθε οργανισμό."
     >

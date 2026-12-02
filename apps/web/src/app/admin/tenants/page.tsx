@@ -331,8 +331,8 @@ export default function TenantsAdminPage() {
 
   return (
     <AppShell
-      title="Tenant Management"
-      titleEl="Διαχείριση tenants"
+      title="Organisations"
+      titleEl="Οργανισμοί"
       description="Manage organizations and their white-label branding"
       descriptionEl="Διαχείριση οργανισμών και της white-label επωνυμίας τους"
       rail={rail}
