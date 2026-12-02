@@ -50,7 +50,8 @@ describe('/home layout (docs §184)', () => {
   it('keeps the reader’s column at 340px or more, two to one beside the wall', () => {
     expect(page).toMatch(/xl:grid-cols-\[minmax\(0,2fr\)_minmax\(340px,1fr\)\]/);
   });
-  it('holds the page to 1440px, centred', () => {
-    expect(page).toMatch(/mx-auto grid w-full max-w-\[1440px\]/);
+  it('spans the same width as every other page (docs §187)', () => {
+    const grid = page.slice(page.indexOf('data-home-page') - 200, page.indexOf('data-home-page'));
+    expect(grid).not.toMatch(/max-w-\[/);
   });
 });

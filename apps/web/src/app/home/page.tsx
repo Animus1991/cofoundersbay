@@ -280,10 +280,10 @@ function Home() {
           events. */}
       {/* Two columns from xl, 2:1, and the reader's column never under 340px:
           at 1280 it was 311px and the people card ran to 532px, each row
-          wrapped two or three times. The page is no wider than 1440px and
-          centred, so a line on a wide screen stays near 120 characters
-          rather than 135 (the owner, docs §184). */}
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]" data-home-page="">
+          wrapped two or three times (docs §184). The page spans the same
+          width as every other page, between the side menu and the page's
+          rail (the owner, docs §187: the 1440px cap of §184 is gone). */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]" data-home-page="">
         {/* The greeting leads the brand card: one «Καλημέρα, …», the one-line
             purpose, the question field and three starting points (docs §131.2). */}
         <div className="order-1 min-w-0 xl:col-span-2">
