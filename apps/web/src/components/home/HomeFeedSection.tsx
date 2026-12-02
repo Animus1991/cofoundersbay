@@ -430,7 +430,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
               <TabsTrigger key={value} value={value}><BilingualText en={TABS[value].en} el={TABS[value].el} compact /></TabsTrigger>
             ))}
           </TabsList>
-          <SectionLink href="/feed" en="The whole feed" el="Όλη η ροή" className="ms-auto" arrow={false} />
+          <SectionLink href="/feed" en="The whole feed" el="Όλη η ροή"  className="ms-auto" />
         </div>
       </Tabs>
       {tab === 'for_you' ? lead : null}

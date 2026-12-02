@@ -23,8 +23,9 @@ export function SectionLink({ href, en, el, className, arrow = true, ...rest }: 
     >
       <BilingualText en={en} el={el} compact />
       {arrow ? (
-        <span data-keep-icon="" className="inline-flex" aria-hidden="true">
-          <ArrowRight className="icon-sm transition-transform group-hover:translate-x-0.5" />
+        // A quiet arrow on the way to a section's page (the owner, docs §181).
+        <span data-keep-icon="" data-section-arrow="" className="inline-flex opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true">
+          <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
         </span>
       ) : null}
     </Link>
