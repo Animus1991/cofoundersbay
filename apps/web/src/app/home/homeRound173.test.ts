@@ -39,7 +39,7 @@ describe('/home (docs §173)', () => {
   it('puts the people who fit before the wall on a phone', () => {
     const page = read('src/app/home/page.tsx');
     expect(page).toMatch(/aria-labelledby="home-people" className="order-5 min-w-0"/);
-    expect(page).toMatch(/className="order-6 min-w-0 space-y-6 xl:col-span-2/);
+    expect(page).toMatch(/className="order-6 min-w-0 space-y-6 xl:col-span-1/);
   });
 
   it('lets the assistant read every block: in progress, waiting, people, around you, events', () => {

@@ -44,3 +44,13 @@ describe('/home (docs §174)', () => {
     expect(css).toMatch(/html:not\(\.dark\) #main-content \[data-hero\] \{\s*background-image: linear-gradient/);
   });
 });
+
+describe('/home layout (docs §184)', () => {
+  const page = readFileSync('src/app/home/page.tsx', 'utf8');
+  it('keeps the reader’s column at 340px or more, two to one beside the wall', () => {
+    expect(page).toMatch(/xl:grid-cols-\[minmax\(0,2fr\)_minmax\(340px,1fr\)\]/);
+  });
+  it('holds the page to 1440px, centred', () => {
+    expect(page).toMatch(/mx-auto grid w-full max-w-\[1440px\]/);
+  });
+});

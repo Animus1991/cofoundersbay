@@ -278,10 +278,15 @@ function Home() {
           contents` and the order utilities keep the one-column priority
           order: hero, in progress, waiting, steps, people, composer and wall,
           events. */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3" data-home-page="">
+      {/* Two columns from xl, 2:1, and the reader's column never under 340px:
+          at 1280 it was 311px and the people card ran to 532px, each row
+          wrapped two or three times. The page is no wider than 1440px and
+          centred, so a line on a wide screen stays near 120 characters
+          rather than 135 (the owner, docs §184). */}
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]" data-home-page="">
         {/* The greeting leads the brand card: one «Καλημέρα, …», the one-line
             purpose, the question field and three starting points (docs §131.2). */}
-        <div className="order-1 min-w-0 xl:col-span-3">
+        <div className="order-1 min-w-0 xl:col-span-2">
           <HomeAskHero
             role={audience === 'org' ? 'incubator' : audience}
             hero
@@ -295,7 +300,7 @@ function Home() {
             with the page until its last card shows and holds there
             (`useStickyTop`). As an inner scroller it hid the events list at
             1280×800 and 1440×900. */}
-        <div ref={sideRef} className="contents xl:sticky xl:top-[var(--sticky-top,5rem)] xl:col-start-3 xl:row-start-2 xl:flex xl:flex-col xl:gap-6 xl:self-start" data-home-side="">
+        <div ref={sideRef} className="contents xl:sticky xl:top-[var(--sticky-top,5rem)] xl:col-start-2 xl:row-start-2 xl:flex xl:flex-col xl:gap-6 xl:self-start" data-home-side="">
           {/* The one thing in progress, straight under the hero on a phone.
               One row, one verb. */}
           {continuation ? (
@@ -344,7 +349,7 @@ function Home() {
         </div>
         {/* The wall: compose, then what is happening around you — with the
             assistant's one offer as its lead on the For you view (docs §173). */}
-        <div className="order-6 min-w-0 space-y-6 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+        <div className="order-6 min-w-0 space-y-6 xl:col-span-1 xl:col-start-1 xl:row-start-2">
           <FeedPostComposer onPost={publish} />
           <HomeFeedSection
             people={people}
