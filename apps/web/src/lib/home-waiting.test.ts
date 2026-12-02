@@ -1,6 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeWaitingRows } from './home-waiting';
+import { dedupeWaitingRows, waitingTotal } from './home-waiting';
 import type { TodayRow } from '@/components/dashboard/HomeToday';
+
+const counted = (key: string, count?: number): TodayRow => ({
+  key,
+  href: '/x',
+  glyph: 'bell',
+  en: key,
+  el: key,
+  ...(count !== undefined ? { count } : {}),
+  ask: { en: key, el: key },
+});
+
+describe('how many things wait on the reader (docs §174)', () => {
+  it('adds each row’s own count, and counts a row without one as one thing', () => {
+    expect(waitingTotal([counted('commitment', 2), counted('now-intros', 1), counted('follow-up')], [])).toBe(4);
+  });
+
+  it('counts a notification once: not again when another row already counts it', () => {
+    const rows = [counted('commitment', 2), counted('now-intros', 1), counted('now-messages', 1), counted('now-notifications', 3)];
+    const unread = [{ type: 'connection' }, { type: 'message' }, { type: 'event_rsvp' }];
+    // 2 + 1 + 1, and of the three notifications only the RSVP is new.
+    expect(waitingTotal(rows, unread)).toBe(5);
+  });
+
+  it('keeps a notification whose row is not on the list', () => {
+    const rows = [counted('commitment', 2), counted('now-notifications', 2)];
+    expect(waitingTotal(rows, [{ type: 'connection_request' }, { type: 'message' }])).toBe(4);
+  });
+
+  it('takes no notification for a duplicate before the notifications are read', () => {
+    expect(waitingTotal([counted('now-intros', 1), counted('now-notifications', 2)], undefined)).toBe(3);
+  });
+
+  it('never counts below zero', () => {
+    expect(waitingTotal([counted('now-intros', 1), counted('now-notifications', 1)], [{ type: 'connection' }, { type: 'connection' }])).toBe(1);
+  });
+});
 
 const row = (key: string, milestoneId?: string): TodayRow => ({
   key,

@@ -81,15 +81,19 @@ export function HomeAssistantSuggestion({ people, shownAbove, connectionOf, clas
   return (
     <section aria-labelledby="home-suggestion" data-home-suggestion={suggestion.id} className={className}>
       <Card className="border-primary-muted bg-primary-subtle">
-        <CardContent className="space-y-3">
-          <p id="home-suggestion" className="flex items-center gap-2 text-sm font-medium text-primary-accessible">
-            <span data-keep-icon="" className="inline-flex" aria-hidden="true"><CfbGlyph name="spark" className="icon-sm" /></span>
-            <BilingualText en="The assistant suggests" el="Ο βοηθός προτείνει" compact />
-          </p>
-          <p className="card-body text-foreground">
-            <BilingualText en={suggestion.en} el={suggestion.el} wrap />
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
+        {/* One band (docs §174): what the assistant offers, and its two
+            answers at the right where the column is wide; stacked below. */}
+        <CardContent className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p id="home-suggestion" className="flex items-center gap-2 text-sm font-medium text-primary-accessible">
+              <span data-keep-icon="" className="inline-flex" aria-hidden="true"><CfbGlyph name="spark" className="icon-sm" /></span>
+              <BilingualText en="The assistant suggests" el="Ο βοηθός προτείνει" compact />
+            </p>
+            <p className="card-body text-foreground">
+              <BilingualText en={suggestion.en} el={suggestion.el} wrap />
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button
               size="sm"
               onClick={() => {

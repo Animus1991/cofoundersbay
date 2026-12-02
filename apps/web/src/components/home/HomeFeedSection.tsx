@@ -3,7 +3,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
 import { CoverImage } from '@/components/common/CoverImage';
@@ -65,7 +64,7 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
         className="group/feed block rounded-2xl focus-ring"
         aria-labelledby={`${id}-action ${id}-title`}
       >
-        <Card className="overflow-hidden sm:flex sm:items-stretch">
+        <Card className="card-interactive overflow-hidden sm:flex sm:items-stretch">
           <CardContent className="min-w-0 flex-1 space-y-3">
             <CardHead
               mark={(
@@ -76,16 +75,25 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
               )}
               title={<span id={`${id}-title`} className="transition-colors group-hover/feed:text-primary-accessible">{item.title}</span>}
               subtitle={subtitle}
-              meta={<BilingualText en={item.why.en} el={item.why.el} compact wrap />}
+              // When it happened is part of why it is here: «Από ιδρυτή που
+              // ακολουθείτε · πριν 2 ημ.». Two grey words in the corner read as
+              // one phrase (docs §174).
+              meta={(
+                <>
+                  <BilingualText en={item.why.en} el={item.why.el} compact wrap />
+                  {item.when ? <> · <span className="whitespace-nowrap"><RelativeTime date={item.when} format={formatRelativeTime} /></span></> : null}
+                </>
+              )}
+              asideStays
               aside={(
                 <span className="flex items-center gap-3">
-                  {item.when ? <span className="whitespace-nowrap text-xs card-meta text-muted-foreground"><RelativeTime date={item.when} format={formatRelativeTime} /></span> : null}
-                  {/* The whole card is the link, so its action is the words
-                      and an arrow, not a framed button inside a frame
-                      (docs §172, §173): eight of those stood on one screen. */}
-                  <span id={`${id}-action`} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors group-hover/feed:text-primary-accessible" data-feed-action="">
+                  {/* The whole card is the link, so its action is the word
+                      alone: not a framed button inside a frame (docs §172,
+                      §173), and no arrow (the owner, docs §174). On a phone
+                      the card is plainly the thing to tap; the word stays for
+                      a screen reader and the title keeps the width. */}
+                  <span id={`${id}-action`} className="whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors group-hover/feed:text-primary-accessible max-sm:sr-only" data-feed-action="">
                     <BilingualText en={item.action.en} el={item.action.el} compact />
-                    <span data-keep-icon="" className="inline-flex" aria-hidden="true"><ArrowRight className="icon-sm transition-transform group-hover/feed:translate-x-0.5" /></span>
                   </span>
                 </span>
               )}

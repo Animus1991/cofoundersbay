@@ -74,7 +74,9 @@ export function FeedPostComposer({ onPost }: Props) {
     // The writer's mark beside the field; the type, attachments and Post sit
     // under it on the card's own edge, not indented beside the avatar.
     <Card>
-      <CardContent className="space-y-3">
+      {/* A slim bar at rest: the line and its face, 16px above and below
+          (docs §174). `!` because .card-comfortable outranks a plain p-*. */}
+      <CardContent className="space-y-3 sm:!py-4">
         <div className="flex gap-3">
           {/* The writer's avatar wears their role's ring and tint, as on
               every person card (B2.2). */}

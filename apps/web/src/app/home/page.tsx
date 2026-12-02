@@ -16,7 +16,7 @@ import { HomeEventList } from '@/components/home/HomeEventList';
 import { HomeAssistantSuggestion } from '@/components/home/HomeAssistantSuggestion';
 import { SectionLink } from '@/components/home/SectionLink';
 import { useTodayRows } from '@/components/dashboard/HomeToday';
-import { dedupeWaitingRows } from '@/lib/home-waiting';
+import { dedupeWaitingRows, waitingTotal } from '@/lib/home-waiting';
 import { HomeFeedSection } from '@/components/home/HomeFeedSection';
 import { HomePeople } from '@/components/home/HomePeople';
 import { FeedPostComposer } from '@/components/feed/FeedPostComposer';
@@ -29,7 +29,7 @@ import { useConnectionWith } from '@/hooks/useConnectionWith';
 import { useFeedPublish } from '@/hooks/useFeedPublish';
 import { useStickyTop } from '@/hooks/useStickyTop';
 import { useStoredUser } from '@/hooks/useStoredUser';
-import { getMeProfile, getRecommendations } from '@/lib/api';
+import { getMeProfile, getRecommendations, listNotifications } from '@/lib/api';
 import { viewerFacts } from '@/lib/match-explain';
 import { usePageControls, usePageList } from '@/lib/page-controls';
 import { qk, queryKeys } from '@/lib/query-keys';
@@ -70,6 +70,16 @@ function Home() {
   const { rows } = useTodayRows();
   const continuation = useHomeContinuation();
   const waitingRows = dedupeWaitingRows(rows, continuation?.kind === 'milestone' ? continuation.id : null);
+  // The unread notifications, only to tell which of them another row already
+  // counts (docs §174). Under the notifications key, so marking one read
+  // anywhere refreshes this too.
+  const unreadNotes = useQuery({
+    queryKey: qk('notifications', 'unread', 'home'),
+    queryFn: () => listNotifications({ unread: true, limit: 50 }),
+    enabled: waitingRows.some((row) => row.key === 'now-notifications'),
+    staleTime: 60_000,
+    retry: 0,
+  });
   const profileQuery = useQuery({ queryKey: queryKeys.me.profile(), queryFn: getMeProfile, staleTime: 60_000, retry: 0 });
   const { data: profile, isLoading: profileLoading } = profileQuery;
   // The key /matches and the founder dashboard read, so the three lists agree.
@@ -97,6 +107,9 @@ function Home() {
 
   // A brand-new account's welcome notice is not something waiting on them.
   const waiting = waitingRows.length;
+  // The title counts things, each once (the owner's choice, docs §174): the
+  // rows' own counts, and only the notifications no other row counts.
+  const waitingThings = waitingTotal(waitingRows, unreadNotes.data?.notifications);
   const showWaiting = waitingRows.some((row) => row.key !== 'now-notifications') || (waiting > 0 && !showSteps);
   const visibleWaiting = waitingRows.slice(0, WAITING_ON_TOP);
 
@@ -300,7 +313,7 @@ function Home() {
                     <div className="flex min-w-0 items-center gap-2">
                       <SectionSticker glyph="bell" tint="warning" />
                       <h2 id="home-waiting" className="card-title">
-                        <BilingualText en={`${waiting} ${waiting === 1 ? 'thing is' : 'things are'} waiting on you`} el={waiting === 1 ? 'Σας περιμένει 1 πράγμα' : `Σας περιμένουν ${waiting} πράγματα`} compact wrap />
+                        <BilingualText en={`${waitingThings} ${waitingThings === 1 ? 'thing is' : 'things are'} waiting on you`} el={waitingThings === 1 ? 'Σας περιμένει 1 πράγμα' : `Σας περιμένουν ${waitingThings} πράγματα`} compact wrap />
                       </h2>
                     </div>
                     {waiting > WAITING_ON_TOP ? (
