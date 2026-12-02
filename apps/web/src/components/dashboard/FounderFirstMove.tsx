@@ -143,7 +143,7 @@ export function FounderFirstMove({
           <CardTitle id="founder-first-move-title">
             <BilingualText en="Who does your startup need?" el="Ποιον χρειάζεται η startup σας;" wrap />
           </CardTitle>
-          <CardDescription className="max-w-prose">
+          <CardDescription>
             <BilingualText
               en="Post one need card. People who fit answer it, and you choose whom to talk to. Nothing is promised until both of you confirm the terms."
               el="Δημοσιεύστε μία κάρτα ανάγκης. Όσοι ταιριάζουν απαντούν και εσείς επιλέγετε με ποιον θα μιλήσετε. Τίποτα δεν υπόσχεται κανείς πριν επιβεβαιώσετε και οι δύο τους όρους."

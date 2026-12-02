@@ -544,7 +544,7 @@ export default function MarketplacePage() {
                 {filtered.length === 0 && (
                   <div className="flex flex-col items-start py-16 text-left">
                     <p className="card-title text-foreground"><BilingualText en="No services found" el="Δεν βρέθηκαν υπηρεσίες" compact /></p>
-                    <p className="card-body mt-1 max-w-prose text-muted-foreground">
+                    <p className="card-body mt-1 text-muted-foreground">
                       {search.trim() || selectedCategory !== 'All' || availableOnly ? (
                         <BilingualText
                           en={`Nothing matched ${[

@@ -765,7 +765,7 @@ export default function ProfilePage() {
                   <p className="text-sm font-medium text-foreground">
                     <BilingualText en={profileEn('showcase_title')} el={profileEl('showcase_title')} />
                   </p>
-                  <p className="card-body mt-1 max-w-prose text-muted-foreground">
+                  <p className="card-body mt-1 text-muted-foreground">
                     <BilingualText en={profileEn('showcase_desc')} el={profileEl('showcase_desc')} />
                   </p>
                 </div>

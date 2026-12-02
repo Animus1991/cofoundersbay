@@ -67,3 +67,10 @@ describe('calm reading', () => {
     }
   });
 });
+
+describe('text in a card (docs §180)', () => {
+  it('runs the card’s full width', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/:where\(main \[data-surface='card'\] :is\(p, \.card-body\)\) \{\s*max-width: none;/);
+  });
+});

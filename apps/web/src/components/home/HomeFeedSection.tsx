@@ -98,7 +98,7 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
                 </span>
               )}
             />
-            {item.body ? <p className={cn('card-body line-clamp-3 max-w-[80ch] first-letter:uppercase sm:ps-14', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
+            {item.body ? <p className={cn('card-body line-clamp-3 first-letter:uppercase sm:ps-14', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
           </CardContent>
           <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />
         </Card>

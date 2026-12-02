@@ -526,7 +526,7 @@ export default function HelpPage() {
               }
               title={<BilingualText en="Still need help?" el="Χρειάζεστε ακόμα βοήθεια;" compact />}
             />
-            <p className="card-body max-w-prose text-muted-foreground">
+            <p className="card-body text-muted-foreground">
               <BilingualText en="Can&apos;t find what you&apos;re looking for? Our support team typically responds within 24 hours." el="Δεν βρίσκετε αυτό που ψάχνετε; Η ομάδα υποστήριξης απαντά συνήθως μέσα σε 24 ώρες." wrap />
             </p>
             <div className="flex flex-wrap gap-3">
