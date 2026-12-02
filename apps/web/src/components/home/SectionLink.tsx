@@ -7,11 +7,13 @@ import { BilingualText } from '@/components/common/BilingualText';
  * arrow (docs §143). In the Studio theme a link is ink like the text around
  * it, so the bare word read as a label, not something to press.
  */
-export function SectionLink({ href, en, el, className, ...rest }: {
+export function SectionLink({ href, en, el, className, arrow = true, ...rest }: {
   href: string;
   en: string;
   el: string;
   className?: string;
+  /** «Όλη η ροή» goes without one (the owner, docs §176). */
+  arrow?: boolean;
 } & Record<`data-${string}`, string>) {
   return (
     <Link
@@ -20,9 +22,11 @@ export function SectionLink({ href, en, el, className, ...rest }: {
       {...rest}
     >
       <BilingualText en={en} el={el} compact />
-      <span data-keep-icon="" className="inline-flex" aria-hidden="true">
-        <ArrowRight className="icon-sm transition-transform group-hover:translate-x-0.5" />
-      </span>
+      {arrow ? (
+        <span data-keep-icon="" className="inline-flex" aria-hidden="true">
+          <ArrowRight className="icon-sm transition-transform group-hover:translate-x-0.5" />
+        </span>
+      ) : null}
     </Link>
   );
 }

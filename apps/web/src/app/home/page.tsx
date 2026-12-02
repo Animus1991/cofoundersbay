@@ -4,7 +4,7 @@ import { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Check, Circle } from 'lucide-react';
+import { Check, Circle } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CfbFigure, type CfbFigureId } from '@/components/illustrations/CfbCast';
 import { FailedLine } from '@/components/dashboard/SectionCard';
@@ -330,7 +330,6 @@ function Home() {
                             <BilingualText en={row.en} el={row.el} compact wrap />
                             {row.count ? <span className="ml-1.5 tabular-nums text-muted-foreground">{row.count}</span> : null}
                           </span>
-                          <span data-keep-icon=""><ArrowRight className="icon-sm shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
                         </Link>
                       </li>
                     ))}

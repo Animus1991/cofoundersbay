@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { DateBadge } from '@/components/common/DateBadge';
 import { SectionLink } from '@/components/home/SectionLink';
@@ -77,7 +76,6 @@ export function HomeEventList({ className }: { className?: string }) {
                         {rsvp ? <> · <BilingualText en={rsvp.en} el={rsvp.el} compact /></> : null}
                       </span>
                     </span>
-                    <span data-keep-icon=""><ArrowRight className="icon-sm shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
                   </Link>
                 </li>
               );
