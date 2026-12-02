@@ -68,7 +68,7 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
           <CardContent className="min-w-0 flex-1 space-y-3">
             <CardHead
               mark={(
-                <Avatar className={cn('h-11 w-11 shrink-0', item.mark.square && 'rounded-xl')} data-keep-icon="">
+                <Avatar className={cn('h-10 w-10 shrink-0', item.mark.square && 'rounded-xl')} data-keep-icon="">
                   {item.mark.src ? <AvatarImage src={item.mark.src} alt="" className={item.mark.square ? 'rounded-xl' : undefined} /> : null}
                   <AvatarFallback className={cn('bg-primary/10 font-semibold text-primary-accessible', item.mark.square && 'rounded-xl')}>{initialsOf(item.mark.name)}</AvatarFallback>
                 </Avatar>
@@ -98,7 +98,7 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
                 </span>
               )}
             />
-            {item.body ? <p className={cn('card-body line-clamp-3 first-letter:uppercase sm:ps-14', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
+            {item.body ? <p className={cn('card-body line-clamp-3 first-letter:uppercase sm:ps-[3.25rem]', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
           </CardContent>
           <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />
         </Card>

@@ -278,7 +278,7 @@ function Home() {
           contents` and the order utilities keep the one-column priority
           order: hero, in progress, waiting, steps, people, composer and wall,
           events. */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3" data-home-page="">
         {/* The greeting leads the brand card: one «Καλημέρα, …», the one-line
             purpose, the question field and three starting points (docs §131.2). */}
         <div className="order-1 min-w-0 xl:col-span-3">

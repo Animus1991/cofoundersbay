@@ -18,6 +18,7 @@ export function SectionLink({ href, en, el, className, arrow = true, ...rest }: 
   return (
     <Link
       href={href}
+      data-section-link=""
       className={`tap-extend-y group inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary-accessible hover:underline ${className ?? ''}`}
       {...rest}
     >

@@ -5626,3 +5626,56 @@ html:not(.dark) #main-content [data-hero] {
 :where(main [data-surface='card'] :is(p, .card-body)) {
   max-width: none;
 }
+
+/* ── Home's type scale (the owner, docs §182) ──────────────────────────────
+   The greeting, then three steps: titles, body, secondary. Home showed ten
+   sizes, several a few tenths of a pixel apart, which read as unevenness,
+   not hierarchy. Every size here is one the platform already had; nothing
+   grows except to join its step (13.49 → 13.86 body, 12.24 → 12.87 month).
+   On a phone, body and secondary are one size, as the card ladder already
+   had them. Scoped to /home; the other pages follow one by one. */
+[data-home-page] {
+  --home-title: 13.582px;
+  --home-body: 12.663px;
+  --home-small: 12.663px;
+}
+@media (min-width: 1024px) {
+  [data-home-page] {
+    --home-title: 14.6501px;
+    --home-body: 13.8558px;
+    --home-small: 12.8661px;
+  }
+}
+/* Titles: section and card titles (already here), people's names, an
+   event's day. */
+#main-content [data-home-page] :is(.card-title, [data-home-people] .person-name, [data-home-events] [data-card-mark] span.font-bold) {
+  font-size: var(--home-title) !important;
+}
+#main-content [data-home-page] [data-home-events] [data-card-mark] span.font-bold {
+  font-weight: 600 !important;
+}
+/* Body: what is read — the hero's sentence, the fields, posts, the
+   suggestion, list rows, the thing in progress. */
+#main-content [data-home-page] :is(
+  [data-testid='home-hero-purpose'],
+  textarea,
+  [data-feed-body],
+  [data-home-suggestion] .card-body,
+  [data-home-waiting] li a,
+  [data-home-events] li a .font-medium,
+  [data-testid^='home-next-title']
+) {
+  font-size: var(--home-body) !important;
+}
+/* Secondary: the line under a title, every meta line, every control's
+   label, section links, kickers, an event's month. */
+#main-content [data-home-page] :is(
+  [data-feed-item] .card-subtitle,
+  [data-section-link],
+  [data-hero] :is(button, a),
+  [data-hero] :is(button, a) :is(span, p):not([class~='text-2xs']),
+  #home-suggestion,
+  [data-home-events] [data-card-mark] span.text-\[11px\]
+) {
+  font-size: var(--home-small) !important;
+}
