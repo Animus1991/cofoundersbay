@@ -55,7 +55,6 @@ function Field({
     <div data-card-field={tone} className={className}>
       <dt className={cn(
         'flex items-center gap-1.5 text-xs card-meta font-medium text-muted-foreground',
-        tone === 'offer' && 'text-primary-accessible',
       )}>
         {icon ? (
           <span className={cn(
@@ -73,7 +72,7 @@ function Field({
           tone === 'meta' ? 'text-xs card-meta text-muted-foreground' : 'card-body',
           tone === 'aside' && 'text-foreground',
           tone === 'lead' && 'font-medium text-foreground',
-          tone === 'offer' && 'font-medium text-primary-accessible',
+          tone === 'offer' && 'text-foreground',
         )}
       >
         {children}
@@ -165,7 +164,7 @@ export function NeedCard({
     </Field>
   ) : null;
   const offerSpec = (
-    <div data-need-card-spec="" className="mt-1 overflow-hidden rounded-lg border border-border/60">
+    <div data-need-card-spec="" className="mt-1.5">
       {/* One row of cells needs ~140px each; the card's own width decides,
           not the viewport — a compact card in a two-column wall at ~470px
           hands a ~105px cell "Συνιδρυτής, εμπορικός τομέας" and it crumbles,
@@ -173,17 +172,17 @@ export function NeedCard({
           The spreading card's strip sits in the 8/12 cell (~65% of the
           card), so it asks for ~860px of card for the same room. */}
       <dl className={cn(
-        'grid grid-cols-2 gap-px bg-border/60',
+        'grid grid-cols-2 gap-x-6 gap-y-3',
         compact && spread
           ? '[@container(min-width:860px)]:grid-flow-col [@container(min-width:860px)]:auto-cols-fr'
           : '[@container(min-width:560px)]:grid-flow-col [@container(min-width:560px)]:auto-cols-fr',
       )}>
         {offerTerms.map((term) => (
-          <div key={term.label.en} className="bg-card px-3 py-2">
-            <dt className="text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+          <div key={term.label.en} className="min-w-0">
+            <dt className="text-xs card-meta text-muted-foreground">
               <BilingualText en={term.label.en} el={term.label.el} compact />
             </dt>
-            <dd className="card-body mt-0.5 font-medium">{term.value}</dd>
+            <dd className="card-body mt-0.5 font-medium text-foreground">{term.value}</dd>
           </div>
         ))}
       </dl>
@@ -238,7 +237,7 @@ export function NeedCard({
           </div>
           <div className="min-w-0 space-y-1.5 lg:col-span-8 lg:-mt-3">
             <div className="flex items-center justify-between gap-2" data-card-field="offer">
-              <p className="flex items-center gap-1.5 text-xs card-meta font-medium text-primary-accessible">
+              <p className="flex items-center gap-1.5 text-xs card-meta font-medium text-muted-foreground">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-status-success-bg text-status-success" aria-hidden="true">
                   <Gift className="h-3 w-3" />
                 </span>
@@ -277,7 +276,7 @@ export function NeedCard({
               loses the eye on the way back (the reason the card-body
               measure exists), so the wide card gives each half its own
               column. A compact card in a grid cell stacks. */}
-          <dl className={cn('space-y-3', !compact && 'xl:grid xl:grid-cols-12 xl:gap-x-5 xl:gap-y-3 xl:space-y-0')}>
+          <dl className={cn('space-y-3', !compact && 'max-w-[1100px] space-y-5')}>
             {!compact && (card.exists || card.goal) ? (
               <div
                 data-need-card-group="context"
