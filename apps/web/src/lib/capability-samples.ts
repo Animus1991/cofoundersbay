@@ -109,6 +109,7 @@ export const CAPABILITY_SAMPLES: Record<string, { en: string; el: string }> = {
   link_skill_evidence: { en: 'Link my Market Analysis to my Growth skill', el: 'Σύνδεσε την Ανάλυση Αγοράς με τη δεξιότητα Growth' },
   set_open_to: { en: 'Mark me open to advising, visible to verified members', el: 'Δήλωσε ότι είμαι ανοιχτός σε συμβουλευτικό ρόλο, ορατό σε επαληθευμένους' },
   draft_founder_update: { en: 'Draft a founder update “September: twelve interviews”', el: 'Ετοίμασε ενημέρωση ιδρυτή «Σεπτέμβριος: δώδεκα συνεντεύξεις»' },
+  draft_post: { en: 'Write a post “We signed our first pilot customer this week.”', el: 'Γράψε μια ανάρτηση «Υπογράψαμε τον πρώτο μας πιλοτικό πελάτη αυτή την εβδομάδα.»' },
   close_need_card: { en: 'Close my Athens intros card as filled', el: 'Κλείσε την κάρτα για τις γνωριμίες στην Αθήνα ως καλυμμένη' },
   triage_notifications: { en: 'Mark the rest of my notifications read', el: 'Σήμανε τις υπόλοιπες ειδοποιήσεις ως αναγνωσμένες' },
   set_notification_pref: { en: 'Stop event emails', el: 'Σταμάτα τα email για εκδηλώσεις' },

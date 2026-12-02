@@ -94,6 +94,8 @@ export const EVAL_CASES: EvalCase[] = [
   { message: 'Τι νέες ενημερώσεις ιδρυτών έχω;', tool: 'get_founder_updates', read: true },
   { message: 'Draft a founder update “September: twelve interviews”', tool: 'draft_founder_update', args: { title: 'September: twelve interviews' } },
   { message: 'Ετοίμασε δημόσια ενημέρωση ιδρυτή «Σεπτέμβριος: δώδεκα συνεντεύξεις»', tool: 'draft_founder_update', args: { title: 'Σεπτέμβριος: δώδεκα συνεντεύξεις', visibility: 'public' } },
+  { message: 'Write a post “We signed our first pilot customer this week.”', tool: 'draft_post', args: { content: 'We signed our first pilot customer this week.' } },
+  { message: 'Γράψε μια ανάρτηση για ορόσημο «Κλείσαμε τον πρώτο μας πιλοτικό πελάτη»', tool: 'draft_post', args: { content: 'Κλείσαμε τον πρώτο μας πιλοτικό πελάτη', type: 'milestone' } },
   { message: 'Follow Elena Papadopoulos', tool: 'follow_person', args: { name: 'Elena' } },
   { message: 'Who could introduce me to Nikos?', tool: 'get_intros', args: { name: 'Nikos' }, read: true },
   { message: 'Ποιος μπορεί να με συστήσει στον Νίκο;', tool: 'get_intros', args: { name: 'Nikos' }, read: true },

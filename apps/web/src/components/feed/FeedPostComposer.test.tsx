@@ -7,6 +7,22 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const box = () => screen.getByRole('textbox', { name: /Write a post/ }) as HTMLTextAreaElement;
 
 describe('FeedPostComposer', () => {
+  it('takes the assistant’s draft: the words, the kind and a notice, and posts nothing by itself (docs §173)', async () => {
+    window.sessionStorage.setItem('cfb_form_draft:post', JSON.stringify({ fields: { content: 'We signed our first pilot.', type: 'question' }, at: Date.now() }));
+    const onPost = vi.fn();
+    render(<FeedPostComposer onPost={onPost} />);
+    await waitFor(() => expect(box().value).toBe('We signed our first pilot.'));
+    expect(screen.getByRole('button', { name: /Question\. Ερώτηση/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('status').textContent).toMatch(/The assistant filled in 2 fields/);
+    expect(onPost).not.toHaveBeenCalled();
+  });
+
+  it('reads as a field by its soft fill, one line at rest', () => {
+    render(<FeedPostComposer onPost={vi.fn()} />);
+    expect(box().className).toMatch(/bg-muted\/60/);
+    expect(box().getAttribute('rows')).toBe('1');
+  });
+
   it('offers all five types with bilingual names and posts the chosen one', async () => {
     const onPost = vi.fn();
     render(<FeedPostComposer onPost={onPost} />);

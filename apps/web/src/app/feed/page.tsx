@@ -325,7 +325,7 @@ export default function FeedPage() {
     initialPageParam: 0,
     // "Following" asked for exactly what "All" asked for and showed the same
     // list; "My network" now asks for posts by the reader's connections and
-    // the people they follow (docs §88, §172).
+    // the people they follow (docs §88, §173).
     queryFn: ({ pageParam }) => getPersonalizedFeed({
       limit: PAGE_SIZE,
       offset: pageParam as number,

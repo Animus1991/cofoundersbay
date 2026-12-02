@@ -168,7 +168,7 @@ export const HOME_ASK: Record<HomeRole, { scopes: HomeAskScope[]; actions: HomeA
     scopes: [
       ALL,
       { id: 'applications', en: 'Applications', el: 'Αιτήσεις', leadEn: 'About programme applications', leadEl: 'Για τις αιτήσεις στα προγράμματα' },
-      { id: 'cohorts', en: 'Cohorts', el: 'Κοόρτεις', leadEn: 'About my cohorts', leadEl: 'Για τις κοόρτεις' },
+      { id: 'cohorts', en: 'Cohorts', el: 'Κύκλοι', leadEn: 'About my cohorts', leadEl: 'Για τους κύκλους' },
       { id: 'mentors', en: 'Mentors', el: 'Μέντορες', leadEn: 'About our mentors', leadEl: 'Για τους μέντορές μας' },
     ],
     actions: [
@@ -176,9 +176,9 @@ export const HOME_ASK: Record<HomeRole, { scopes: HomeAskScope[]; actions: HomeA
       // opens the page that decides them rather than asking a question it
       // would answer with something else.
       { id: 'decide', en: 'Applications to decide', el: 'Αιτήσεις για απόφαση', glyph: 'bell', href: '/org/applications' },
-      { id: 'cohort', en: 'How the cohort is doing', el: 'Πώς πάει η κοόρτη', glyph: 'chart', tool: 'get_org_cohorts', prompt: { en: 'How is the current cohort doing, and who needs help?', el: 'Πώς πάει η τρέχουσα κοόρτη, και ποιος χρειάζεται βοήθεια;' } },
+      { id: 'cohort', en: 'How the cohort is doing', el: 'Πώς πάει ο κύκλος', glyph: 'chart', tool: 'get_org_cohorts', prompt: { en: 'How is the current cohort doing, and who needs help?', el: 'Πώς πάει ο τρέχων κύκλος, και ποιος χρειάζεται βοήθεια;' } },
       { id: 'capacity', en: 'Mentors with room', el: 'Μέντορες με χώρο', glyph: 'mentor', tool: 'get_mentors', prompt: { en: 'Which mentors have room for another founder?', el: 'Ποιοι μέντορες έχουν χώρο για έναν ακόμη ιδρυτή;' } },
-      WEEK('Brief me on the programme this week: applications, cohort progress and events.', 'Ενημέρωσέ με για το πρόγραμμα αυτή την εβδομάδα: αιτήσεις, πρόοδος κοόρτης και εκδηλώσεις.', 'get_org_cohorts'),
+      WEEK('Brief me on the programme this week: applications, cohort progress and events.', 'Ενημέρωσέ με για το πρόγραμμα αυτή την εβδομάδα: αιτήσεις, πρόοδος του κύκλου και εκδηλώσεις.', 'get_org_cohorts'),
       PREPARE_WEEK,
     ],
   },

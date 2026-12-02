@@ -250,7 +250,7 @@ const AREA_READ_ALIASES: Array<{ keys: string[]; tool: AreaReadId }> = [
   { keys: ['learning', 'course', 'tutorial', 'εκπαιδευτικ', 'μαθηματα', 'μαθημα'], tool: 'get_learning' },
   { keys: ['expert review*', 'αξιολογησεις ειδικ', 'αξιολογηση ειδικ', 'αξιολογησεων ειδικ'], tool: 'get_expert_reviews' },
   // The UI says «κύκλος» for a cohort; only the plural, because «κύκλος» alone is also a funding round.
-  { keys: ['cohort*', 'κοορτ', 'κυκλοι', 'κυκλους', 'κυκλων'], tool: 'get_org_cohorts' },
+  { keys: ['cohort*', 'κοορτ', 'κυκλοι', 'κυκλους', 'κυκλων', 'κυκλος', 'κυκλου'], tool: 'get_org_cohorts' },
   {
     keys: ['organisation member*', 'organization member*', 'org member*', 'members of my organi*', 'μελη του οργανισμου', 'μελη οργανισμου'],
     tool: 'get_org_members',
@@ -597,6 +597,15 @@ export function detectReadinessDimension(message: string): string | undefined {
  * call it?" is a better answer than a wrong name. Handles the curly quotes a
  * phone keyboard produces as well as the straight ones a desktop does.
  */
+/**
+ * The words of a post, written in quotes («…», “…” or "…"). Longer than a
+ * name, and never single quotes, which an apostrophe would open (docs §173).
+ */
+export function detectQuotedPost(rawMessage: string): string | undefined {
+  const match = rawMessage.match(/[«“"]([^«»“”"]{2,1200})[»”"]/);
+  return match?.[1].trim() || undefined;
+}
+
 export function detectQuotedName(rawMessage: string): string | undefined {
   const match = rawMessage.match(/["“'«]([^"”'»]{1,100})["”'»]/);
   return match?.[1].trim() || undefined;
@@ -1298,6 +1307,13 @@ export function planCopilotTools(rawMessage: string): PlannedTool[] {
   // A founder update, like a need card, is asked for with "write" as often as "draft".
   const updateNoun = includesAny(message, ['founder update', 'investor update', 'update for my followers', 'ενημέρωση ιδρυτ', 'ενημερωση ιδρυτ', 'ενημέρωση επενδυτ', 'ενημερωση επενδυτ', 'ενημέρωση για τους ακολούθους', 'ενημερωση για τους ακολουθους']);
   const scoutNoun = includesAny(message, ['scout brief', 'brief for the scout', 'σημείωμα ανιχνευτ', 'σημειωμα ανιχνευτ']);
+  // A post on the feed (docs §173): its words in quotes. Without them there
+  // is nothing to put in the composer, so the request stays with the model.
+  const postWords = detectQuotedPost(rawMessage);
+  const postNoun = Boolean(postWords) && (
+    includesWord(message, ['post'])
+    || includesAny(message, ['ανάρτησ', 'αναρτησ', 'στη ροή', 'στη ροη', 'on the feed', 'to the feed'])
+  );
   // The listings other members search: a mentor's and a service provider's.
   // Checked before the personal profile, whose nouns ("headline") they share.
   const mentorListingNoun = includesAny(message, [
@@ -1321,7 +1337,9 @@ export function planCopilotTools(rawMessage: string): PlannedTool[] {
       'review asked of me', 'asked of me', 'my review for', 'my review of', 'the review for', 'review i was asked',
       'αξιολόγηση που μου ζήτησ', 'αξιολογηση που μου ζητησ', 'αξιολόγηση για τ', 'αξιολογηση για τ', 'κριτική για τ', 'κριτικη για τ',
     ]);
-  const draftKind = programApplicationNoun && draftVerb
+  const draftKind = postNoun && (needCardVerb || includesAny(message, ['share', 'μοιράσου', 'μοιρασου', 'δημοσίευσε', 'δημοσιευσε', 'ανάρτησε', 'αναρτησε']))
+    ? 'draft_post'
+    : programApplicationNoun && draftVerb
     ? 'draft_program_application'
     : reviewNoun && needCardVerb
     ? 'draft_expert_review'
@@ -1346,6 +1364,18 @@ export function planCopilotTools(rawMessage: string): PlannedTool[] {
           : includesAny(message, ['headline', 'bio', 'my profile', 'τίτλο μου', 'τιτλο μου', 'βιογραφικ', 'προφίλ μου', 'προφιλ μου'])
             ? 'draft_profile'
             : null;
+  if (draftKind === 'draft_post' && postWords) {
+    const type = includesAny(message, ['milestone', 'ορόσημ', 'οροσημ'])
+      ? 'milestone'
+      : includesAny(message, ['question', 'ερώτησ', 'ερωτησ'])
+        ? 'question'
+        : includesAny(message, ['announcement', 'ανακοίνωσ', 'ανακοινωσ'])
+          ? 'announcement'
+          : includesAny(message, ['achievement', 'επίτευγμ', 'επιτευγμ'])
+            ? 'achievement'
+            : undefined;
+    add('draft_post', { content: postWords, ...(type ? { type } : {}) });
+  }
   if (draftKind === 'draft_program_application') {
     const programTitle = detectApplicationProgramTitle(rawMessage);
     add('draft_program_application', programTitle ? { programTitle } : {});
@@ -1419,6 +1449,9 @@ export function planCopilotTools(rawMessage: string): PlannedTool[] {
     ...(draftKind === 'draft_profile' ? ['get_profile'] : []),
     ...(draftKind === 'draft_need_card' ? ['get_commitments'] : []),
     ...(draftKind === 'draft_founder_update' ? ['get_founder_updates'] : []),
+    // A post's own words ("milestone", "customer") are its content, not a
+    // question: nothing is read for them (docs §173).
+    ...(draftKind === 'draft_post' ? tools.filter((tool) => /^(get_|search_)/.test(tool.name)).map((tool) => tool.name) : []),
     ...(draftKind === 'draft_scout_brief' ? ['get_scout'] : []),
     // "mentor", "founders", "seed" in a listing's headline are its words, not a search.
     ...(draftKind === 'draft_mentor_listing' || draftKind === 'draft_provider_listing' ? ['search_people'] : []),
@@ -1445,7 +1478,8 @@ export function planCopilotTools(rawMessage: string): PlannedTool[] {
   // The workspace summary leads short turns because it is usually the context a
   // vague question needs. A question about one area is not vague, and leading
   // "what events are coming up" with unread-message counts buries the answer.
-  if (!tools.some((t) => t.name === 'get_graph') && tools.length <= 2 && areaReads.length === 0 && !tools.some((t) => t.name === 'canvas_command')) {
+  // A post the member dictated needs no context either (docs §173).
+  if (!tools.some((t) => t.name === 'get_graph') && tools.length <= 2 && areaReads.length === 0 && !tools.some((t) => t.name === 'canvas_command' || t.name === 'draft_post')) {
     tools.unshift({ name: 'get_graph', args: {} });
   }
 

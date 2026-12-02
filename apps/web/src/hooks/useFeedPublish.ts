@@ -8,7 +8,7 @@ import { readComposedPosts } from '@/lib/feed-demo';
 import { qk } from '@/lib/query-keys';
 
 /**
- * Posting to the feed (docs §172): the API stores the post and the feed is
+ * Posting to the feed (docs §173): the API stores the post and the feed is
  * read again; the preview demo keeps it for the session (`lib/feed-demo.ts`)
  * and says so. A failed publish rejects, so the composer keeps the draft and
  * shows its own inline alert — the page must not swallow the error, which is

@@ -186,9 +186,9 @@ const PERSONAS: Array<{ icon: LucideIcon; role: Pair; headline: Pair; bullets: P
     role: { en: 'Programme', el: 'Πρόγραμμα' },
     join: 'org',
     start: { en: 'Start as an organization', el: 'Ξεκινήστε ως οργανισμός' },
-    headline: { en: 'Run your cohort', el: 'Τρέξτε την κοορτή σας' },
+    headline: { en: 'Run your cohort', el: 'Τρέξτε τον κύκλο σας' },
     bullets: [
-      { en: 'Applications, cohorts and mentors in one workspace', el: 'Αιτήσεις, κοορτές και μέντορες σε έναν χώρο' },
+      { en: 'Applications, cohorts and mentors in one workspace', el: 'Αιτήσεις, κύκλοι και μέντορες σε έναν χώρο' },
       { en: 'Events and office hours', el: 'Εκδηλώσεις και ώρες γραφείου' },
       { en: 'Your own branding and domain', el: 'Δική σας ταυτότητα και domain' },
     ],

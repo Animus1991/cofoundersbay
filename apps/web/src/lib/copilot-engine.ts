@@ -313,6 +313,8 @@ const WAVE_C_WRITES = new Set<string>([
   // The planner proposed these two with no card to show for it: the rule path
   // only rendered what is listed here.
   'draft_need_card', 'draft_founder_update',
+  // A post in the composer (docs §173).
+  'draft_post',
   // The listings members search; the planner names the headline it read.
   'draft_mentor_listing', 'draft_provider_listing',
   // A programme application note and a review asked of the reader (§111):
@@ -1057,9 +1059,12 @@ export async function runCopilotTurn(
     // Wave C writes: the declaration's own bilingual label and description,
     // with the thing it acts on named so two cards are never ambiguous.
     if (WAVE_C_WRITES.has(tool.name)) {
+      // A post is named by its first words (docs §173).
+      const postWords = tool.name === 'draft_post' && typeof tool.args?.content === 'string' ? tool.args.content.trim() : '';
       const target =
         tool.args?.groupName || tool.args?.programTitle || tool.args?.email || tool.args?.requesterName || tool.args?.investor ||
-        tool.args?.title || tool.args?.name || tool.args?.headline || tool.args?.bio || '';
+        tool.args?.title || tool.args?.name || tool.args?.headline || tool.args?.bio ||
+        (postWords.length > 60 ? `${postWords.slice(0, 57).trimEnd()}…` : postWords) || '';
       // A card with nothing to act on would only fail once confirmed; asking
       // first is the shorter path. Answering a request carries its decision
       // even without a name, and the executor asks if two people match.

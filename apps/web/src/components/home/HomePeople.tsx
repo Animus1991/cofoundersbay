@@ -19,9 +19,9 @@ import { roleRing, roleTone } from '@/lib/role-tone';
 import { cn, initialsOf } from '@/lib/utils';
 
 /**
- * People worth meeting, a few at a time (docs §116, §172): the face, what they
+ * People worth meeting, a few at a time (docs §116, §173): the face, what they
  * do, the one reason they are here, and the next step with them. Everything
- * the full list can do stays on /matches. One to a row (docs §118, §172): the
+ * the full list can do stays on /matches. One to a row (docs §118, §173): the
  * name opens the profile; in a narrow column the action sits under the words,
  * and in a wide one at the right.
  */
@@ -84,7 +84,9 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
         <BilingualText en="Sent" el="Στάλθηκε" compact />
       </Button>
     ) : state === 'connected' ? (
-      <Button size="sm" asChild>
+      // One filled action in the card: the answer someone waits on (Accept).
+      // Connect and Message are the quiet tier, as on /matches (docs §173).
+      <Button size="sm" variant="outline" asChild>
         <Link href={`/messages?to=${encodeURIComponent(person.userId)}`}>
           <BilingualText en="Message" el="Μήνυμα" compact />
         </Link>
@@ -92,6 +94,7 @@ export function HomePeople({ matches, viewer, myId, limit = 3 }: {
     ) : (
       <Button
         size="sm"
+        variant="outline"
         className="gap-1.5"
         disabled={connect.isPending}
         onClick={() => connect.mutate(person.userId)}

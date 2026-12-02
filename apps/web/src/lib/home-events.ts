@@ -2,7 +2,7 @@ import { listEvents, type EventItem } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 
 /**
- * The one upcoming-events read /home makes (docs §142, §172): the side list
+ * The one upcoming-events read /home makes (docs §142, §173): the side list
  * takes the first three, the wall the next six — one cache entry, so the
  * page asks the API once. It is deliberately not the /events catalog key,
  * which reads far more.

@@ -2309,6 +2309,34 @@ export const ACTION_DECLARATIONS = [
     confirmLabel: { en: 'Open filled composer', el: 'Άνοιγμα συμπληρωμένης σύνταξης' },
   },
   {
+    // Docs §173: the composer on Home is the page's main way to say something,
+    // and the assistant could not reach it. Like every draft, it writes the
+    // words and stops; the member posts them.
+    id: 'draft_post',
+    kind: 'mutation',
+    label: { en: 'Draft a post', el: 'Πρόχειρη ανάρτηση' },
+    description: {
+      en: 'Open the post composer on Home with the text filled in and, when asked, its kind (update, milestone, question, announcement or achievement). Posts nothing; the member reads it, changes it and presses Post.',
+      el: 'Ανοίγει τη σύνταξη ανάρτησης στην Αρχική με το κείμενο συμπληρωμένο και, όταν ζητηθεί, το είδος της (ενημέρωση, ορόσημο, ερώτηση, ανακοίνωση ή επίτευγμα). Δεν δημοσιεύει τίποτα· το μέλος τη διαβάζει, την αλλάζει και πατά Δημοσίευση.',
+    },
+    params: [
+      { name: 'content', type: 'string', required: true, description: { en: 'The text of the post, as the member would write it: first person, a few sentences, no hashtags, no figures they did not give.', el: 'Το κείμενο της ανάρτησης, όπως θα το έγραφε το μέλος: σε πρώτο πρόσωπο, σε λίγες προτάσεις, χωρίς hashtags, χωρίς νούμερα που δεν έδωσε.' } },
+      { name: 'type', type: 'string', required: false, enumValues: ['update', 'milestone', 'question', 'announcement', 'achievement'], description: { en: 'update (default), milestone, question, announcement or achievement.', el: 'update (προεπιλογή), milestone, question, announcement ή achievement.' } },
+    ],
+    writes: false,
+    invalidates: [],
+    reversal: {
+      // Nothing is written: the composer waits for the member's Post.
+      kind: 'none',
+      explanation: {
+        en: 'Nothing is posted. The composer opens with this text; you change it and post it, or leave it and nothing happens.',
+        el: 'Δεν δημοσιεύεται τίποτα. Η σύνταξη ανοίγει με αυτό το κείμενο· το αλλάζετε και το δημοσιεύετε, ή το αφήνετε και δεν γίνεται τίποτα.',
+      },
+    },
+    navigatesOnSuccess: true,
+    confirmLabel: { en: 'Open filled composer', el: 'Άνοιγμα συμπληρωμένης σύνταξης' },
+  },
+  {
     id: 'request_intro',
     kind: 'mutation',
     label: { en: 'Ask for an introduction', el: 'Αίτημα γνωριμίας' },

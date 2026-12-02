@@ -33,7 +33,9 @@ export type FormDraftId =
   // asked of the reader. Both pages are per item; the draft names the item.
   | 'program_application'
   | 'expert_review'
-  | 'investor_email';
+  | 'investor_email'
+  // Since §173: a post, in the composer on Home (and on /feed when that page is open).
+  | 'post';
 export type FormDraftFields = Record<string, string | boolean>;
 
 /** Where each draft is filled in. */
@@ -50,6 +52,7 @@ export const FORM_DRAFT_ROUTES: Record<FormDraftId, string> = {
   program_application: '/programs',
   expert_review: '/expert-reviews?tab=asked',
   investor_email: '/fundraising',
+  post: '/home',
 };
 
 const KEY = (id: FormDraftId) => `cfb_form_draft:${id}`;

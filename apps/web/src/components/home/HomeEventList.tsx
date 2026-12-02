@@ -8,11 +8,14 @@ import { DateBadge } from '@/components/common/DateBadge';
 import { SectionLink } from '@/components/home/SectionLink';
 import { SectionSticker } from '@/components/dashboard/SectionSticker';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate } from '@/lib/i18n/format';
+import { translate } from '@/lib/i18n/translate';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
+import { usePageList } from '@/lib/page-controls';
 import { homeEventSections, homeEventsQuery } from '@/lib/home-events';
 
 /**
- * The next events, in the reader's own column (docs §172): the first three of
+ * The next events, in the reader's own column (docs §173): the first three of
  * the page's one upcoming read as dated rows, like the waiting card's — the
  * rest are the wall's. The badge says the date; the line under the title says
  * the weekday, the place and the reader's answer. Hidden when nothing is on;
@@ -22,6 +25,21 @@ export function HomeEventList({ className }: { className?: string }) {
   const fmtDate = useDateFormat();
   const { data, isLoading } = useQuery(homeEventsQuery);
   const events = homeEventSections(data?.events).side;
+  // The assistant reads the events as the card says them, with the reader's
+  // answer (docs §173): «Θα πάτε» is what rsvp_event changes.
+  const rowOf = (event: (typeof events)[number], lang: 'en' | 'el') => [
+    formatDate(event.startAt, lang, { weekday: 'short', day: 'numeric', month: 'short' }),
+    event.title,
+    event.location ? (lang === 'el' ? translate('el', event.location) : event.location) : event.isOnline ? (lang === 'el' ? 'Διαδικτυακά' : 'Online') : null,
+    event.viewerRsvp === 'going' ? (lang === 'el' ? 'θα πάτε' : 'going') : event.viewerRsvp === 'interested' ? (lang === 'el' ? 'σας ενδιαφέρει' : 'interested') : null,
+  ].filter(Boolean).join(' · ');
+  usePageList(events.length > 0 ? [{
+    id: 'events_ahead',
+    labelEn: 'Coming up',
+    labelEl: 'Επόμενες εκδηλώσεις',
+    rows: events.map((event) => rowOf(event, 'en')),
+    rowsEl: events.map((event) => rowOf(event, 'el')),
+  }] : []);
   if (isLoading || events.length === 0) return null;
 
   return (
@@ -53,7 +71,9 @@ export function HomeEventList({ className }: { className?: string }) {
                       <span className="line-clamp-2 font-medium">{event.title}</span>
                       <span className="block text-xs text-muted-foreground">
                         {fmtDate(start, { weekday: 'long' })}
-                        {event.location ? ` · ${event.location}` : event.isOnline ? <> · <BilingualText en="Online" el="Διαδικτυακά" compact /></> : null}
+                        {/* The place in a node of its own, so the reader's
+                            language names it («Στέγη, Αθήνα», docs §173). */}
+                        {event.location ? <> · <span>{event.location}</span></> : event.isOnline ? <> · <BilingualText en="Online" el="Διαδικτυακά" compact /></> : null}
                         {rsvp ? <> · <BilingualText en={rsvp.en} el={rsvp.el} compact /></> : null}
                       </span>
                     </span>

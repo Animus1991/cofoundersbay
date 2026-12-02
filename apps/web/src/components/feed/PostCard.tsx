@@ -165,7 +165,7 @@ export function PostCard({
             {(post.relevanceReasons?.length ?? 0) > 0 && (
               <p className="text-xs text-muted-foreground">
                 <span className="font-medium"><BilingualText en="Why you're seeing this" el="Γιατί το βλέπετε" compact />:</span>{' '}
-                {/* The API's reasons are English; their Greek lives in feed-reasons (docs §172). */}
+                {/* The API's reasons are English; their Greek lives in feed-reasons (docs §173). */}
                 <BilingualText
                   en={(post.relevanceReasons ?? []).map((r) => feedReason(r).en).join(', ')}
                   el={(post.relevanceReasons ?? []).map((r) => feedReason(r).el).join(', ')}

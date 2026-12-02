@@ -812,6 +812,13 @@ const EXECUTORS: Record<MutationActionId, Executor> = {
       null,
     ),
   draft_founder_update: async (payload) => openDraft('founder_update', payload, ['title', 'body', 'visibility'], null),
+  // The composer is on Home and on /feed: an open /feed fills its own in place
+  // (the window event) and stays where it is (docs §173).
+  draft_post: async (payload) => {
+    const outcome = await openDraft('post', payload, ['content', 'type'], 'content');
+    const onFeed = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/feed');
+    return outcome.ok && onFeed ? { ...outcome, href: '/feed' } : outcome;
+  },
   draft_scout_brief: async (payload) => openDraft('scout_brief', payload, ['role', 'skills', 'place', 'commitment', 'stage', 'note'], 'role'),
   draft_mentor_listing: async (payload) =>
     openDraft(

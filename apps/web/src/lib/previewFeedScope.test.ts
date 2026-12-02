@@ -5,7 +5,7 @@ import { resolvePreviewApi } from './preview-api';
 type Feed = { posts?: Array<{ id: string; author: { id: string } }> };
 const ids = (path: string) => ((resolvePreviewApi(path) as Feed).posts ?? []).map((p) => p.id);
 
-describe('the demo feed’s My network scope (docs §172)', () => {
+describe('the demo feed’s My network scope (docs §173)', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     resetDemoUpdates();

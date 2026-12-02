@@ -34,7 +34,7 @@ const person = (id: string, name: string): SearchHit => ({
 
 afterEach(cleanup);
 
-describe('HomePeople rows (docs §118, §172)', () => {
+describe('HomePeople rows (docs §118, §173)', () => {
   it('lists one person per row, the name linking to the profile', () => {
     const { container } = render(<HomePeople matches={[person('u1', 'Marcus Chen'), person('u2', 'Eleni Papadopoulou')]} viewer={null} myId="me" />);
     const rows = container.querySelectorAll('[data-home-person]');

@@ -189,7 +189,7 @@ function shape(u: DemoUpdate, now: number) {
 
 const newest = (a: DemoUpdate, b: DemoUpdate) => a.ageMs - b.ageMs;
 
-/** The people the demo reader follows — the same list `/api/follows` answers (docs §172). */
+/** The people the demo reader follows — the same list `/api/follows` answers (docs §173). */
 export function previewFollowedIds(now: number): string[] {
   return load(now).follows.filter((f) => f.followerId === ME).map((f) => f.followingId);
 }

@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight } from 'lucide-react';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
 import { CoverImage } from '@/components/common/CoverImage';
@@ -23,6 +24,7 @@ import { getMeProfile, getPersonalizedFeed, listPrograms, searchProfiles, type F
 import { listCommitmentCards } from '@/lib/commitments-api';
 import { authorRelation, curateFeed, filterFeed, type FeedItem, type FeedTab } from '@/lib/home-feed';
 import { bilingualAria } from '@/lib/i18n/format';
+import { translate } from '@/lib/i18n/translate';
 import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { explainMatch, viewerFacts } from '@/lib/match-explain';
 import { choiceControl, usePageControls, usePageList } from '@/lib/page-controls';
@@ -46,6 +48,12 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
   // The whole card is one link: the words and the action line name it, so
   // there is no second, anonymous tab stop inside (docs §118).
   const id = useId();
+  const subtitle = item.place
+    ? <>{item.subtitle ? <>{item.subtitle} · </> : null}<span>{item.place}</span></>
+    : item.subtitle;
+  // What members wrote is read at the text's own ink; a line the platform
+  // composed stays quiet (docs §173).
+  const authored = item.kind === 'post' || item.kind === 'update' || item.kind === 'need';
   return (
     <article data-feed-item={item.kind}>
       {/* From sm the cover stands beside the words, the height of the card:
@@ -67,18 +75,22 @@ function FeedCard({ item, linkRef }: { item: FeedItem; linkRef?: Ref<HTMLAnchorE
                 </Avatar>
               )}
               title={<span id={`${id}-title`} className="transition-colors group-hover/feed:text-primary-accessible">{item.title}</span>}
-              subtitle={item.subtitle}
+              subtitle={subtitle}
               meta={<BilingualText en={item.why.en} el={item.why.el} compact wrap />}
               aside={(
                 <span className="flex items-center gap-3">
                   {item.when ? <span className="whitespace-nowrap text-xs card-meta text-muted-foreground"><RelativeTime date={item.when} format={formatRelativeTime} /></span> : null}
-                  <Button variant="outline" size="sm" asChild>
-                    <span id={`${id}-action`}><BilingualText en={item.action.en} el={item.action.el} compact /></span>
-                  </Button>
+                  {/* The whole card is the link, so its action is the words
+                      and an arrow, not a framed button inside a frame
+                      (docs §172, §173): eight of those stood on one screen. */}
+                  <span id={`${id}-action`} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors group-hover/feed:text-primary-accessible" data-feed-action="">
+                    <BilingualText en={item.action.en} el={item.action.el} compact />
+                    <span data-keep-icon="" className="inline-flex" aria-hidden="true"><ArrowRight className="icon-sm transition-transform group-hover/feed:translate-x-0.5" /></span>
+                  </span>
                 </span>
               )}
             />
-            {item.body ? <p className="card-body line-clamp-3 max-w-[80ch] text-muted-foreground first-letter:uppercase">{item.body}</p> : null}
+            {item.body ? <p className={cn('card-body line-clamp-3 max-w-[80ch] first-letter:uppercase', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
           </CardContent>
           <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />
         </Card>
@@ -101,7 +113,7 @@ const RELATION_WHY = {
 } as const;
 
 /**
- * What is happening around the reader — the wall (docs §172): the posts,
+ * What is happening around the reader — the wall (docs §173): the posts,
  * updates, needs, programmes and events the platform really holds, each
  * saying why it is here. The tabs keep the same list: everything, the
  * reader's network (connections and people they follow), or what
@@ -252,7 +264,8 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
         org: true,
         why: { en: 'Coming up', el: 'Έρχεται' },
         title: e.title,
-        subtitle: [fmtDate(e.startAt, { weekday: 'short', day: 'numeric', month: 'short' }), e.location].filter(Boolean).join(' · '),
+        subtitle: fmtDate(e.startAt, { weekday: 'short', day: 'numeric', month: 'short' }),
+        place: e.location ?? undefined,
         // The host's photo is a person (round); without it the mark is the
         // event's own initials, which is not a person (square, docs §124Α).
         mark: { name: e.title, src: e.host?.avatarUrl, square: !e.host?.avatarUrl },
@@ -283,7 +296,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
 
     // The reader's own posts lead, then — only on My network — that scoped
     // read's posts, then the wall's. The first copy of an id wins, and a
-    // cached tab read cannot change For you (docs §172).
+    // cached tab read cannot change For you (docs §173).
     const mergedPosts: { post: FeedPost; self: boolean }[] = [];
     const seenPosts = new Set<string>();
     for (const [source, self] of [[myPosts, true], [tab === 'network' ? networkPosts.data?.posts ?? [] : [], false], [posts.data?.posts ?? [], false]] as const) {
@@ -338,7 +351,13 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
     program: { en: 'programme', el: 'πρόγραμμα' },
     post: { en: 'post', el: 'ανάρτηση' },
   } as const;
-  const rowOf = (item: FeedItem, lang: 'en' | 'el') => [KIND[item.kind]?.[lang], item.title, item.subtitle, item.why[lang]].filter(Boolean).join(' · ');
+  const rowOf = (item: FeedItem, lang: 'en' | 'el') => [
+    KIND[item.kind]?.[lang],
+    item.title,
+    item.subtitle,
+    item.place ? (lang === 'el' ? translate('el', item.place) : item.place) : null,
+    item.why[lang],
+  ].filter(Boolean).join(' · ');
   usePageList([
     {
       id: 'around_you',

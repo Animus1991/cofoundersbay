@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * A sticky column that may be taller than the window (docs §172). It writes
+ * A sticky column that may be taller than the window (docs §173). It writes
  * `--sticky-top` on the element: the header offset while the column fits, a
  * negative offset when it does not — so the column scrolls with the page
  * until its last card is in view and holds there. The inner scroller this

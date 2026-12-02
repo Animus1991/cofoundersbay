@@ -8,11 +8,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { BilingualText } from '@/components/common/BilingualText';
+import { FormDraftNotice } from '@/components/common/FormDraftNotice';
 import { bilingualAria } from '@/lib/i18n/format';
 import { cn, initialsOf } from '@/lib/utils';
 import { roleTone } from '@/lib/role-tone';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
 import { useStoredUser } from '@/hooks/useStoredUser';
+import { useFormDraft } from '@/lib/form-draft';
 
 export type FeedPostType = 'update' | 'milestone' | 'question' | 'announcement' | 'achievement';
 
@@ -42,6 +44,15 @@ export function FeedPostComposer({ onPost }: Props) {
   const [failed, setFailed] = useState(false);
   const errorId = `${useId()}-error`;
 
+  // The assistant's draft_post fills the words and the kind; nothing is
+  // posted until the member presses Post (docs §173).
+  const draft = useFormDraft('post', (fields) => {
+    if (typeof fields.content === 'string') setContent(fields.content);
+    if (typeof fields.type === 'string' && TYPES.some((t) => t.type === fields.type)) setPostType(fields.type as FeedPostType);
+    setIsExpanded(true);
+    setFailed(false);
+  });
+
   const handleSubmit = async () => {
     if (!content.trim() || busy) return;
     setBusy(true);
@@ -50,6 +61,7 @@ export function FeedPostComposer({ onPost }: Props) {
       await onPost(content, postType);
       setContent('');
       setIsExpanded(false);
+      draft.dismiss();
     } catch (error) {
       console.error('Failed to post:', error);
       setFailed(true);
@@ -78,14 +90,23 @@ export function FeedPostComposer({ onPost }: Props) {
               onChange={(e) => { setContent(e.target.value); if (failed) setFailed(false); }}
               onFocus={() => setIsExpanded(true)}
               aria-describedby={failed ? errorId : undefined}
+              // One line at rest (two on a phone, where the invitation
+              // wraps), a writing area once opened.
+              rows={isExpanded ? 3 : 1}
               className={cn(
-                // No frame while typing (docs §172): the caret is the cue.
-                'resize-none border-0 bg-transparent px-2 py-1 -mx-2 rounded-md',
-                isExpanded ? 'min-h-[100px]' : 'min-h-[40px]',
+                // A field found by its soft fill, never a frame (docs §172,
+                // §173): one pill beside the face at rest, a writing area once
+                // opened. The caret is the focus cue.
+                'resize-none border-0 bg-muted/60 px-4 py-2.5 transition-colors hover:bg-muted/80 focus-visible:bg-muted/50',
+                isExpanded ? 'min-h-[100px] rounded-2xl' : 'min-h-[40px] rounded-[20px] max-sm:min-h-[62px]',
               )}
             />
           </div>
         </div>
+
+        {/* The words just above are what was asked for: the notice says
+            only that nothing is posted yet (docs §173). */}
+        <FormDraftNotice filled={draft.filled} onDismiss={draft.dismiss} />
 
         {failed && (
           <p id={errorId} role="alert" className="text-sm text-destructive-accessible">

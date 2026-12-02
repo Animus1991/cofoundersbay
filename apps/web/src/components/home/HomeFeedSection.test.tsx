@@ -215,7 +215,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('HomeFeedSection wall (docs §172)', () => {
+describe('HomeFeedSection wall (docs §173)', () => {
   it('mixes every wall kind, uses the feed event slice and explains the programme deadline', async () => {
     const { container } = mount();
     await screen.findByText('Founder update');

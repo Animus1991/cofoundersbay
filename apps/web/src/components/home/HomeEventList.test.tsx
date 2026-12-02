@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('HomeEventList (docs §172)', () => {
+describe('HomeEventList (docs §173)', () => {
   it('renders nothing while loading or when no events are on', () => {
     state.loading = true;
     const { container, rerender } = render(<List />);

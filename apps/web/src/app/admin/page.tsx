@@ -1139,7 +1139,7 @@ export default function AdminPage() {
             <div className="relative w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 icon-sm text-muted-foreground" />
               <Input
-                placeholder={sayOne("Search cohorts…", "Αναζήτηση κοορτών…")}
+                placeholder={sayOne("Search cohorts…", "Αναζήτηση κύκλων…")}
                 value={cohortSearch}
                 onChange={(e) => setCohortSearch(e.target.value)}
                 className="pl-9"

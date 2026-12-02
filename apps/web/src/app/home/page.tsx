@@ -50,10 +50,11 @@ const PEOPLE_ON_TOP = 3;
 const WAITING_ON_TOP = 3;
 
 /**
- * The first page (docs §118-119, §172), the same shape for every member: one
+ * The first page (docs §118-119, §173), the same shape for every member: one
  * sentence on what they came for, then — on a phone — what is in progress,
- * what waits on them, the steps while any are left, the composer and the wall
- * of what is happening around them, the people who fit, and the events ahead.
+ * what waits on them, the steps while any are left, the people who fit, the
+ * composer and the wall of what is happening around them, and the events
+ * ahead (docs §173: the people the hero promises came after the whole wall).
  * From xl the wall takes the left two-thirds and the reader's own column sits
  * at the right, sticky. The working detail is on Overview.
  */
@@ -101,6 +102,14 @@ function Home() {
 
   // What waits, as the card shows it - never more rows than the card has.
   usePageList([
+    // The one thing in progress, as its card names it (docs §173).
+    ...(continuation ? [{
+      id: 'in_progress',
+      labelEn: 'In progress',
+      labelEl: 'Σε εξέλιξη',
+      rows: [`${continuation.kind === 'board' ? 'research board' : 'milestone'} · ${continuation.title}`],
+      rowsEl: [`${continuation.kind === 'board' ? 'πίνακας έρευνας' : 'ορόσημο'} · ${continuation.title}`],
+    }] : []),
     ...(showWaiting ? [{
       id: 'waiting_on_you',
       labelEn: 'Waiting on you',
@@ -172,7 +181,7 @@ function Home() {
   );
 
   const peopleCard = (
-    <section aria-labelledby="home-people" className="order-6 min-w-0">
+    <section aria-labelledby="home-people" className="order-5 min-w-0">
       <Card>
         <CardContent className="space-y-1">
           <div className="flex items-baseline justify-between gap-3">
@@ -248,13 +257,13 @@ function Home() {
       askAi={false}
     >
       {/* The hero spans the page (docs §144); under it, two columns from xl
-          (§131.2, §142, §172): the composer and the wall on the left, the
+          (§131.2, §142, §173): the composer and the wall on the left, the
           reader's own column on the right — what is in progress, what waits,
           the steps, the people who fit, the events ahead. The right column is
           one stack of its own, so a short card there no longer stretches or
           pushes the row beside it. On a phone that stack is `display:
           contents` and the order utilities keep the one-column priority
-          order: hero, in progress, waiting, steps, composer and wall, people,
+          order: hero, in progress, waiting, steps, people, composer and wall,
           events. */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* The greeting leads the brand card: one «Καλημέρα, …», the one-line
@@ -269,7 +278,7 @@ function Home() {
             purposeEl={copy.description.el}
           />
         </div>
-        {/* Sticky from xl (docs §143, §172): taller than the window it scrolls
+        {/* Sticky from xl (docs §143, §173): taller than the window it scrolls
             with the page until its last card shows and holds there
             (`useStickyTop`). As an inner scroller it hid the events list at
             1280×800 and 1440×900. */}
@@ -322,8 +331,8 @@ function Home() {
           <HomeEventList className="order-7 min-w-0" />
         </div>
         {/* The wall: compose, then what is happening around you — with the
-            assistant's one offer as its lead on the For you view (docs §172). */}
-        <div className="order-5 min-w-0 space-y-6 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+            assistant's one offer as its lead on the For you view (docs §173). */}
+        <div className="order-6 min-w-0 space-y-6 xl:col-span-2 xl:col-start-1 xl:row-start-2">
           <FeedPostComposer onPost={publish} />
           <HomeFeedSection
             people={people}

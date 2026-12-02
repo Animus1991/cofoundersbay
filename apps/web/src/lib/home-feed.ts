@@ -1,5 +1,5 @@
 /**
- * The curated feed's order (docs §116, §172). Every source is already real: an
+ * The curated feed's order (docs §116, §173). Every source is already real: an
  * update, a person, a need, an event, a programme, a post. What the page adds
  * is the mix, so that one busy source does not fill the screen — and the tab
  * picks: everything, the reader's network, or what organisations publish.
@@ -18,6 +18,9 @@ export type FeedItem = {
   title: string;
   /** Who or what: a name, a place, a date. */
   subtitle?: string;
+  /** A place, in a node of its own after the subtitle, so the reader's
+   * language can name it («Στέγη, Αθήνα», docs §173). */
+  place?: string;
   body?: string;
   mark: { name: string; src?: string | null; square?: boolean };
   image?: string | null;

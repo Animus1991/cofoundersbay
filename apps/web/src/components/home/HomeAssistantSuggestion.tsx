@@ -38,7 +38,7 @@ export function HomeAssistantSuggestion({ people, shownAbove, connectionOf, clas
     return () => { active = false; };
   }, [needsGreek, greekReady]);
   // The page's one events read, under its key: the side list, the wall and
-  // this suggestion all share it (docs §172).
+  // this suggestion all share it (docs §173).
   const { data } = useQuery(homeEventsQuery);
   const [now] = useState(() => new Date());
   // Read after mount: storage is the browser's, and the first paint matches the server's.

@@ -3967,7 +3967,7 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
   }
   // A tag and the My network tab narrow the sample posts the way the API
   // narrows real ones: by hashtag, and to the reader's network — accepted
-  // connections and the people they follow (docs §172).
+  // connections and the people they follow (docs §173).
   if (pathname.startsWith('/api/feed/personalized')) {
     const sp = new URLSearchParams(path.split('?')[1] ?? '');
     const topics = (sp.get('topics') ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
