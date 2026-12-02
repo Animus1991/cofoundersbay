@@ -474,7 +474,7 @@ function Board() {
 
   if (cardQ.isLoading) {
     return (
-      <AppShell showHelp>
+      <AppShell readingWidth showHelp>
         <div className="space-y-6">
           <Skeleton className="h-64 w-full rounded-2xl" />
           <Skeleton className="h-40 w-full rounded-2xl" />
@@ -488,7 +488,7 @@ function Board() {
   const missing = !cardQ.isError || isMissing(cardQ.error);
   if ((!card || !card.id) && !missing) {
     return (
-      <AppShell showHelp>
+      <AppShell readingWidth showHelp>
         <div className="space-y-6 rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
           <p role="alert"><BilingualText en="This need card could not be read just now." el="Η κάρτα ανάγκης δεν διαβάστηκε αυτή τη στιγμή." wrap /></p>
           <Button size="sm" variant="outline" disabled={cardQ.isFetching} onClick={() => void cardQ.refetch()}>
@@ -500,7 +500,7 @@ function Board() {
   }
   if (!card || !card.id) {
     return (
-      <AppShell showHelp>
+      <AppShell readingWidth showHelp>
         <div className="space-y-6 rounded-xl border border-dashed border-border p-8 text-center">
           <p className="text-sm text-muted-foreground"><BilingualText en="This need card was not found." el="Η κάρτα ανάγκης δεν βρέθηκε." wrap /></p>
           <Button size="sm" variant="outline" asChild>
@@ -527,7 +527,7 @@ function Board() {
   );
 
   return (
-    <AppShell
+    <AppShell readingWidth
       showHelp
       rail={rail}
       askAi={isOwner

@@ -664,7 +664,7 @@ export default function FeedPage() {
   ];
 
   return (
-    <AppShell
+    <AppShell readingWidth
       showHelp
       rail={rail}
       actions={

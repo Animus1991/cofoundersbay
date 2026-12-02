@@ -256,6 +256,13 @@ type AppShellProps = {
   toolsInPage?: boolean;
   /** Extra class on the content wrapper */
   contentClassName?: string;
+  /**
+   * A page that is read rather than worked in (the Feed, a profile, a need
+   * card): the header and the page together held to 1440px and centred, as
+   * Home is (docs §184-185). A workspace — a board, a canvas, the inbox, a
+   * table — keeps the full width.
+   */
+  readingWidth?: boolean;
   /** Extra class on the page H1 — founder overview scales the title locally. */
   titleClassName?: string;
   /**
@@ -315,6 +322,7 @@ export function AppShell({
   fullHeight = false,
   toolsInPage = false,
   contentClassName,
+  readingWidth = false,
   titleClassName,
   titleSrOnly = false,
   askAi,
@@ -388,6 +396,7 @@ export function AppShell({
     // /matches, pitch-deck) lands on this wrapper instead — same clipping.
     <div className={cn(
       'w-full space-y-5',
+      readingWidth && 'mx-auto max-w-[1440px]',
       // A header that shows nothing (its title for screen readers only, no
       // field) still counted for `space-y`: the hero or band began 20px
       // lower than on any other page (docs §145).

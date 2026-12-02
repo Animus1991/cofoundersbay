@@ -558,7 +558,7 @@ export default function ProfilePage() {
   const zoneCity = profile?.timezone?.includes('/') ? profile.timezone.split('/').pop()!.replace(/_/g, ' ') : null;
   const sameCity = Boolean(zoneCity && profile?.location && profile.location.toLowerCase().includes(zoneCity.toLowerCase()));
   return (
-    <AppShell
+    <AppShell readingWidth
       rail={rail}
       titleSticker={{ glyph: 'profile' }}
     >
