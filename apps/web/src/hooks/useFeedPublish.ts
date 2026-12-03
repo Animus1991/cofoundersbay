@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/toast';
 import type { FeedPostAttachments } from '@/components/feed/FeedPostComposer';
-import { createFeedPost, type FeedPost } from '@/lib/api';
+import { createFeedPost, createGroupPost, type FeedPost } from '@/lib/api';
 import { DEMO_FEED_EVENT, readComposedPosts } from '@/lib/feed-demo';
 import { qk } from '@/lib/query-keys';
 
@@ -38,11 +38,20 @@ export function useFeedPublish(): { publish: (content: string, type: FeedPost['t
   }, []);
 
   const publish = async (content: string, type: FeedPost['type'], attachments?: FeedPostAttachments) => {
+    // For one of the author's groups: the group's own post (docs §190).
+    if (attachments?.groupId) {
+      await createGroupPost(attachments.groupId, { content, ...(attachments.mediaUrls?.length ? { mediaUrls: attachments.mediaUrls } : {}) });
+      await queryClient.invalidateQueries({ queryKey: qk('groups', 'posts', attachments.groupId) });
+      success('Posted in the group');
+      return;
+    }
     const { post, stored } = await createFeedPost({
       content,
       type,
       ...(attachments?.link ? { link: attachments.link } : {}),
       ...(attachments?.mediaUrls?.length ? { mediaUrls: attachments.mediaUrls } : {}),
+      ...(attachments?.visibility ? { visibility: attachments.visibility } : {}),
+      ...(attachments?.tenantId ? { tenantId: attachments.tenantId } : {}),
     });
     if (stored) {
       setComposed((before) => [post, ...before.filter((p) => p.id !== post.id)]);

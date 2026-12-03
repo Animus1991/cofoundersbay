@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   MessageCircle,
   MoreHorizontal,
   EyeOff,
   Flag,
+  Pencil,
+  Trash2,
   UserMinus,
   TrendingUp,
   Sparkles,
@@ -27,7 +30,11 @@ import {
 import { FEED_SAY_COPY } from '@/components/feed/FeedHiddenLine';
 import { PostComments } from '@/components/feed/PostComments';
 import { PostMedia } from '@/components/feed/PostMedia';
+import { PostEditor } from '@/components/feed/PostEditor';
 import { PostReactions } from '@/components/feed/PostReactions';
+import { PostText } from '@/components/social/PostText';
+import { useOwnPost } from '@/hooks/useOwnPost';
+import { useStoredUser } from '@/hooks/useStoredUser';
 import { roleRing, roleTone } from '@/lib/role-tone';
 import { BilingualText } from '@/components/common/BilingualText';
 import { bilingualAria } from '@/lib/i18n/format';
@@ -36,6 +43,22 @@ import { cn } from '@/lib/utils';
 import type { FeedPost } from '@/lib/api';
 
 type PostType = FeedPost['type'];
+
+/** Who a post is for, said on the card when it is narrower than everyone (docs §190). */
+export const AUDIENCE_COPY: Record<string, { en: string; el: string }> = {
+  connections_only: { en: 'Connections', el: 'Συνδέσεις' },
+  tenant_only: { en: 'Members of the space', el: 'Μέλη του φορέα' },
+  private: { en: 'Only me', el: 'Μόνο εγώ' },
+};
+
+/** The marks a post carries after its time: edited, and its audience when narrower. */
+export function postMarks(post: Pick<FeedPost, 'editedAt' | 'visibility'>): Array<{ key: string; en: string; el: string }> {
+  const out: Array<{ key: string; en: string; el: string }> = [];
+  if (post.editedAt) out.push({ key: 'edited', en: 'edited', el: 'επεξεργάστηκε' });
+  const audience = post.visibility ? AUDIENCE_COPY[post.visibility] : undefined;
+  if (audience) out.push({ key: 'audience', ...audience });
+  return out;
+}
 
 export const POST_TYPE_CONFIG: Record<PostType, { icon: typeof Target; color: string; label: string; labelEl: string }> = {
   update: { icon: Sparkles, color: 'text-primary-accessible', label: 'Update', labelEl: 'Ενημέρωση' },
@@ -73,8 +96,11 @@ export function PostCard({
   onNotInterested,
   onLessFromMember,
   defaultCommentsOpen = false,
+  onDeleted,
 }: {
   post: FeedPost;
+  /** Told when its author deleted it (docs §190): the post page goes back to the feed. */
+  onDeleted?: () => void;
   /** The post's own page opens its conversation (docs §189). */
   defaultCommentsOpen?: boolean;
   onLike: () => void;
@@ -91,6 +117,10 @@ export function PostCard({
   onLessFromMember?: () => void;
 }) {
   const [showComments, setShowComments] = useState(defaultCommentsOpen);
+  const [editing, setEditing] = useState(false);
+  const me = useStoredUser();
+  const own = Boolean(post.author?.id) && (post.author?.id === me?.id || post.author?.id === 'me');
+  const ownPost = useOwnPost();
   const config = POST_TYPE_CONFIG[post.type] ?? POST_TYPE_CONFIG.update;
 
   // Track view when component mounts
@@ -148,6 +178,7 @@ export function PostCard({
                 items={[
                   <span key="kind" className={config.color}><BilingualText en={config.label} el={config.labelEl} compact /></span>,
                   <RelativeTime key="time" date={post.createdAt} />,
+                  ...postMarks(post).map((m) => <span key={m.key} data-post-mark={m.key}><BilingualText en={m.en} el={m.el} compact /></span>),
                   post.personalizationScore ? (
                     <BilingualText key="match" en={`${Math.round(post.personalizationScore * 100)}% match`} el={`${Math.round(post.personalizationScore * 100)}% ταίριασμα`} compact />
                   ) : null,
@@ -163,23 +194,38 @@ export function PostCard({
                   {/* "Bookmark" and "Copy Link" were here too: the same Save and
                       Share as the buttons at the foot of this card (docs §88).
                       The reader's two choices about what they see come first
-                      (docs §188), then Report. */}
-                  {onNotInterested ? (
+                      (docs §188), then Report. The author's own post offers
+                      Edit and Delete instead (docs §190). */}
+                  {own ? (
+                    <>
+                      <DropdownMenuItem className="gap-2" onSelect={() => setEditing(true)}>
+                        <span data-keep-icon=""><Pencil className="icon-sm" aria-hidden="true" /></span>
+                        <BilingualText en="Edit" el="Επεξεργασία" compact />
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2 text-destructive-accessible" onSelect={() => void ownPost.remove(post).then((done) => { if (done) onDeleted?.(); })}>
+                        <span data-keep-icon=""><Trash2 className="icon-sm" aria-hidden="true" /></span>
+                        <BilingualText en="Delete" el="Διαγραφή" compact />
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                  {!own && onNotInterested ? (
                     <DropdownMenuItem className="gap-2" onSelect={onNotInterested}>
                       <span data-keep-icon=""><EyeOff className="icon-sm" aria-hidden="true" /></span>
                       <BilingualText en={FEED_SAY_COPY.not_interested.menu.en} el={FEED_SAY_COPY.not_interested.menu.el} compact />
                     </DropdownMenuItem>
                   ) : null}
-                  {onLessFromMember ? (
+                  {!own && onLessFromMember ? (
                     <DropdownMenuItem className="gap-2" onSelect={onLessFromMember}>
                       <span data-keep-icon=""><UserMinus className="icon-sm" aria-hidden="true" /></span>
                       <BilingualText en={FEED_SAY_COPY.less_from_member.menu.en} el={FEED_SAY_COPY.less_from_member.menu.el} compact />
                     </DropdownMenuItem>
                   ) : null}
-                  <DropdownMenuItem className="text-status-danger" onSelect={onReport}>
-                    <Flag className="icon-sm mr-2" aria-hidden="true" />
-                    <BilingualText en="Report" el="Αναφορά" compact />
-                  </DropdownMenuItem>
+                  {own ? null : (
+                    <DropdownMenuItem className="text-status-danger" onSelect={onReport}>
+                      <Flag className="icon-sm mr-2" aria-hidden="true" />
+                      <BilingualText en="Report" el="Αναφορά" compact />
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -196,7 +242,13 @@ export function PostCard({
             {/* `.eighths-text`: the post's five eighths are the zone's own
                 columns (3–7 of the card's eight), so the bound is a column
                 line, not a percentage approximation of one. */}
-            <p className="eighths-text card-body text-foreground whitespace-pre-wrap first-letter:uppercase">{post.content}</p>
+            {/* #topics, @names and web addresses can be followed (docs §190);
+                its author changes the words in place. */}
+            {editing ? (
+              <PostEditor post={post} onDone={() => setEditing(false)} className="eighths-text" />
+            ) : (
+              <PostText text={post.content} className="eighths-text card-body text-foreground first-letter:uppercase" />
+            )}
             {/* Its pictures and link, where the post is read (docs §188). */}
             <PostMedia images={post.images} link={post.link} className="eighths-text" />
           </div>
@@ -204,7 +256,9 @@ export function PostCard({
             /* Tags read as one dotted-facts row under the columns — the card's
                facts row, from the left edge, not a stacked list. */
             <div className="card-eighths-facts">
-              <FactLine items={(post.tags ?? []).map((tag) => `#${tag}`)} />
+              <FactLine items={(post.tags ?? []).map((tag) => (
+                <Link key={tag} href={`/feed?tag=${encodeURIComponent(tag)}`} className="transition-colors hover:text-primary-accessible" data-post-tag="">#{tag}</Link>
+              ))} />
             </div>
           )}
         </div>

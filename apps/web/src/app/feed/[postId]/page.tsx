@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BilingualText } from '@/components/common/BilingualText';
 import { ReportBlockModal } from '@/components/common/ReportBlockModal';
@@ -30,6 +30,7 @@ export default function FeedPostPage() {
   const params = useParams<{ postId: string }>();
   const postId = params?.postId ?? '';
   const reactions = useFeedReactions();
+  const router = useRouter();
   const [reporting, setReporting] = useState<{ id: string; name: string } | null>(null);
   const read = useQuery({
     queryKey: qk('feed', 'post', postId),
@@ -67,6 +68,7 @@ export default function FeedPostPage() {
           <PostCard
             post={post}
             defaultCommentsOpen
+            onDeleted={() => router.push('/feed')}
             onLike={() => void reactions.like(post)}
             onBookmark={() => void reactions.save(post)}
             onShare={() => void reactions.share(post)}

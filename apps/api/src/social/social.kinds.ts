@@ -108,8 +108,26 @@ export function subjectLink(kind: SocialKindName, id: string, extra: { groupId?:
   }
 }
 
+/**
+ * A member named in a post or a comment (docs §190): `@[Maria Kosta](id)`,
+ * written by the field's suggestions, read back as a link to the profile.
+ */
+export const MENTION = /@\[([^\]\n]{1,80})\]\(([\w-]{1,64})\)/g;
+
+/** The members a text names, once each, at most ten. */
+export function readMentions(text: string): Array<{ id: string; name: string }> {
+  const seen = new Map<string, string>();
+  for (const m of text.matchAll(MENTION)) if (!seen.has(m[2]) && seen.size < 10) seen.set(m[2], m[1]);
+  return [...seen].map(([id, name]) => ({ id, name }));
+}
+
+/** The text as a reader says it: `@Maria Kosta`, never the stored token. */
+export function plainText(text: string): string {
+  return text.replace(MENTION, (_m, name: string) => `@${name}`);
+}
+
 /** The first words of a text, for a notification's body or a title. */
 export function snippet(text: string, max = 160): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
+  const flat = plainText(text).replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 }

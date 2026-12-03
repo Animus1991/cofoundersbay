@@ -48,6 +48,25 @@ export function patchFeedPost(queryClient: QueryClient, postId: string, patch: (
   });
 }
 
+/**
+ * A deleted post leaves every list at once (docs §190): Home's wall, every
+ * /feed tab and page, a member's posts. The post page's own read is left;
+ * that page goes back to the feed.
+ */
+export function removeFeedPost(queryClient: QueryClient, postId: string): void {
+  queryClient.setQueriesData({ queryKey: qk('feed') }, (old: unknown) => {
+    if (!old || typeof old !== 'object') return old;
+    const drop = (posts: FeedPost[]) => posts.filter((p) => p?.id !== postId);
+    const pages = (old as InfiniteData<Page>).pages;
+    if (Array.isArray(pages)) {
+      return { ...(old as InfiniteData<Page>), pages: pages.map((page) => (page && Array.isArray(page.posts) ? { ...page, posts: drop(page.posts) } : page)) };
+    }
+    const posts = (old as Page).posts;
+    if (Array.isArray(posts)) return { ...(old as Page), posts: drop(posts) };
+    return old;
+  });
+}
+
 /** A like, toggled: the heart and its count together. */
 export const toggleLike = (post: FeedPost): FeedPost => ({ ...post, isLiked: !post.isLiked, likes: Math.max(0, post.likes + (post.isLiked ? -1 : 1)) });
 

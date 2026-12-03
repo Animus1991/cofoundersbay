@@ -611,6 +611,9 @@ export const TOAST_EL: Record<string, string> = {
   "Could not delete the comment": "Το σχόλιο δεν διαγράφηκε",
   "Could not hide the comment": "Το σχόλιο δεν κρύφτηκε",
   "Could not show the comment again": "Το σχόλιο δεν εμφανίστηκε ξανά",
+  // A post as an object of its own (docs §190).
+  "Posted in the group": "Δημοσιεύτηκε στην ομάδα",
+  "Post updated": "Η ανάρτηση ενημερώθηκε",
 };
 
 const PREFIXES = Object.keys(TOAST_EL).filter((k) => k.endsWith(':'));

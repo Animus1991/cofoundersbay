@@ -21,6 +21,11 @@ import { ReactorsDialog } from './ReactorsDialog';
  * The reaction says the kind's one word: «Συγχαρητήρια» on a milestone,
  * «Μου αρέσει» elsewhere (§189). Its count opens who reacted; the comment
  * count opens the conversation, as the Comment verb does.
+ *
+ * The verbs rest in the captions' quiet ink and take their tint on hover,
+ * focus or when on (§190): repeated under every card at full ink they
+ * outweighed the titles, and a card's one emphasised control is its own
+ * action — «Θα έρθω», «Αίτηση» — not the four that every card shares.
  */
 export function SocialFoot({
   subject,
@@ -110,7 +115,7 @@ export function SocialFoot({
             size="sm"
             onClick={onReact}
             aria-pressed={reacted}
-            className={cn('rounded-full hover:bg-status-accent-bg hover:text-status-accent', reacted && 'text-status-accent')}
+            className={cn('rounded-full text-muted-foreground hover:bg-status-accent-bg hover:text-status-accent', reacted && 'text-status-accent')}
             data-social-react={word}
           >
             <Mark className={cn('icon-sm mr-1', reacted && 'fill-current')} aria-hidden="true" />
@@ -121,12 +126,12 @@ export function SocialFoot({
             size="sm"
             aria-expanded={commentsOpen}
             onClick={onToggleComments}
-            className={cn('rounded-full hover:bg-status-info-bg hover:text-status-info', commentsOpen && 'text-status-info')}
+            className={cn('rounded-full text-muted-foreground hover:bg-status-info-bg hover:text-status-info', commentsOpen && 'text-status-info')}
           >
             <MessageCircle className="icon-sm mr-1" aria-hidden="true" />
             <BilingualText en="Comment" el="Σχόλιο" compact />
           </Button>
-          <Button variant="ghost" size="sm" onClick={onShare} className="rounded-full hover:bg-status-neutral-bg hover:text-status-neutral">
+          <Button variant="ghost" size="sm" onClick={onShare} className="rounded-full text-muted-foreground hover:bg-status-neutral-bg hover:text-status-neutral">
             <Share2 className="icon-sm mr-1" aria-hidden="true" />
             <BilingualText en="Share" el="Κοινοποίηση" compact />
           </Button>
@@ -134,7 +139,7 @@ export function SocialFoot({
             variant="ghost"
             size="sm"
             onClick={onSave}
-            className={cn('rounded-full hover:bg-status-warning-bg hover:text-status-warning', saved && 'text-status-warning')}
+            className={cn('rounded-full text-muted-foreground hover:bg-status-warning-bg hover:text-status-warning', saved && 'text-status-warning')}
             // The name carries the word on the button ("Save"), so a voice
             // user saying "Save" reaches it.
             aria-label={saved

@@ -10,8 +10,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
+import { MentionField } from '@/components/social/MentionField';
+import { PostText } from '@/components/social/PostText';
+import { toDisplay, toStored, type Mention } from '@/lib/mentions';
 import { useStoredUser } from '@/hooks/useStoredUser';
 import { bilingualAria } from '@/lib/i18n/format';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
@@ -66,13 +68,16 @@ function CommentField({ placeholder, label, busy, failed, initial = '', autoFocu
 }) {
   const me = useStoredUser();
   const sayOne = useBilingualString();
-  const [text, setText] = useState(initial);
+  // A stored comment opens with its names as the reader writes them (docs §190).
+  const [start] = useState(() => toDisplay(initial));
+  const [text, setText] = useState(start.text);
+  const [mentions, setMentions] = useState<Mention[]>(start.mentions);
   const fieldId = useId();
   const errorId = `${fieldId}-error`;
   const send = async () => {
-    const content = text.trim();
+    const content = toStored(text.trim(), mentions);
     if (!content || busy) return;
-    if (await onSend(content)) setText('');
+    if (await onSend(content)) { setText(''); setMentions([]); }
   };
   return (
     <div className="space-y-1.5">
@@ -82,21 +87,25 @@ function CommentField({ placeholder, label, busy, failed, initial = '', autoFocu
           <AvatarFallback className={cn('text-xs font-semibold', roleTone(me?.role))}>{me?.displayName ? initialsOf(me.displayName) : 'ME'}</AvatarFallback>
         </Avatar>
         <label htmlFor={fieldId} className="sr-only">{bilingualAria(label.en, label.el)}</label>
-        <Textarea
+        <div className="min-w-0 flex-1">
+        <MentionField
           id={fieldId}
           rows={1}
           value={text}
           maxLength={LIMIT}
           autoFocus={autoFocus}
-          onChange={(e) => setText(e.target.value)}
+          onValueChange={setText}
+          mentions={mentions}
+          onMentionsChange={setMentions}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void send(); }
             if (e.key === 'Escape' && onCancel) { e.preventDefault(); onCancel(); }
           }}
           aria-describedby={failed ? errorId : undefined}
           placeholder={sayOne(placeholder.en, placeholder.el)}
-          className="min-h-[36px] flex-1 resize-none rounded-[18px] border-0 bg-muted/60 px-4 py-2 transition-colors hover:bg-muted/80 focus-visible:bg-muted/50"
+          className="min-h-[36px] w-full resize-none rounded-[18px] border-0 bg-muted/60 px-4 py-2 transition-colors hover:bg-muted/80 focus-visible:bg-muted/50"
         />
+        </div>
         <Button
           type="submit"
           size="icon"
@@ -193,7 +202,7 @@ function CommentRow({ comment, word, moderator, canWrite, reply, onReply, onLike
                     </span>
                   ) : null}
                 </p>
-                <p className="card-body whitespace-pre-wrap break-words text-foreground">{comment.content}</p>
+                <PostText text={comment.content} className="card-body text-foreground" />
               </div>
               {menu.length ? <CardMoreMenu name={bilingualAria('comment', 'σχόλιο')} items={menu} className="-me-1.5 -mt-0.5 h-7 w-7 rounded-full" /> : null}
             </div>

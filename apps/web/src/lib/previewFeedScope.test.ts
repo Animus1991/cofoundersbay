@@ -18,6 +18,7 @@ describe('the demo feed’s My network scope (docs §173)', () => {
   });
 
   it('leaves the unscoped read alone', () => {
-    expect(ids('/api/feed/personalized')).toEqual(['post-1', 'post-2', 'post-3']);
+    // The demo organisation's post leads the samples since §190 (the Organisations tab).
+    expect(ids('/api/feed/personalized')).toEqual(['post-org-1', 'post-1', 'post-2', 'post-3']);
   });
 });

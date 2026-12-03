@@ -1,12 +1,27 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FeedPostComposer, readLink } from './FeedPostComposer';
 
-const uploads = vi.hoisted(() => ({ uploadFeedMedia: vi.fn() }));
+const uploads = vi.hoisted(() => ({
+  uploadFeedMedia: vi.fn(),
+  // §190: the audiences the composer offers, and the members «@» finds.
+  getFeedAudiences: vi.fn(async () => ({ spaces: [{ id: 't1', name: 'Harbor Labs' }], groups: [{ id: 'g1', name: 'Athens Founders' }] })),
+  searchProfiles: vi.fn(async () => ({ hits: [{ id: 'h1', userId: 'u-maria', displayName: 'Maria Kosta', headline: 'Founder', bio: null, location: null, role: 'founder', skillNames: [] }], total: 1 })),
+}));
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   uploadFeedMedia: uploads.uploadFeedMedia,
+  getFeedAudiences: uploads.getFeedAudiences,
+  searchProfiles: uploads.searchProfiles,
 }));
+
+/** The composer reads the author's audiences and the members it can name: a query client per test. */
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -119,5 +134,49 @@ describe('FeedPostComposer attachments (docs §188)', () => {
     await waitFor(() => expect(container.querySelectorAll('[data-composer-pictures] li')).toHaveLength(4));
     expect(screen.getByText(/at most 4 pictures/)).toBeTruthy();
     expect((screen.getByRole('button', { name: /Attach an image/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('FeedPostComposer audience and names (docs §190)', () => {
+  it('writes for the reader’s connections when asked, and names the audience on its button', async () => {
+    const onPost = vi.fn();
+    render(<FeedPostComposer onPost={onPost} />);
+    fireEvent.focus(box());
+    const audience = screen.getByRole('button', { name: /Who sees it: Everyone/ });
+    fireEvent.pointerDown(audience, { button: 0, ctrlKey: false });
+    fireEvent.keyDown(audience, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: /My connections/ }));
+    expect(screen.getByRole('button', { name: /Who sees it: My connections/ })).toBeTruthy();
+    fireEvent.change(box(), { target: { value: 'Only for my network' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Post/ }));
+    await waitFor(() => expect(onPost).toHaveBeenCalledWith('Only for my network', 'update', { visibility: 'connections_only' }));
+  });
+
+  it('offers the author’s groups, and posts into one', async () => {
+    const onPost = vi.fn();
+    render(<FeedPostComposer onPost={onPost} />);
+    fireEvent.focus(box());
+    const audience = screen.getByRole('button', { name: /Who sees it/ });
+    fireEvent.pointerDown(audience, { button: 0, ctrlKey: false });
+    fireEvent.keyDown(audience, { key: 'Enter' });
+    expect(await screen.findByRole('menuitemradio', { name: /Members of Harbor Labs/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Group: Athens Founders/ }));
+    fireEvent.change(box(), { target: { value: 'Hello group' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Post/ }));
+    await waitFor(() => expect(onPost).toHaveBeenCalledWith('Hello group', 'update', { groupId: 'g1' }));
+  });
+
+  it('names a member picked from «@» and sends the mention with the words', async () => {
+    const onPost = vi.fn();
+    render(<FeedPostComposer onPost={onPost} />);
+    fireEvent.focus(box());
+    const field = box();
+    fireEvent.change(field, { target: { value: 'Thanks @Ma', selectionStart: 10, selectionEnd: 10 } });
+    const option = await screen.findByRole('option', { name: /Maria Kosta/ });
+    fireEvent.mouseDown(option);
+    await waitFor(() => expect(box().value).toBe('Thanks @Maria Kosta '));
+    fireEvent.change(box(), { target: { value: 'Thanks @Maria Kosta for the intro' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Post/ }));
+    await waitFor(() => expect(onPost).toHaveBeenCalledWith('Thanks @[Maria Kosta](u-maria) for the intro', 'update'));
   });
 });

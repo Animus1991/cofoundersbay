@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import Link from 'next/link';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, EyeOff, Flag, UserMinus } from 'lucide-react';
+import { ArrowUp, EyeOff, Flag, Pencil, Trash2, UserMinus } from 'lucide-react';
 import { acceptsInterest, contactKinds, findPromiseClaims, INTEREST_BUDGET_COPY, NEED_CARD_LIMITS } from '@cofounderbay/shared';
 import { BilingualText } from '@/components/common/BilingualText';
 import { CardHead } from '@/components/common/CardAnatomy';
@@ -30,6 +30,10 @@ import { PostComments } from '@/components/feed/PostComments';
 import { PostMedia } from '@/components/feed/PostMedia';
 import { PostReactions, postCounts } from '@/components/feed/PostReactions';
 import { SubjectFoot } from '@/components/social/SubjectFoot';
+import { PostText } from '@/components/social/PostText';
+import { PostEditor } from '@/components/feed/PostEditor';
+import { postMarks } from '@/components/feed/PostCard';
+import { useOwnPost } from '@/hooks/useOwnPost';
 import { useSocialActions, useSocialSummary } from '@/hooks/useSocial';
 import { socialKey, type SocialSummary } from '@/lib/social';
 import { TOP_BANNER_STACK } from '@/components/layout/useTopBannerHeight';
@@ -283,10 +287,12 @@ function FeedNote({ item, act, onClose, onSent }: {
  * its link. A post's pictures read inside it; an event's or a programme's
  * cover stands beside the words (§143).
  */
-function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
+function FeedCard({ item, linkRef, wall, onSay, onReport, social, ownPost = false }: {
   item: FeedItem;
   linkRef?: Ref<HTMLAnchorElement>;
   wall: WallActs;
+  /** The reader wrote this post: Edit and Delete instead of the reader's say (docs §190). */
+  ownPost?: boolean;
   /** The entry's counts from the wall's one read (docs §189); null while it is on its way. */
   social?: SocialSummary | null;
   /** The reader's say over this entry; absent on their own. */
@@ -298,6 +304,8 @@ function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
   const reactions = useFeedReactions();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const own = useOwnPost();
   const subtitle = item.place
     ? <>{item.subtitle ? <>{item.subtitle} · </> : null}<span>{item.place}</span></>
     : item.subtitle;
@@ -306,7 +314,11 @@ function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
   const authored = item.kind === 'post' || item.kind === 'update' || item.kind === 'need';
   const post = item.post;
   const act = item.act;
-  const menu: CardMoreItem[] = onSay ? [
+  const ownMenu: CardMoreItem[] = ownPost && item.post ? [
+    { key: 'edit', en: 'Edit', el: 'Επεξεργασία', icon: Pencil, onSelect: () => setEditing(true) },
+    { key: 'delete', en: 'Delete', el: 'Διαγραφή', icon: Trash2, onSelect: () => { if (item.post) void own.remove(item.post); }, destructive: true },
+  ] : [];
+  const menu: CardMoreItem[] = ownMenu.length ? ownMenu : onSay ? [
     { key: 'not_interested', en: FEED_SAY_COPY.not_interested.menu.en, el: FEED_SAY_COPY.not_interested.menu.el, icon: EyeOff, onSelect: () => onSay('not_interested') },
     ...(item.authorId ? [{ key: 'less_from_member', en: FEED_SAY_COPY.less_from_member.menu.en, el: FEED_SAY_COPY.less_from_member.menu.el, icon: UserMinus, onSelect: () => onSay('less_from_member') }] : []),
     ...(onReport ? [{ key: 'report', en: 'Report', el: 'Αναφορά', icon: Flag, onSelect: onReport, destructive: true }] : []),
@@ -346,6 +358,7 @@ function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
               <>
                 <BilingualText en={item.why.en} el={item.why.el} compact wrap />
                 {item.when ? <> · <span className="whitespace-nowrap"><RelativeTime date={item.when} format={formatRelativeTime} /></span></> : null}
+                {post ? postMarks(post).map((m) => <span key={m.key}> · <span className="whitespace-nowrap" data-post-mark={m.key}><BilingualText en={m.en} el={m.el} compact /></span></span>) : null}
                 {item.proof ? <> · <span className="whitespace-nowrap" data-feed-proof=""><BilingualText en={item.proof.en} el={item.proof.el} compact /></span></> : null}
               </>
             )}
@@ -359,7 +372,12 @@ function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
               </span>
             ) : undefined}
           />
-          {item.body ? <p className={cn('card-body line-clamp-3 first-letter:uppercase sm:ps-[3.25rem]', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
+          {post && editing ? (
+            <PostEditor post={post} onDone={() => setEditing(false)} className="relative z-[2] sm:ps-[3.25rem]" />
+          ) : post ? (
+            // A post's #topics, @names and addresses can be followed (docs §190).
+            <PostText text={post.content} className={cn('card-body line-clamp-3 first-letter:uppercase sm:ps-[3.25rem]', 'text-foreground')} />
+          ) : item.body ? <p className={cn('card-body line-clamp-3 first-letter:uppercase sm:ps-[3.25rem]', authored ? 'text-foreground' : 'text-muted-foreground')} data-feed-body="">{item.body}</p> : null}
           {post ? <PostMedia images={post.images} link={post.link} className="sm:ps-[3.25rem]" /> : null}
           {noteAct && noteOpen ? (
             <FeedNote
@@ -371,7 +389,7 @@ function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
           ) : null}
           {post ? (
             <PostReactions
-              className="relative z-[2] sm:ms-[3.25rem]"
+              className="relative z-[2] border-t-0 pt-0 sm:ms-[3.25rem]"
               post={post}
               onLike={() => void reactions.like(post)}
               onBookmark={() => void reactions.save(post)}
@@ -381,27 +399,32 @@ function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
             />
           ) : null}
           {post && commentsOpen ? <PostComments post={post} className="sm:ms-[3.25rem]" /> : null}
+          {/* On a phone the cover reads with the entry, before its answers,
+              as a post's pictures do (docs §190); from sm it stands beside. */}
+          {!post ? <CoverImage src={item.image} className="rounded-xl sm:hidden" /> : null}
           {/* An update, a need, an event, a programme: the same foot and
               conversation as a post (docs §189). */}
           {!post && item.social ? (
             <SubjectFoot
               subject={item.social}
               summary={social}
-              className="relative z-[2] sm:ms-[3.25rem]"
+              className="relative z-[2] border-t-0 pt-0 sm:ms-[3.25rem]"
               commentsClassName="sm:ms-[3.25rem]"
             />
           ) : null}
         </CardContent>
-        {post ? null : <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />}
+        {post ? null : <CoverImage src={item.image} className="hidden sm:block sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />}
       </Card>
     </article>
   );
 }
 
+// The same four tabs as /feed (docs §190).
 const TABS = {
   for_you: { en: 'For you', el: 'Για εσάς' },
   network: { en: 'My network', el: 'Το δίκτυό μου' },
   orgs: { en: 'Organisations', el: 'Φορείς' },
+  trending: { en: 'Trending', el: 'Τάσεις' },
 } as const;
 
 const RELATION_WHY = {
@@ -475,6 +498,8 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
   // while that tab is open, the network-scoped posts read.
   const following = useQuery({ queryKey: qk('follows', 'list'), queryFn: getFollowing, staleTime: 60_000, retry: 0 });
   const networkPosts = useQuery({ queryKey: qk('feed', 'home-feed', 'network'), queryFn: () => getPersonalizedFeed({ limit: 6, scope: 'following' }), staleTime: 60_000, retry: 0, enabled: tab === 'network' });
+  // The week's most answered posts, as /feed's Trending tab ranks them (docs §190).
+  const trendingPosts = useQuery({ queryKey: qk('feed', 'home-feed', 'trending'), queryFn: () => getPersonalizedFeed({ limit: 12, refresh: true }), staleTime: 60_000, retry: 0, enabled: tab === 'trending' });
   // The reader's say over the wall: entries that are not for them, members
   // they see less of (docs §188). Read before the wall is laid out, so
   // nothing moves when it arrives; a failed read lays it out without.
@@ -487,7 +512,9 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
 
   const sources = tab === 'network'
     ? [members, updates, needs, events, programs, wallPosts, following, networkPosts]
-    : [members, updates, needs, events, programs, wallPosts, following];
+    : tab === 'trending'
+      ? [members, updates, needs, events, programs, wallPosts, following, trendingPosts]
+      : [members, updates, needs, events, programs, wallPosts, following];
   const missing = sources.filter((q) => q.isError && q.data === undefined);
   const loading = sources.some((q) => q.isLoading) || !sayReady;
 
@@ -738,7 +765,8 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
     // post reads from the latest copy the server sent, so its likes and
     // comments are live (docs §188).
     const pagePosts = (wallPosts.data?.pages ?? []).flatMap((page) => page?.posts ?? []);
-    const scoped = tab === 'network' ? networkPosts.data?.posts ?? [] : [];
+    const scoped = tab === 'network' ? networkPosts.data?.posts ?? [] : tab === 'trending' ? trendingPosts.data?.posts ?? [] : [];
+    const trendRank = new Map((tab === 'trending' ? trendingPosts.data?.posts ?? [] : []).map((p, i) => [p.id, i]));
     const latestCopy = new Map([...scoped, ...pagePosts].map((p) => [p.id, p]));
     const mergedPosts: { post: FeedPost; self: boolean }[] = [];
     const seenPosts = new Set<string>();
@@ -768,19 +796,25 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
         subtitle: p.author.headline,
         body: p.content,
         mark: { name: self ? (me?.displayName ?? p.author.displayName) : p.author.displayName, src: self ? (me?.avatarUrl ?? p.author.avatarUrl) : p.author.avatarUrl },
-        href: `/feed?post=${encodeURIComponent(p.id)}`,
+        // The post's own page (docs §189).
+        href: `/feed/${encodeURIComponent(p.id)}`,
         action: { en: 'See the post', el: 'Δείτε την ανάρτηση' },
         when: p.createdAt,
         authorId: relation === 'self' ? undefined : p.author?.id,
         post: p,
+        ...(trendRank.has(p.id) ? { trend: trendRank.get(p.id) } : {}),
       });
     });
 
     return list;
-  }, [sayReady, prefs.data, profile.data, people, shownAbove, members.data, updates.data, needs.data, events.data, programs.data, myPrograms.data, wallPosts.data, networkPosts.data, following.data, myPosts, myId, me, fmtDate, connectionOf, tab]);
+  }, [sayReady, prefs.data, profile.data, people, shownAbove, members.data, updates.data, needs.data, events.data, programs.data, myPrograms.data, wallPosts.data, networkPosts.data, trendingPosts.data, following.data, myPosts, myId, me, fmtDate, connectionOf, tab]);
 
   const visible = useMemo(() => filterFeed(items, tab), [items, tab]);
-  const { items: curated, earlierFrom } = useMemo(() => curateSinceVisit(visible, shown, lastVisit), [visible, shown, lastVisit]);
+  // Trending keeps the server's order; every other tab mixes the kinds (docs §173, §190).
+  const { items: curated, earlierFrom } = useMemo(
+    () => (tab === 'trending' ? { items: visible.slice(0, shown), earlierFrom: null } : curateSinceVisit(visible, shown, lastVisit)),
+    [tab, visible, shown, lastVisit],
+  );
   const more = visible.length - curated.length;
   // An all-failed read is not an empty feed: publish no rows rather than zero.
   const canReportRows = !loading && (missing.length === 0 || curated.length > 0);
@@ -850,6 +884,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
     try {
       await wallPosts.refetch();
       if (tab === 'network') await networkPosts.refetch();
+      if (tab === 'trending') await trendingPosts.refetch();
       setLatest([]);
     } finally {
       setCatchingUp(false);
@@ -921,6 +956,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
       { value: 'for_you', en: 'For you', el: 'Για εσάς' },
       { value: 'network', en: 'My network', el: 'Το δίκτυό μου' },
       { value: 'orgs', en: 'Organisations', el: 'Φορείς' },
+      { value: 'trending', en: 'Trending', el: 'Τάσεις' },
     ], tab, (v) => pickTab(v as FeedTab)),
     {
       id: 'show_all_around_you',
@@ -961,6 +997,13 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
       description: { en: 'Organisations post programmes open for applications and upcoming events here.', el: 'Οι φορείς δημοσιεύουν εδώ προγράμματα που δέχονται αιτήσεις και επερχόμενες εκδηλώσεις.' },
       href: '/programs',
       action: { en: 'See programmes', el: 'Δείτε τα προγράμματα' },
+      illustration: undefined,
+    },
+    trending: {
+      title: { en: 'Nothing is trending this week', el: 'Τίποτα σε τάση αυτή την εβδομάδα' },
+      description: { en: 'The week’s most answered posts appear here.', el: 'Εδώ εμφανίζονται οι αναρτήσεις με τις περισσότερες απαντήσεις της εβδομάδας.' },
+      href: '/feed',
+      action: { en: 'Go to the feed', el: 'Στη Ροή' },
       illustration: undefined,
     },
   }[tab];
@@ -1030,6 +1073,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
                   <FeedCard
                     item={item}
                     wall={wall}
+                    ownPost={Boolean(item.post && myId && item.post.author?.id === myId) || item.post?.author?.id === 'me'}
                     // Never a read of its own here: until the wall's read
                     // answers, and for what it did not return, no foot.
                     social={item.social ? socialRead.items[socialKey(item.social)] ?? null : undefined}

@@ -9,7 +9,8 @@ import type { SocialSubject } from '@/lib/social';
  */
 export type FeedKind = 'update' | 'member' | 'need' | 'event' | 'person' | 'program' | 'post';
 
-export type FeedTab = 'for_you' | 'network' | 'orgs';
+/** The same four tabs as /feed (docs §190). */
+export type FeedTab = 'for_you' | 'network' | 'orgs' | 'trending';
 
 /**
  * The one thing a wall card lets the reader do where they are (docs §188):
@@ -62,6 +63,8 @@ export type FeedItem = {
   quiet?: boolean;
   /** What its reactions and comments are about, when it is not a post (docs §189). */
   social?: SocialSubject;
+  /** Its place in the week's most answered posts: the Trending tab (docs §190). */
+  trend?: number;
 };
 
 export type AuthorRelation = 'self' | 'connection' | 'following' | 'community';
@@ -82,6 +85,8 @@ export function authorRelation(
 export function filterFeed(items: readonly FeedItem[], tab: FeedTab): FeedItem[] {
   if (tab === 'network') return items.filter((item) => item.network);
   if (tab === 'orgs') return items.filter((item) => item.org);
+  // The week's most answered posts, in the order the server ranked them.
+  if (tab === 'trending') return items.filter((item) => typeof item.trend === 'number').sort((a, b) => (a.trend ?? 0) - (b.trend ?? 0));
   return [...items];
 }
 

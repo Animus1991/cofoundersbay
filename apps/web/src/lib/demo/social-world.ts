@@ -107,7 +107,7 @@ function writeStore(store: Store): void {
 }
 
 /** What the demo knows of a post from the feed's samples, the reader's posts and the session. */
-export type DemoPostBase = { likes: number; isLiked: boolean; isBookmarked: boolean; comments: number; reaction: 'like' | 'congrats'; mine: boolean; type: string };
+export type DemoPostBase = { likes: number; isLiked: boolean; isBookmarked: boolean; comments: number; reaction: 'like' | 'congrats'; mine: boolean; type: string; savedAt?: string };
 
 export type SocialWorldContext = {
   post: (id: string) => DemoPostBase | null;
@@ -259,6 +259,13 @@ export function previewSocialApi(pathname: string, method: string, body: Record<
 
   if (pathname === '/api/social/saved') {
     const items: SavedThing[] = [];
+    // Posts keep their save in the feed's own store (docs §190).
+    for (const id of ctx.postIds()) {
+      const p = ctx.post(id);
+      if (!p?.isBookmarked) continue;
+      const d = ctx.describe('post', id);
+      if (d) items.push({ kind: 'post', id, title: d.title, link: `/feed/${encodeURIComponent(id)}`, from: d.from, savedAt: p.savedAt ?? new Date(0).toISOString() });
+    }
     for (const [key, v] of Object.entries(store.saved)) {
       if (!v.on) continue;
       const [kind, ...rest] = key.split(':');

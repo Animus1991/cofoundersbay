@@ -34,13 +34,13 @@ import { messageSnippet, readProjectDelivery, textMatches } from '@cofounderbay/
 import { stepsProgress, type MilestoneStep } from '@cofounderbay/shared';
 import { canRemoveGroupMember, GROUP_MEMBER_PROBLEM_COPY, groupRoleChoices, type GroupMemberProblem, type GroupRole } from '@cofounderbay/shared';
 import { PREVIEW_MESSAGE_EL } from './i18n/strings-messages';
-import { addComposedPost, addDemoComment, demoHiddenPostIds, readComposedPosts, readDemoComments, readDemoFeedSay, recordDemoReaction, setDemoFeedSay, withDemoReactions } from './feed-demo';
+import { addComposedPost, addDemoComment, demoBookmarkedAt, demoHiddenPostIds, readComposedPosts, readDemoComments, readDemoFeedSay, recordDemoReaction, removeComposedPost, setDemoFeedSay, updateComposedPost, withDemoReactions } from './feed-demo';
 import { heuristicConnections, heuristicExtract, heuristicQuestions, heuristicSynthesis, placeVariants } from '@cofounderbay/shared';
 import { computeMatchScore, industryFit, locationFit, matchFrictions, matchStrengths, roleFit, seekerWants, skillsFit, type ProfileSnapshot } from '@cofounderbay/shared';
 import { roleFamily } from './role-family';
 import { homeAudience, type HomeAudience } from './role-home';
 import type { FeedComment, FeedPost } from './api';
-import { ORG, ORG_FOUNDERS, ORG_INVESTORS, ORG_MENTORS, ORG_SLUG, ORG_STAFF, orgPerson } from './demo/org-world';
+import { ORG, ORG_FOUNDERS, ORG_INVESTORS, ORG_MENTORS, ORG_PROGRAMS, ORG_SLUG, ORG_STAFF, orgPerson } from './demo/org-world';
 import { demoInvestorPerson } from './demo/investors-world';
 import { demoProviderPerson } from './demo/marketplace-world';
 import { previewMessagesWorld } from './demo/messages-world';
@@ -1498,6 +1498,26 @@ const NOTIFICATIONS = [
 ];
 
 const FEED_POSTS = [
+  // What an organisation publishes (docs §190): the Organisations tab.
+  {
+    id: 'post-org-1',
+    author: {
+      id: 'org-aegean',
+      displayName: 'Aegean Venture Lab',
+      headline: 'Accelerator · Athens',
+      role: 'org',
+    },
+    type: 'announcement',
+    content: 'Applications are open for Seed Accelerator · Autumn 2026: twelve weeks, weekly mentor sessions and a demo day with forty investors in Athens. #accelerator #athens',
+    likes: 31,
+    comments: 0,
+    shares: 6,
+    isLiked: false,
+    isBookmarked: false,
+    createdAt: '2026-09-02T08:00:00.000Z',
+    tags: ['accelerator', 'athens'],
+    relevanceReasons: ['From an organisation'],
+  },
   {
     id: 'post-1',
     author: {
@@ -1579,15 +1599,37 @@ function demoSocialContext(): SocialWorldContext {
         reaction: p.type === 'milestone' || p.type === 'achievement' ? 'congrats' : 'like',
         mine: p.author?.id === ME_ID || p.author?.id === 'me',
         type: p.type,
+        savedAt: demoBookmarkedAt(id) ?? p.createdAt,
       };
     },
     postComments: (id) => [...(FEED_COMMENTS[id] ?? []), ...readDemoComments(id)],
     describe: (kind, id) => {
       if (kind === 'post') {
         const p = demoPostById(id);
-        return p ? { title: p.content.replace(/\s+/g, ' ').slice(0, 90), from: { name: p.author?.displayName ?? 'Member', avatarUrl: p.author?.avatarUrl ?? null, square: false } } : null;
+        // The whole text: the page clamps it, and a cut sentence would miss its Greek.
+        return p ? { title: p.content.replace(/@\[([^\]]+)\]\([^)]+\)/g, '@$1').replace(/\s+/g, ' '), from: { name: p.author?.displayName ?? 'Member', avatarUrl: p.author?.avatarUrl ?? null, square: false } } : null;
       }
-      return { title: id, from: { name: '', avatarUrl: null, square: false } };
+      try {
+        if (kind === 'update') {
+          const u = (previewUpdatesApi(`/api/updates/${id}`, 'GET', {}, previewNowMs()) as { update?: { title: string; author?: { displayName: string; avatarUrl: string | null } } } | undefined)?.update;
+          if (u) return { title: u.title, from: { name: u.author?.displayName ?? '', avatarUrl: u.author?.avatarUrl ?? null, square: false } };
+        }
+        if (kind === 'need') {
+          const n = previewCommitmentsApi(`/api/commitments/cards/${id}`, `/api/commitments/cards/${id}`, 'GET', {}, previewNowMs()) as { title?: string; owner?: { displayName: string; avatarUrl?: string | null } } | undefined;
+          if (n?.title) return { title: n.title, from: { name: n.owner?.displayName ?? '', avatarUrl: n.owner?.avatarUrl ?? null, square: false } };
+        }
+        if (kind === 'event') {
+          const e = PREVIEW_EVENTS.find((x) => x.id === id);
+          if (e) return { title: e.title, from: { name: e.host?.displayName ?? '', avatarUrl: e.host?.avatarUrl ?? null, square: false } };
+        }
+        if (kind === 'program') {
+          const p = ORG_PROGRAMS.find((x) => x.id === id);
+          if (p) return { title: p.title, from: { name: ORG.name, avatarUrl: null, square: true } };
+        }
+      } catch {
+        /* a world that cannot answer leaves the row out */
+      }
+      return null;
     },
     togglePost: (id, what) => {
       const base = FEED_POSTS.find((p) => p.id === id) ?? readComposedPosts().find((p) => p.id === id) ?? null;
@@ -1987,6 +2029,43 @@ function previewGroupPosts(group: PreviewGroup) {
     myReaction: null,
     author: { id: row.author.id, displayName: row.author.displayName, avatarUrl: null, headline: row.author.headline, role: row.author.role },
   }));
+}
+
+/** What the reader posted in a group this session (docs §190), newest first. */
+const DEMO_GROUP_POSTS_KEY = 'cfb:demo-group-posts';
+type DemoGroupPost = ReturnType<typeof previewGroupPosts>[number];
+function readDemoGroupPosts(groupId: string): DemoGroupPost[] {
+  try {
+    const raw = typeof window !== 'undefined' ? window.sessionStorage.getItem(DEMO_GROUP_POSTS_KEY) : null;
+    const all = raw ? (JSON.parse(raw) as Record<string, DemoGroupPost[]>) : {};
+    return Array.isArray(all[groupId]) ? all[groupId] : [];
+  } catch {
+    return [];
+  }
+}
+function addDemoGroupPost(groupId: string, content: string): DemoGroupPost {
+  const post = {
+    id: `${groupId}-mine-${Date.now()}`,
+    groupId,
+    content,
+    mediaUrls: [],
+    isPinned: false,
+    createdAt: new Date().toISOString(),
+    editedAt: null,
+    commentCount: 0,
+    reactionCount: 0,
+    myReaction: null,
+    author: { id: ME_ID, displayName: 'Alex Demo', avatarUrl: null, headline: 'Founder exploring CoFounderBay', role: 'founder' },
+  } as unknown as DemoGroupPost;
+  try {
+    const raw = typeof window !== 'undefined' ? window.sessionStorage.getItem(DEMO_GROUP_POSTS_KEY) : null;
+    const all = raw ? (JSON.parse(raw) as Record<string, DemoGroupPost[]>) : {};
+    all[groupId] = [post, ...(all[groupId] ?? [])];
+    if (typeof window !== 'undefined') window.sessionStorage.setItem(DEMO_GROUP_POSTS_KEY, JSON.stringify(all));
+  } catch {
+    // Storage blocked: the post is not kept.
+  }
+  return post;
 }
 
 /** The members a group shows by name: its founder, the reader when joined, and the cast. */
@@ -3583,8 +3662,16 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       },
     ].filter((o) => !q || `${o.title} ${o.description}`.toLowerCase().includes(q));
 
-    const results = category === 'all'
-      ? [...peopleHits, ...jobs, ...events, ...groups, ...opportunities]
+    // Posts by their words (docs §190): the samples and the reader's own.
+    const postHits = q
+      ? [...readComposedPosts(), ...FEED_POSTS.map((p) => p as FeedPost)]
+        .filter((p) => !demoHiddenPostIds().has(p.id) && p.content.toLowerCase().includes(q))
+        .map((p) => ({ id: p.id, type: 'post' as const, title: p.author.displayName, description: p.content.replace(/@\[([^\]]+)\]\([^)]+\)/g, '@$1').slice(0, 240), href: `/feed/${encodeURIComponent(p.id)}`, meta: { date: p.createdAt } }))
+      : [];
+    const results = category === 'posts'
+      ? postHits
+      : category === 'all'
+      ? [...peopleHits, ...postHits, ...jobs, ...events, ...groups, ...opportunities]
       : category === 'mentors'
         ? mentors
         : category === 'people'
@@ -3635,6 +3722,7 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
         groups: groups.length,
         mentors: mentors.length,
         opportunities: opportunities.length,
+        posts: postHits.length,
       },
     };
   }
@@ -4032,8 +4120,45 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
   // their like, save and count from the feed's own session store.
   const socialAnswer = previewSocialApi(pathname, method, (body ?? {}) as Record<string, unknown>, new URLSearchParams(path.split('?')[1] ?? ''), demoSocialContext());
   if (socialAnswer !== undefined) return socialAnswer;
-  // One post, for its own page (docs §189).
+  // One post, for its own page (docs §189); its author changes or deletes
+  // it (docs §190) — in the demo, only the posts the reader wrote.
   const onePost = pathname.match(/^\/api\/feed\/posts\/([^/]+)$/);
+  if (onePost && (method === 'PATCH' || method === 'DELETE')) {
+    const id = decodeURIComponent(onePost[1]);
+    if (!readComposedPosts().some((p) => p.id === id)) {
+      throw new DemoRefusal(403, method === 'PATCH' ? 'Only its author can change a post' : 'Only its author can delete a post', { messageEl: 'Μόνο ο συντάκτης της μπορεί να την αλλάξει.' });
+    }
+    if (method === 'DELETE') { removeComposedPost(id); return { ok: true }; }
+    const patch: Parameters<typeof updateComposedPost>[1] = {};
+    if (typeof body.content === 'string') {
+      const content = body.content.trim();
+      if (!content) throw new DemoRefusal(400, 'A post needs some text', { messageEl: 'Η ανάρτηση χρειάζεται κείμενο.' });
+      patch.content = content.slice(0, 3000);
+    }
+    if (typeof body.visibility === 'string') patch.visibility = body.visibility as FeedPost['visibility'];
+    const post = updateComposedPost(id, patch);
+    return { post };
+  }
+  // The audiences the composer offers: the demo's space and the reader's groups (docs §190).
+  if (pathname === '/api/feed/audiences') {
+    return {
+      spaces: [{ id: 'tenant-aegean', name: ORG.name }],
+      groups: PREVIEW_GROUPS.filter((g) => g.isMember).map((g) => ({ id: g.id, name: g.name })),
+    };
+  }
+  // One member's posts, newest first (docs §190).
+  const authorPosts = pathname.match(/^\/api\/feed\/authors\/([^/]+)\/posts$/);
+  if (authorPosts) {
+    const id = decodeURIComponent(authorPosts[1]);
+    const sp = new URLSearchParams(path.split('?')[1] ?? '');
+    const limit = Number(sp.get('limit') ?? 10);
+    const offset = Number(sp.get('offset') ?? 0);
+    const mine = id === ME_ID ? readComposedPosts() : [];
+    const all = [...mine, ...FEED_POSTS.filter((p) => p.author.id === id).map((p) => withDemoReactions(p as FeedPost))]
+      .filter((p) => !demoHiddenPostIds().has(p.id))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return { posts: all.slice(offset, offset + limit), hasMore: offset + limit < all.length };
+  }
   if (onePost && method === 'GET') {
     const post = demoPostById(decodeURIComponent(onePost[1]));
     if (!post || demoHiddenPostIds().has(post.id)) throw new DemoRefusal(404, 'Post not found', { messageEl: 'Η ανάρτηση δεν βρέθηκε.' });
@@ -4093,7 +4218,8 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new DemoRefusal(400, 'A link starts with http:// or https://', { messageEl: 'Ένας σύνδεσμος ξεκινά με http:// ή https://.' });
       link = { url: url.toString(), title: url.hostname.replace(/^www\./, '') };
     }
-    const [post] = addComposedPost({ content, type, author: { id: 'me', displayName: 'You', headline: undefined }, images, link });
+    const visibility = typeof body.visibility === 'string' && ['connections_only', 'tenant_only', 'private'].includes(body.visibility) ? (body.visibility as FeedPost['visibility']) : undefined;
+    const [post] = addComposedPost({ content, type, author: { id: 'me', displayName: 'You', headline: undefined }, images, link, visibility });
     return { post, stored: false };
   }
   // A tag and the My network tab narrow the sample posts the way the API
@@ -4114,6 +4240,7 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       .filter((p) => !hidden.has(p.id))
       .filter((p) => !topics.length || p.tags.some((t) => topics.includes(t.toLowerCase())))
       .filter((p) => sp.get('scope') !== 'following' || network.has(p.author.id) || followed.has(p.author.id))
+      .filter((p) => sp.get('scope') !== 'orgs' || p.author.role === 'org')
       .map((p) => withDemoReactions(p as FeedPost))
       .sort((a, b) => Number(quiet.has(a.author.id)) - Number(quiet.has(b.author.id)));
     return { posts, hasMore: false };
@@ -5599,9 +5726,14 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       if (parts[4] === 'members') return { members: [], total: 0 };
       return { group: null, isMember: false, memberRole: null };
     }
+    if (parts[4] === 'posts' && method === 'POST' && parts.length === 5) {
+      const content = typeof body.content === 'string' ? body.content.trim() : '';
+      if (!content) throw new DemoRefusal(400, 'A post needs some text', { messageEl: 'Η ανάρτηση χρειάζεται κείμενο.' });
+      return { post: addDemoGroupPost(group.id, content) };
+    }
     if (parts[4] === 'posts') {
-      const posts = previewGroupPosts(group);
-      return { posts, total: group.postCount, hasMore: group.postCount > posts.length };
+      const posts = [...readDemoGroupPosts(group.id), ...previewGroupPosts(group)];
+      return { posts, total: group.postCount + readDemoGroupPosts(group.id).length, hasMore: group.postCount > posts.length };
     }
     if (parts[4] === 'members') return { members: previewGroupMembers(group), total: group.memberCount };
     // The client reads membership beside the group, not inside it: nested,

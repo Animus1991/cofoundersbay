@@ -43,6 +43,7 @@ import { qk } from '@/lib/query-keys';
 import { useFeedPublish } from '@/hooks/useFeedPublish';
 import { choiceControl, rowOptions, settle, usePageControls, usePageList, type PageControlRunResult } from '@/lib/page-controls';
 import {
+  getAuthorPosts,
   getPersonalizedFeed,
   getFeedPreferences,
   updateFeedPreferences,
@@ -289,7 +290,8 @@ export default function FeedPage() {
   const { success, error: showError } = useToast();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'all' | 'following' | 'trending'>('all');
+  // The same four tabs as Home's wall (docs §190).
+  const [activeTab, setActiveTab] = useState<'for_you' | 'following' | 'orgs' | 'trending'>('for_you');
   const { openRailSection } = usePageRail();
   /*
    * A tag narrows the feed: /feed?tag=fundraising, which the trending
@@ -308,7 +310,19 @@ export default function FeedPage() {
     else url.searchParams.delete('tag');
     window.history.replaceState(window.history.state, '', url);
   }, []);
-  const feedKey = qk('feed', 'personalized', activeTab, tag ?? '');
+  // One member's posts: /feed?author=<id>, where their profile's Posts lead (docs §190).
+  const [author, setAuthorState] = useState<string | null>(null);
+  useEffect(() => {
+    const a = new URLSearchParams(window.location.search).get('author');
+    if (a) setAuthorState(a.trim() || null);
+  }, []);
+  const clearAuthor = useCallback(() => {
+    setAuthorState(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('author');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+  const feedKey = author ? qk('feed', 'author', author, 'all') : qk('feed', 'personalized', activeTab, tag ?? '');
 
   // Fetch personalized feed
   // `useInfiniteQuery` was imported and never used, and "Load More" sat below a
@@ -330,14 +344,16 @@ export default function FeedPage() {
     // "Following" asked for exactly what "All" asked for and showed the same
     // list; "My network" now asks for posts by the reader's connections and
     // the people they follow (docs §88, §173).
-    queryFn: ({ pageParam }) => getPersonalizedFeed({
-      limit: PAGE_SIZE,
-      offset: pageParam as number,
-      contentTypes: activeTab === 'trending' ? undefined : ['update', 'milestone', 'question', 'announcement', 'achievement'],
-      topics: tag ? [tag] : undefined,
-      refresh: activeTab === 'trending',
-      scope: activeTab === 'following' ? 'following' : undefined,
-    }),
+    queryFn: ({ pageParam }) => (author
+      ? getAuthorPosts(author, { limit: PAGE_SIZE, offset: pageParam as number })
+      : getPersonalizedFeed({
+          limit: PAGE_SIZE,
+          offset: pageParam as number,
+          contentTypes: activeTab === 'trending' ? undefined : ['update', 'milestone', 'question', 'announcement', 'achievement'],
+          topics: tag ? [tag] : undefined,
+          refresh: activeTab === 'trending',
+          scope: activeTab === 'following' ? 'following' : activeTab === 'orgs' ? 'orgs' : undefined,
+        })),
     retry: 1,
     getNextPageParam: (last, all) =>
       last?.hasMore ? all.reduce((n, page) => n + (page?.posts?.length ?? 0), 0) : undefined,
@@ -392,7 +408,7 @@ export default function FeedPage() {
 
   // The sample posts stand in for an empty feed, never for a narrowed one:
   // a tag or the My network tab with nothing in it says so.
-  const narrowed = !!tag || activeTab === 'following';
+  const narrowed = !!tag || !!author || activeTab === 'following' || activeTab === 'orgs';
   const showingSamples = !feedData?.posts?.length && isPreviewDemo() && !narrowed;
   const posts = feedData?.posts?.length
     ? feedData.posts
@@ -517,8 +533,9 @@ export default function FeedPage() {
   const byAuthor = (list: FeedPost[]) => rowOptions(list, (p) => p.id, (p) => p.author?.displayName ?? 'Post');
   usePageControls([
     choiceControl('feed_tab', 'Feed', 'Ροή', [
-      { value: 'all', en: 'All', el: 'Όλα' },
+      { value: 'for_you', en: 'For you', el: 'Για εσάς' },
       { value: 'following', en: 'My network', el: 'Το δίκτυό μου' },
+      { value: 'orgs', en: 'Organisations', el: 'Φορείς' },
       { value: 'trending', en: 'Trending', el: 'Τάσεις' },
     ], activeTab, (v) => setActiveTab(v as typeof activeTab)),
     { id: 'refresh', labelEn: 'Refresh the feed', labelEl: 'Ανανέωση ροής', writes: false, run: () => void refetchFeed() },
@@ -667,8 +684,9 @@ export default function FeedPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
             <TabsList>
-              <TabsTrigger value="all"><BilingualText en="All" el="Όλα" compact /></TabsTrigger>
+              <TabsTrigger value="for_you"><BilingualText en="For you" el="Για εσάς" compact /></TabsTrigger>
               <TabsTrigger value="following"><BilingualText en="My network" el="Το δίκτυό μου" compact /></TabsTrigger>
+              <TabsTrigger value="orgs"><BilingualText en="Organisations" el="Φορείς" compact /></TabsTrigger>
               <TabsTrigger value="trending"><BilingualText en="Trending" el="Τάσεις" compact /></TabsTrigger>
             </TabsList>
           </Tabs>
@@ -784,6 +802,23 @@ export default function FeedPage() {
                         <BilingualText en="Show all posts" el="Όλες οι αναρτήσεις" compact />
                       </Button>
                     )}
+                  />
+                ) : author ? (
+                  <EmptyState
+                    size="sm"
+                    title={<BilingualText en="No posts you can read yet" el="Καμία ανάρτηση που μπορείτε να διαβάσετε ακόμη" />}
+                    description={<BilingualText en="This member's posts for everyone, and for connections once you are connected, appear here." el="Εδώ εμφανίζονται οι αναρτήσεις του μέλους για όλους, και για συνδέσεις όταν συνδεθείτε." />}
+                    action={(
+                      <Button variant="secondary" size="sm" onClick={clearAuthor}>
+                        <BilingualText en="The whole feed" el="Όλη η ροή" compact />
+                      </Button>
+                    )}
+                  />
+                ) : activeTab === 'orgs' ? (
+                  <EmptyState
+                    size="sm"
+                    title={<BilingualText en="Nothing from organisations yet" el="Τίποτα από φορείς ακόμη" />}
+                    description={<BilingualText en="Posts by accelerators, incubators and other organisations appear here." el="Εδώ εμφανίζονται οι αναρτήσεις επιταχυντών, θερμοκοιτίδων και άλλων φορέων." />}
                   />
                 ) : activeTab === 'following' ? (
                   <EmptyState

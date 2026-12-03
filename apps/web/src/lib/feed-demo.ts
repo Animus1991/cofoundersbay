@@ -58,6 +58,8 @@ export function addComposedPost(input: {
   /** Up to four pictures and a web link (docs §188). */
   images?: string[];
   link?: FeedPost['link'];
+  /** Who it is for (docs §190); everyone when absent. */
+  visibility?: FeedPost['visibility'];
 }): FeedPost[] {
   const post: FeedPost = {
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -66,6 +68,7 @@ export function addComposedPost(input: {
     content: input.content,
     ...(input.images?.length ? { images: input.images.slice(0, 4) } : {}),
     ...(input.link ? { link: input.link } : {}),
+    ...(input.visibility && input.visibility !== 'public' ? { visibility: input.visibility } : {}),
     likes: 0,
     comments: 0,
     shares: 0,
@@ -76,6 +79,33 @@ export function addComposedPost(input: {
   const next = [post, ...readComposedPosts()];
   write(next);
   return next;
+}
+
+/** The reader changes one of their kept posts (docs §190); null when it is not theirs. */
+export function updateComposedPost(id: string, patch: Partial<Pick<FeedPost, 'content' | 'visibility' | 'type' | 'link' | 'images'>>): FeedPost | null {
+  const posts = readComposedPosts();
+  const at = posts.findIndex((p) => p.id === id);
+  if (at < 0) return null;
+  const before = posts[at];
+  const next: FeedPost = {
+    ...before,
+    ...patch,
+    ...(patch.content !== undefined && patch.content !== before.content ? { editedAt: new Date().toISOString() } : {}),
+  };
+  posts[at] = next;
+  write(posts);
+  try { window.dispatchEvent(new Event(DEMO_FEED_EVENT)); } catch { /* nothing listens outside a browser */ }
+  return next;
+}
+
+/** The reader deletes one of their kept posts (docs §190). */
+export function removeComposedPost(id: string): boolean {
+  const posts = readComposedPosts();
+  const next = posts.filter((p) => p.id !== id);
+  if (next.length === posts.length) return false;
+  write(next);
+  try { window.dispatchEvent(new Event(DEMO_FEED_EVENT)); } catch { /* nothing listens outside a browser */ }
+  return true;
 }
 
 export function clearComposedPosts(): FeedPost[] {
@@ -103,7 +133,7 @@ const COMMENTS_KEY = 'cfb:demo-feed-comments';
 const REACTIONS_KEY = 'cfb:demo-feed-reactions';
 const PREFS_KEY = 'cfb:demo-feed-prefs';
 
-type DemoReaction = { liked?: boolean; bookmarked?: boolean; hidden?: boolean; shared?: number };
+type DemoReaction = { liked?: boolean; bookmarked?: boolean; bookmarkedAt?: string; hidden?: boolean; shared?: number };
 
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -161,6 +191,8 @@ export function recordDemoReaction(
     answer = { ok: true, liked: r.liked };
   } else if (interaction === 'bookmark') {
     r.bookmarked = !(r.bookmarked ?? base?.isBookmarked ?? false);
+    // When it was kept, for the Saved page's order (docs §190).
+    r.bookmarkedAt = r.bookmarked ? new Date().toISOString() : undefined;
     answer = { ok: true, bookmarked: r.bookmarked };
   } else if (interaction === 'share') {
     r.shared = (r.shared ?? 0) + 1;
@@ -191,6 +223,11 @@ export function withDemoReactions(post: FeedPost): FeedPost {
     shares: post.shares + (r?.shared ?? 0),
     comments: post.comments + added,
   };
+}
+
+/** When the reader saved a post this session, if they did (docs §190). */
+export function demoBookmarkedAt(postId: string): string | null {
+  return readJson<Record<string, DemoReaction>>(REACTIONS_KEY, {})[postId]?.bookmarkedAt ?? null;
 }
 
 /** The posts the reader hid this session. */

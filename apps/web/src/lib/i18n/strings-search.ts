@@ -7,9 +7,11 @@ export type SearchCategoryKey =
   | 'events'
   | 'groups'
   | 'mentors'
-  | 'opportunities';
+  | 'opportunities'
+  // Posts, found by their words as far as the reader may read them (docs §190).
+  | 'posts';
 
-export type SearchResultTypeKey = 'user' | 'job' | 'event' | 'group' | 'opportunity';
+export type SearchResultTypeKey = 'user' | 'job' | 'event' | 'group' | 'opportunity' | 'post';
 
 /** Search page — bilingual EN + EL (additive; English never removed). */
 export const SEARCH_STRINGS: Record<string, BilingualPair> = {
@@ -52,6 +54,10 @@ export const SEARCH_STRINGS: Record<string, BilingualPair> = {
   category_opportunities: {
     en: 'Opportunities',
     el: 'Ευκαιρίες',
+  },
+  category_posts: {
+    en: 'Posts',
+    el: 'Αναρτήσεις',
   },
   empty_title: {
     en: 'No results found',
@@ -149,6 +155,10 @@ export const SEARCH_STRINGS: Record<string, BilingualPair> = {
     en: 'opportunity',
     el: 'ευκαιρία',
   },
+  type_post: {
+    en: 'post',
+    el: 'ανάρτηση',
+  },
   clear_search: {
     en: 'Clear search',
     el: 'Εκκαθάριση αναζήτησης',
@@ -167,6 +177,7 @@ const CATEGORY_KEYS: Record<SearchCategoryKey, keyof typeof SEARCH_STRINGS> = {
   groups: 'category_groups',
   mentors: 'category_mentors',
   opportunities: 'category_opportunities',
+  posts: 'category_posts',
 };
 
 const RESULT_TYPE_KEYS: Record<SearchResultTypeKey, keyof typeof SEARCH_STRINGS> = {
@@ -175,6 +186,7 @@ const RESULT_TYPE_KEYS: Record<SearchResultTypeKey, keyof typeof SEARCH_STRINGS>
   event: 'type_event',
   group: 'type_group',
   opportunity: 'type_opportunity',
+  post: 'type_post',
 };
 
 export function searchEn(key: keyof typeof SEARCH_STRINGS): string {

@@ -11,6 +11,7 @@ export class SearchController {
   @Get('search')
   @UseGuards(OptionalJwtAuthGuard)
   async searchAll(
+    @CurrentUser() user: { id: string } | undefined,
     @Query('q') q?: string,
     @Query('category') category?: string,
     @Query('page') page?: string,
@@ -21,6 +22,7 @@ export class SearchController {
       category: category?.trim() || 'all',
       page: page ? parseInt(page, 10) : 1,
       limit: limit ? parseInt(limit, 10) : 20,
+      viewerId: user?.id ?? null,
     });
   }
 

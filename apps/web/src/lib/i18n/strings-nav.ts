@@ -100,6 +100,7 @@ export const NAV_LABEL_EL: Record<string, string> = {
   '/events': 'Εκδηλώσεις',
   '/expert-reviews': 'Αξιολογήσεις ειδικών',
   '/feed': 'Ροή',
+  '/saved': 'Αποθηκευμένα',
   '/fundraising': 'Χρηματοδότηση',
   '/groups': 'Κοινότητες',
   '/help': 'Βοήθεια & υποστήριξη',
@@ -334,6 +335,8 @@ export const NAV_DESCRIPTION_EL: Record<string, string> = {
     'Οδηγοί και υποστήριξη',
   '/feed':
     'Δραστηριότητα από το δίκτυό σας',
+  '/saved':
+    'Ό,τι κρατήσατε για αργότερα',
   '/activity':
     'Οι πρόσφατες ενέργειές σας',
   '/achievements':

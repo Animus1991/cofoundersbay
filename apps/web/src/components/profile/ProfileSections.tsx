@@ -20,7 +20,12 @@ import { PersonVerifiedBadge } from '@/components/commitments/PersonVerifiedBadg
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getEndorsementsForUser, searchProfiles, type SearchHit } from '@/lib/api';
+import { getAuthorPosts, getEndorsementsForUser, searchProfiles, type SearchHit } from '@/lib/api';
+import { postCounts } from '@/components/feed/PostReactions';
+import { SectionLink } from '@/components/home/SectionLink';
+import { useSocialSummary } from '@/hooks/useSocial';
+import { plainMentions } from '@/lib/mentions';
+import { commentCount, reactionCount } from '@/lib/social';
 import { listCommitmentCards } from '@/lib/commitments-api';
 import { qk } from '@/lib/query-keys';
 import { getMyUpdates, getUpdatesBy } from '@/lib/updates-api';
@@ -69,16 +74,22 @@ export function ProfileActivity({ userId, own }: { userId: string; own: boolean 
   const mine = useQuery({ queryKey: qk('founder-updates', 'mine'), queryFn: getMyUpdates, enabled: own, retry: 0, staleTime: 60_000 });
   const theirs = useQuery({ queryKey: qk('founder-updates', 'by', userId), queryFn: () => getUpdatesBy(userId), enabled: !own && !!userId, retry: 0, staleTime: 60_000 });
   const myCards = useQuery({ queryKey: qk('commitments', 'cards', 'mine'), queryFn: () => listCommitmentCards({ mine: true }), enabled: own, retry: 0 });
+  // Their posts, as this reader may read them (docs §190); under the feed's
+  // key, so a like or an edit elsewhere shows here too.
+  const posts = useQuery({ queryKey: qk('feed', 'author', userId, 'profile'), queryFn: () => getAuthorPosts(userId, { limit: 3 }), enabled: !!userId, retry: 0, staleTime: 60_000 });
   const theirCards = useQuery({ queryKey: qk('commitments', 'cards', 'owner', userId), queryFn: () => listCommitmentCards({ owner: userId }), enabled: !own && !!userId, retry: 0 });
 
   const updates = (own ? mine.data : theirs.data?.updates) ?? [];
+  const postRows = posts.data?.posts ?? [];
+  // Each update's reactions and comments in one read (docs §189).
+  const answered = useSocialSummary(updates.slice(0, 3).map((u) => ({ kind: 'update' as const, id: u.id })));
   const following = own ? null : theirs.data?.following ?? null;
   // Cards that still take interest first; settled ones after, as the board orders them.
   const cards = [...((own ? myCards.data : theirCards.data) ?? [])].sort(
     (a, b) => Number(b.outcome === 'open' || b.outcome === 'in_discussion') - Number(a.outcome === 'open' || a.outcome === 'in_discussion'),
   );
-  const loading = own ? mine.isLoading || myCards.isLoading : theirs.isLoading || theirCards.isLoading;
-  const empty = !loading && !updates.length && !cards.length;
+  const loading = (own ? mine.isLoading || myCards.isLoading : theirs.isLoading || theirCards.isLoading) || posts.isLoading;
+  const empty = !loading && !updates.length && !cards.length && !postRows.length;
 
   return (
     <SectionCard
@@ -119,6 +130,31 @@ export function ProfileActivity({ userId, own }: { userId: string; own: boolean 
         </div>
       ) : (
         <div className="space-y-5">
+          {postRows.length ? (
+            <section aria-label="Posts · Αναρτήσεις" className="space-y-3" data-profile-posts="">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-xs font-medium text-muted-foreground"><BilingualText en="Posts" el="Αναρτήσεις" compact /></p>
+                {posts.data?.hasMore ? <SectionLink href={`/feed?author=${encodeURIComponent(userId)}`} en="All" el="Όλες" /> : null}
+              </div>
+              <ul className="divide-y divide-border">
+                {postRows.map((p) => {
+                  const en = postCounts(p, 'en');
+                  const el = postCounts(p, 'el');
+                  return (
+                    <li key={p.id} className="min-w-0 py-2.5 first:pt-0 last:pb-0">
+                      <Link href={`/feed/${encodeURIComponent(p.id)}`} className="block min-w-0 transition-colors hover:text-primary-accessible">
+                        <p className="card-body line-clamp-2 text-foreground first-letter:uppercase">{plainMentions(p.content)}</p>
+                      </Link>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        <RelativeTime date={p.createdAt} />
+                        {en.length ? <> · <BilingualText en={en.join(' · ')} el={el.join(' · ')} compact /></> : null}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
           {updates.length ? (
             <section aria-label="Updates · Ενημερώσεις" className="space-y-3">
               <p className="text-xs font-medium text-muted-foreground"><BilingualText en="Founder updates" el="Ενημερώσεις ιδρυτή" compact /></p>
@@ -130,6 +166,19 @@ export function ProfileActivity({ userId, own }: { userId: string; own: boolean 
                       {u.createdAt ? <span className="shrink-0 text-xs text-muted-foreground"><RelativeTime date={u.createdAt} /></span> : null}
                     </div>
                     <p className="card-body line-clamp-2 text-muted-foreground">{u.body}</p>
+                    {(() => {
+                      // Who answered it (docs §189), only what is there.
+                      const s = answered.items[`update:${u.id}`];
+                      const parts = s ? [
+                        ...(s.reactions ? [reactionCount(s.word, s.reactions)] : []),
+                        ...(s.comments ? [commentCount(s.comments)] : []),
+                      ] : [];
+                      return parts.length ? (
+                        <p className="mt-0.5 text-xs text-muted-foreground" data-profile-update-counts="">
+                          <BilingualText en={parts.map((x) => x.en).join(' · ')} el={parts.map((x) => x.el).join(' · ')} compact />
+                        </p>
+                      ) : null;
+                    })()}
                   </li>
                 ))}
               </ul>

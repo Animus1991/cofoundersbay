@@ -284,6 +284,7 @@ const el: Record<string, string> = {
   'Help & Support': 'Βοήθεια',
   Activity: 'Δραστηριότητα',
   Feed: 'Ροή',
+  'Saved items': 'Αποθηκευμένα',
   Notifications: 'Ειδοποιήσεις',
   General: 'Γενικά',
   'AI Preferences': 'Προτιμήσεις AI',
@@ -1180,6 +1181,9 @@ const el: Record<string, string> = {
   'Both — the pitches in English, the tables in whatever works.': 'Και τα δύο — οι παρουσιάσεις στα αγγλικά, στα τραπέζια όπως βολεύει.',
   'Will the decks be shared afterwards?': 'Θα μοιραστούν οι παρουσιάσεις μετά;',
   'Does the programme take teams before incorporation?': 'Δέχεται το πρόγραμμα ομάδες πριν από τη σύσταση εταιρείας;',
+  // The demo organisation's post (docs §190), for the Organisations tab.
+  'Accelerator · Athens': 'Επιταχυντής · Αθήνα',
+  'Applications are open for Seed Accelerator · Autumn 2026: twelve weeks, weekly mentor sessions and a demo day with forty investors in Athens. #accelerator #athens': 'Ανοίγουν οι αιτήσεις για το Seed Accelerator · Φθινόπωρο 2026: δώδεκα εβδομάδες, εβδομαδιαίες συναντήσεις με μέντορες και demo day με σαράντα επενδυτές στην Αθήνα. #accelerator #athens',
   // Harbor's updates, about the accelerator programmes it sells to (they said clinics, Aegis Health's story).
   'Harbor: four programmes live': 'Harbor: τέσσερα προγράμματα σε λειτουργία',
   'Two more accelerator programmes went live this month, and the second cohort finished onboarding in nine days instead of twenty.': 'Άλλα δύο προγράμματα επιταχυντών ξεκίνησαν αυτόν τον μήνα, και η δεύτερη ομάδα ολοκλήρωσε την ένταξη σε εννέα μέρες αντί για είκοσι.',

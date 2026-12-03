@@ -12,6 +12,7 @@ const FIXED: Record<string, { en: string; el: string }> = {
   'From your network': { en: 'From a connection', el: 'Από σύνδεσή σας' },
   'From someone you follow': { en: 'From someone you follow', el: 'Από μέλος που ακολουθείτε' },
   'Popular this week': { en: 'Popular this week', el: 'Δημοφιλής αυτή την εβδομάδα' },
+  'From an organisation': { en: 'From an organisation', el: 'Από φορέα' },
   Recent: { en: 'Recent', el: 'Πρόσφατη' },
 };
 

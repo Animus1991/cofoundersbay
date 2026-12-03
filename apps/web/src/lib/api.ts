@@ -732,6 +732,8 @@ export type FeedPost = {
   reaction?: 'like' | 'congrats';
   /** How many readers saw it — told to its author only (docs §194). */
   views?: number | null;
+  /** Who it is for (docs §190); absent reads as everyone. */
+  visibility?: FeedAudience;
   tags?: string[];
   personalizationScore?: number;
   relevanceReasons?: string[];
@@ -761,8 +763,8 @@ export async function getPersonalizedFeed(params?: {
   contentTypes?: string[];
   topics?: string[];
   refresh?: boolean;
-  /** 'following': only posts from the reader's connections. */
-  scope?: 'following';
+  /** 'following': posts from the reader's connections and follows; 'orgs': what organisations publish (docs §190). */
+  scope?: 'following' | 'orgs';
 }): Promise<{ posts: FeedPost[]; hasMore: boolean; nextCursor?: string }> {
   const sp = new URLSearchParams();
   if (params?.scope) sp.set('scope', params.scope);
@@ -792,8 +794,35 @@ export async function updateFeedPreferences(preferences: Partial<FeedPreferences
  * preview demo answers `false` and keeps the post for the browser session
  * instead.
  */
-export async function createFeedPost(params: { content: string; type: FeedPost['type']; link?: string; mediaUrls?: string[] }): Promise<{ post: FeedPost; stored: boolean }> {
+/** Who a post is for (docs §190). A group's members get a group post instead. */
+export type FeedAudience = 'public' | 'connections_only' | 'tenant_only' | 'private';
+
+export async function createFeedPost(params: { content: string; type: FeedPost['type']; link?: string; mediaUrls?: string[]; visibility?: FeedAudience; tenantId?: string }): Promise<{ post: FeedPost; stored: boolean }> {
   return apiRequest('/api/feed/posts', { method: 'POST', body: JSON.stringify(params) });
+}
+
+/** Its author changes a post: words, kind, link, pictures or audience (docs §190). */
+export async function updateFeedPost(postId: string, patch: { content?: string; type?: FeedPost['type']; link?: string | null; mediaUrls?: string[]; visibility?: FeedAudience; tenantId?: string }): Promise<{ post: FeedPost }> {
+  return apiRequest(`/api/feed/posts/${encodeURIComponent(postId)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+/** Its author deletes a post (docs §190). */
+export async function deleteFeedPost(postId: string): Promise<{ ok: boolean }> {
+  return apiRequest(`/api/feed/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+}
+
+/** The spaces and groups this author can write for (docs §190). */
+export async function getFeedAudiences(): Promise<{ spaces: Array<{ id: string; name: string }>; groups: Array<{ id: string; name: string }> }> {
+  return apiRequest('/api/feed/audiences');
+}
+
+/** One member's posts as the reader may see them, newest first (docs §190). */
+export async function getAuthorPosts(authorId: string, params: { limit?: number; offset?: number } = {}): Promise<{ posts: FeedPost[]; hasMore: boolean }> {
+  const sp = new URLSearchParams();
+  if (params.limit) sp.set('limit', String(params.limit));
+  if (params.offset) sp.set('offset', String(params.offset));
+  const q = sp.toString();
+  return apiRequest(`/api/feed/authors/${encodeURIComponent(authorId)}/posts${q ? `?${q}` : ''}`);
 }
 
 /** A comment under a post (docs §188). */

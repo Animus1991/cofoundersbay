@@ -49,6 +49,7 @@ function world() {
     socialView: table([], 'view'),
     profile: { findUnique: async ({ where }: { where: { userId: string } }) => ({ displayName: people[where.userId as keyof typeof people]?.name ?? null }) },
     notification: table([], 'note'),
+    user: table([{ id: 'me' }, { id: 'maria' }, { id: 'nikos' }, { id: 'eleni' }], 'user'),
     $transaction: async (ops: Array<Promise<unknown>>) => Promise.all(ops),
   };
   const notifications = { createNotification: (data: Record<string, unknown>) => db.notification.create({ data: { readAt: null, ...data } }) };
@@ -207,5 +208,30 @@ describe('SocialService (docs §189)', () => {
     const { people: who, total } = await social.reactors('maria', 'program', 'pr1');
     expect(total).toBe(2);
     expect(who.map((p) => p.displayName).sort()).toEqual(['Alex Reader', 'Nikos Pappas']);
+  });
+});
+
+describe('naming members (docs §190)', () => {
+  it('tells whoever a comment names, once, and only if they may read it', async () => {
+    const { db, social } = world();
+    await social.addComment('me', 'update', 'u-open', { content: 'Thanks @[Nikos Pappas](nikos) and @[Eleni Vlachou](eleni)!' });
+    const mentions = db.notification.rows.filter((n) => n.type === 'feed_mention');
+    expect(mentions.map((n) => n.userId).sort()).toEqual(['eleni', 'nikos']);
+    expect(mentions[0]).toMatchObject({ title: 'Alex Reader mentioned you in a comment', body: 'Thanks @Nikos Pappas and @Eleni Vlachou!' });
+    // The update's author got the comment line; naming her adds nothing.
+    await social.addComment('nikos', 'update', 'u-open', { content: '@[Maria Kosta](maria) congrats' });
+    expect(db.notification.rows.filter((n) => n.userId === 'maria' && n.type === 'feed_mention')).toHaveLength(0);
+    // A followers-only update: someone who does not follow is not told.
+    db.userFollow.rows.push({ id: 'f1', followerId: 'me', followingId: 'nikos' });
+    await social.addComment('me', 'update', 'u-followers', { content: 'cc @[Eleni Vlachou](eleni)' });
+    expect(db.notification.rows.filter((n) => n.userId === 'eleni' && n.type === 'feed_mention')).toHaveLength(1);
+  });
+
+  it('tells only the newly named after an edit', async () => {
+    const { db, social } = world();
+    const { comment } = await social.addComment('me', 'need', 'n1', { content: 'cc @[Nikos Pappas](nikos)' });
+    await social.editComment('me', comment.id, { content: 'cc @[Nikos Pappas](nikos) @[Maria Kosta](maria)' });
+    const told = db.notification.rows.filter((n) => n.type === 'feed_mention').map((n) => n.userId);
+    expect(told).toEqual(['nikos', 'maria']);
   });
 });

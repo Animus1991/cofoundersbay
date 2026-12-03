@@ -3,6 +3,8 @@ import type { Role } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { computeMatchScore, isHiddenFromSearch, placeVariants, planPromotes, PROMOTED_SLOTS, type ProfileSnapshot } from '@cofounderbay/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { feedVisibleWhere, readerScope } from '../feed/feed-visibility';
+import { plainText } from '../social/social.kinds';
 import { MeilisearchService } from './meilisearch.service';
 
 type RecommendationRow = {
@@ -311,6 +313,8 @@ export class SearchService {
     category?: string;
     page?: number;
     limit?: number;
+    /** Posts are found as far as this reader may read them (docs §190); public ones without. */
+    viewerId?: string | null;
   }) {
     const q = params.q.trim();
     const category = params.category ?? 'all';
@@ -325,6 +329,7 @@ export class SearchService {
         groups: 0,
         mentors: 0,
         opportunities: 0,
+        posts: 0,
       },
     };
     if (q.length < 2) return empty;
@@ -336,8 +341,10 @@ export class SearchService {
     const wantEvents = category === 'all' || category === 'events';
     const wantGroups = category === 'all' || category === 'groups';
     const wantOpps = category === 'all' || category === 'opportunities';
+    const wantPosts = category === 'all' || category === 'posts';
+    const postScope = wantPosts && params.viewerId ? await readerScope(this.prisma, params.viewerId) : null;
 
-    const [people, mentors, jobs, events, groups, opportunities] = await Promise.all([
+    const [people, mentors, jobs, events, groups, opportunities, posts] = await Promise.all([
       wantPeople
         ? this.prisma.profile.findMany({
             where: {
@@ -400,6 +407,19 @@ export class SearchService {
               isActive: true,
               OR: [{ title: contains }, { description: contains }, { company: contains }, { location: contains }],
             },
+            take: limit,
+          })
+        : Promise.resolve([]),
+      wantPosts
+        ? this.prisma.feedPost.findMany({
+            where: {
+              AND: [
+                { content: contains },
+                postScope ? feedVisibleWhere(postScope) : { isHidden: false, visibility: 'public', OR: [{ publishAt: null }, { publishAt: { lte: new Date() } }] },
+              ],
+            },
+            include: { author: { select: { id: true, profile: { select: { displayName: true, avatarUrl: true } } } } },
+            orderBy: { createdAt: 'desc' },
             take: limit,
           })
         : Promise.resolve([]),
@@ -469,6 +489,18 @@ export class SearchService {
       meta: o.location ? { location: o.location } : undefined,
     }));
 
+    // A post found by its words, opened on its own page (docs §190).
+    const postHits = posts.map((p) => ({
+      id: p.id,
+      type: 'post' as const,
+      title: p.author?.profile?.displayName ?? 'Member',
+      subtitle: undefined,
+      description: plainText(p.content).slice(0, 240),
+      imageUrl: p.author?.profile?.avatarUrl ?? undefined,
+      href: `/feed/${encodeURIComponent(p.id)}`,
+      meta: { date: p.createdAt.toISOString() },
+    }));
+
     const byCategory = {
       people: peopleHits,
       mentors: mentorHits,
@@ -476,11 +508,12 @@ export class SearchService {
       events: eventHits,
       groups: groupHits,
       opportunities: oppHits,
+      posts: postHits,
     };
 
     const results =
       category === 'all'
-        ? [...peopleHits, ...jobHits, ...eventHits, ...groupHits, ...oppHits]
+        ? [...peopleHits, ...postHits, ...jobHits, ...eventHits, ...groupHits, ...oppHits]
         : byCategory[category as keyof typeof byCategory] ?? [];
 
     return {
@@ -493,6 +526,7 @@ export class SearchService {
         groups: groupHits.length,
         mentors: mentorHits.length,
         opportunities: oppHits.length,
+        posts: postHits.length,
       },
     };
   }

@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FEED_PREFERENCES, FeedService, hashtags, rankPosts, readPreferences, type RankInput } from './feed.service';
 import { SocialService } from '../social/social.service';
@@ -132,8 +132,17 @@ function prismaMock() {
       findMany: vi.fn(async (_args?: { where?: unknown }) => [row('p1')] as unknown[]),
       findFirst: vi.fn(async () => ({ id: 'p1' })),
       create: vi.fn(async ({ data }: { data: { content: string; postType: string } }) => row('p-new', { content: data.content, postType: data.postType, author: { id: 'me', role: 'founder', profile: { displayName: 'Alex', avatarUrl: null, headline: null } }, bookmarks: [], likeCount: 0, commentCount: 0 })),
-      update: vi.fn(async () => ({})),
+      update: vi.fn(async (args?: { data?: Record<string, unknown> }) => row('p1', { ...(args?.data ?? {}), author: { id: 'me', role: 'founder', profile: { displayName: 'Alex', avatarUrl: null, headline: null } } })),
+      findUnique: vi.fn(async () => ({ ...row('p1'), authorId: 'me' })),
+      delete: vi.fn(async () => ({})),
     },
+    tenantMembership: {
+      findFirst: vi.fn(async (): Promise<{ tenantId: string } | null> => null),
+      findMany: vi.fn(async (): Promise<unknown[]> => []),
+    },
+    groupMember: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
+    socialView: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    user: { findMany: vi.fn(async (): Promise<Array<{ id: string }>> => []) },
     feedLike: { findUnique: vi.fn(async () => null), create: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
     feedBookmark: { findUnique: vi.fn(async () => ({ id: 'bm' })), create: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
     userFollow: { findMany: vi.fn(async (): Promise<Array<{ followingId: string }>> => []) },
@@ -143,6 +152,7 @@ function prismaMock() {
       findMany: vi.fn(async (args?: { where?: unknown }) => (JSON.stringify(args?.where ?? {}).includes('"parentId":{"in"') ? [] : [socialRow('c1', 'Same here')])),
       count: vi.fn(async () => 1),
       findUnique: vi.fn(async () => null),
+      deleteMany: vi.fn(async () => ({ count: 2 })),
       create: vi.fn(async ({ data }: { data: { subjectId: string; content: string } }) => socialRow('c-new', data.content, data.subjectId)),
     },
     profile: { findUnique: vi.fn(async () => ({ displayName: 'Alex' })) },
@@ -351,3 +361,73 @@ describe('the reader’s say over the wall (docs §188)', () => {
   });
 });
 
+
+describe('a post as an object of its own (docs §190)', () => {
+  it('lets only its author change it, marks a change of words, and keeps a change of audience unmarked', async () => {
+    const prisma = prismaMock();
+    const feed = feedOf(prisma);
+    prisma.feedPost.findUnique.mockResolvedValueOnce({ ...row('p1'), authorId: 'u-b' } as never);
+    await expect(feed.updatePost('me', 'p1', { content: 'mine now' })).rejects.toBeInstanceOf(ForbiddenException);
+    await feed.updatePost('me', 'p1', { content: 'How do you price a pilot? Asking for a friend #pricing' });
+    expect(prisma.feedPost.update.mock.calls[0]?.[0]?.data).toMatchObject({ content: 'How do you price a pilot? Asking for a friend #pricing', editedAt: expect.any(Date) });
+    await feed.updatePost('me', 'p1', { visibility: 'connections_only' });
+    const second = prisma.feedPost.update.mock.calls[1]?.[0]?.data as Record<string, unknown>;
+    expect(second).toMatchObject({ visibility: 'connections_only', tenantId: null });
+    expect(second.editedAt).toBeUndefined();
+    await expect(feed.updatePost('me', 'p1', { content: '  ' })).rejects.toThrow(/needs some text/);
+  });
+
+  it('writes for a space only when the author belongs to it', async () => {
+    const prisma = prismaMock();
+    const feed = feedOf(prisma);
+    await expect(feed.createPost('me', { content: 'Cohort news', visibility: 'tenant_only' })).rejects.toThrow(/space you belong to/);
+    prisma.tenantMembership.findFirst.mockResolvedValueOnce({ tenantId: 't-harbor' });
+    await feed.createPost('me', { content: 'Cohort news', visibility: 'tenant_only' });
+    expect(prisma.feedPost.create.mock.calls[0][0].data).toMatchObject({ visibility: 'tenant_only', tenantId: 't-harbor' });
+    await feed.createPost('me', { content: 'Only me', visibility: 'private' });
+    expect(prisma.feedPost.create.mock.calls[1][0].data).toMatchObject({ visibility: 'private', tenantId: null });
+    await feed.createPost('me', { content: 'Anything else reads as everyone', visibility: 'galaxy' });
+    expect(prisma.feedPost.create.mock.calls[2][0].data).toMatchObject({ visibility: 'public' });
+  });
+
+  it('deletes a post with its conversation, only for its author', async () => {
+    const prisma = prismaMock();
+    const feed = feedOf(prisma);
+    prisma.feedPost.findUnique.mockResolvedValueOnce({ id: 'p1', authorId: 'u-b' } as never);
+    await expect(feed.deletePost('me', 'p1')).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.feedPost.findUnique.mockResolvedValueOnce({ id: 'p1', authorId: 'me' } as never);
+    expect(await feed.deletePost('me', 'p1')).toEqual({ ok: true });
+    expect(prisma.socialComment.deleteMany).toHaveBeenCalledWith({ where: { kind: 'post', subjectId: 'p1' } });
+    expect(prisma.feedPost.delete).toHaveBeenCalledWith({ where: { id: 'p1' } });
+  });
+
+  it('reads one member’s posts as the reader may see them, newest first', async () => {
+    const prisma = prismaMock();
+    const feed = feedOf(prisma);
+    prisma.feedPost.findMany.mockResolvedValueOnce([row('p1'), row('p2')] as never);
+    const { posts, hasMore } = await feed.authorPosts('me', 'u-b', { limit: 1 });
+    expect(posts.map((p) => p.id)).toEqual(['p1']);
+    expect(hasMore).toBe(true);
+    const where = JSON.stringify(prisma.feedPost.findMany.mock.calls[0]?.[0]?.where);
+    expect(where).toContain('"authorId":"u-b"');
+    expect(where).toContain('"connections_only"');
+  });
+
+  it('offers the author’s spaces and groups as audiences', async () => {
+    const prisma = prismaMock();
+    prisma.tenantMembership.findMany.mockResolvedValueOnce([{ tenant: { id: 't1', name: 'Harbor Labs' } }]);
+    prisma.groupMember.findMany.mockResolvedValueOnce([{ group: { id: 'g1', name: 'Athens Founders' } }]);
+    expect(await feedOf(prisma).audiences('me')).toEqual({ spaces: [{ id: 't1', name: 'Harbor Labs' }], groups: [{ id: 'g1', name: 'Athens Founders' }] });
+  });
+
+  it('narrows to what organisations publish', async () => {
+    const prisma = prismaMock();
+    prisma.feedPost.findMany.mockResolvedValue([
+      row('p-person'),
+      row('p-org', { organizationId: 'org-1' }),
+      row('p-org-role', { author: { id: 'u-o', role: 'org', profile: { displayName: 'Harbor Labs', avatarUrl: null, headline: null } }, authorId: 'u-o' }),
+    ] as never);
+    const posts = (await feedOf(prisma).personalized('me', { limit: 10, orgs: true }, NOW)).posts;
+    expect(posts.map((p) => p.id).sort()).toEqual(['p-org', 'p-org-role']);
+  });
+});

@@ -32,7 +32,20 @@ export class FeedController {
       topics: list(topics),
       refresh: refresh === 'true',
       following: scope === 'following',
+      orgs: scope === 'orgs',
     });
+  }
+
+  /** The audiences the composer offers: the author's spaces and groups (docs §190). */
+  @Get('audiences')
+  audiences(@CurrentUser() user: { id: string }) {
+    return this.feed.audiences(user.id);
+  }
+
+  /** One member's posts as the reader may see them: their profile's Posts (docs §190). */
+  @Get('authors/:authorId/posts')
+  authorPosts(@CurrentUser() user: { id: string }, @Param('authorId') authorId: string, @Query('limit') limit?: string, @Query('offset') offset?: string) {
+    return this.feed.authorPosts(user.id, authorId, { limit: limit ? parseInt(limit, 10) : undefined, offset: offset ? parseInt(offset, 10) : undefined });
   }
 
   @Get('preferences')
@@ -60,6 +73,20 @@ export class FeedController {
   @Get('posts/:postId')
   post(@CurrentUser() user: { id: string }, @Param('postId') postId: string) {
     return this.feed.getPost(user.id, postId);
+  }
+
+  /** Its author changes a post (docs §190). */
+  @Patch('posts/:postId')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  updatePost(@CurrentUser() user: { id: string }, @Param('postId') postId: string, @Body() body: unknown) {
+    return this.feed.updatePost(user.id, postId, body);
+  }
+
+  /** Its author deletes a post (docs §190). */
+  @Delete('posts/:postId')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  deletePost(@CurrentUser() user: { id: string }, @Param('postId') postId: string) {
+    return this.feed.deletePost(user.id, postId);
   }
 
   /** The conversation under a post (docs §188); the social layer's since §189. */

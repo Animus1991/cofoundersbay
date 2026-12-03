@@ -1,15 +1,19 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Award, Image as ImageIcon, Link2, Loader2, MessageCircle, Send, Sparkles, Target, TrendingUp, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Award, ChevronDown, Image as ImageIcon, Link2, Loader2, MessageCircle, Send, Sparkles, Target, TrendingUp, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { BilingualText } from '@/components/common/BilingualText';
 import { FormDraftNotice } from '@/components/common/FormDraftNotice';
-import { FEED_MEDIA, uploadFeedMedia } from '@/lib/api';
+import { MentionField } from '@/components/social/MentionField';
+import { FEED_MEDIA, getFeedAudiences, uploadFeedMedia, type FeedAudience } from '@/lib/api';
+import { toStored, type Mention } from '@/lib/mentions';
+import { qk } from '@/lib/query-keys';
 import { bilingualAria } from '@/lib/i18n/format';
 import { cn, initialsOf } from '@/lib/utils';
 import { roleTone } from '@/lib/role-tone';
@@ -19,8 +23,28 @@ import { useFormDraft } from '@/lib/form-draft';
 
 export type FeedPostType = 'update' | 'milestone' | 'question' | 'announcement' | 'achievement';
 
-/** What a post carries besides its words (docs §188). */
-export type FeedPostAttachments = { link?: string; mediaUrls?: string[] };
+/**
+ * What a post carries besides its words (docs §188), and who it is for
+ * (docs §190): an audience narrower than everyone, or one of the author's
+ * groups, where it becomes the group's post.
+ */
+export type FeedPostAttachments = { link?: string; mediaUrls?: string[]; visibility?: FeedAudience; tenantId?: string; groupId?: string };
+
+/** The audience the composer is set to. */
+type Audience = { kind: FeedAudience | 'group'; id?: string; name?: string };
+
+/** What the audience button says. */
+function audienceWords(a: Audience): { en: string; el: string } {
+  switch (a.kind) {
+    case 'connections_only': return { en: 'My connections', el: 'Οι συνδέσεις μου' };
+    case 'tenant_only': return { en: `Members of ${a.name ?? 'my space'}`, el: `Μέλη: ${a.name ?? 'ο φορέας μου'}` };
+    case 'group': return { en: `Group: ${a.name ?? ''}`, el: `Ομάδα: ${a.name ?? ''}` };
+    case 'private': return { en: 'Only me', el: 'Μόνο εγώ' };
+    default: return { en: 'Everyone', el: 'Όλοι' };
+  }
+}
+
+const audienceKey = (a: Audience) => (a.id ? `${a.kind}:${a.id}` : a.kind);
 
 // Each type's icon sits in its own quiet tinted well (docs §137): news
 // info, a milestone success, a question warning, word-of-mouth accent.
@@ -62,6 +86,10 @@ export function FeedPostComposer({ onPost }: Props) {
   const me = useStoredUser();
   const sayOne = useBilingualString();
   const [content, setContent] = useState('');
+  // Members named with «@» (docs §190): turned into mentions when it sends.
+  const [mentions, setMentions] = useState<Mention[]>([]);
+  // Who it is for (docs §190): kept for the session, as LinkedIn keeps it.
+  const [audience, setAudience] = useState<Audience>({ kind: 'public' });
   const [postType, setPostType] = useState<FeedPostType>('update');
   const [isExpanded, setIsExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,6 +110,17 @@ export function FeedPostComposer({ onPost }: Props) {
   const linkId = `${baseId}-link`;
   const linkErrorId = `${baseId}-link-error`;
   const uploading = pictures.some((p) => !p.url && !p.failed);
+  const audiences = useQuery({ queryKey: qk('feed', 'audiences'), queryFn: getFeedAudiences, enabled: isExpanded, staleTime: 5 * 60_000, retry: 0 });
+  const spaces = audiences.data?.spaces ?? [];
+  const groups = audiences.data?.groups ?? [];
+  const audienceChoices: Audience[] = [
+    { kind: 'public' },
+    { kind: 'connections_only' },
+    ...spaces.map((s) => ({ kind: 'tenant_only' as const, id: s.id, name: s.name })),
+    ...groups.map((g) => ({ kind: 'group' as const, id: g.id, name: g.name })),
+    { kind: 'private' },
+  ];
+  const audienceNow = audienceWords(audience);
 
   // The assistant's draft_post fills the words and the kind; nothing is
   // posted until the member presses Post (docs §173).
@@ -144,13 +183,16 @@ export function FeedPostComposer({ onPost }: Props) {
     const attachments: FeedPostAttachments = {
       ...(linkUrl ? { link: linkUrl } : {}),
       ...(mediaUrls.length ? { mediaUrls } : {}),
+      ...(audience.kind === 'group' ? { groupId: audience.id } : audience.kind !== 'public' ? { visibility: audience.kind, ...(audience.id ? { tenantId: audience.id } : {}) } : {}),
     };
+    const words = toStored(content, mentions);
     setBusy(true);
     setFailed(false);
     try {
-      if (attachments.link || attachments.mediaUrls) await onPost(content, postType, attachments);
-      else await onPost(content, postType);
+      if (Object.keys(attachments).length) await onPost(words, postType, attachments);
+      else await onPost(words, postType);
       setContent('');
+      setMentions([]);
       setIsExpanded(false);
       setLink('');
       setLinkOpen(false);
@@ -180,11 +222,13 @@ export function FeedPostComposer({ onPost }: Props) {
             <AvatarFallback className={cn('font-semibold', roleTone(me?.role))}>{me?.displayName ? initialsOf(me.displayName) : 'ME'}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1 space-y-2">
-            <Textarea
+            <MentionField
               aria-label={bilingualAria('Write a post', 'Σύνταξη δημοσίευσης')}
               placeholder={sayOne('Share an update, ask a question, or celebrate a milestone…', 'Μοιραστείτε νέα, κάντε μια ερώτηση ή γιορτάστε ένα ορόσημο…')}
               value={content}
-              onChange={(e) => { setContent(e.target.value); if (failed) setFailed(false); }}
+              onValueChange={(text) => { setContent(text); if (failed) setFailed(false); }}
+              mentions={mentions}
+              onMentionsChange={setMentions}
               onFocus={() => setIsExpanded(true)}
               aria-describedby={failed ? errorId : undefined}
               // One line at rest (two on a phone, where the invitation
@@ -310,7 +354,42 @@ export function FeedPostComposer({ onPost }: Props) {
                 </Button>
               ))}
             </div>
-            <div className="ml-auto flex shrink-0 gap-2">
+            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+              {/* Who it is for (docs §190): a word, not a frame; the menu names
+                  the author's spaces and groups. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="max-w-[14rem] gap-1 text-muted-foreground"
+                    aria-label={bilingualAria(`Who sees it: ${audienceNow.en}`, `Ποιοι το βλέπουν: ${audienceNow.el}`)}
+                    data-composer-audience={audience.kind}
+                  >
+                    <span className="truncate"><BilingualText en={audienceNow.en} el={audienceNow.el} compact /></span>
+                    <span data-keep-icon=""><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /></span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuLabel className="text-xs font-medium text-muted-foreground"><BilingualText en="Who sees it" el="Ποιοι το βλέπουν" compact /></DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={audienceKey(audience)}
+                    onValueChange={(v) => { const next = audienceChoices.find((a) => audienceKey(a) === v); if (next) setAudience(next); }}
+                  >
+                    {audienceChoices.map((a, i) => {
+                      const words = audienceWords(a);
+                      const firstGroup = a.kind === 'group' && audienceChoices[i - 1]?.kind !== 'group';
+                      return (
+                        <div key={audienceKey(a)}>
+                          {firstGroup || a.kind === 'private' ? <DropdownMenuSeparator /> : null}
+                          <DropdownMenuRadioItem value={audienceKey(a)}><BilingualText en={words.en} el={words.el} compact /></DropdownMenuRadioItem>
+                        </div>
+                      );
+                    })}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <input
                 ref={fileRef}
                 type="file"

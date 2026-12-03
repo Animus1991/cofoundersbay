@@ -1,8 +1,8 @@
-import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
-import type { FeedPostType, Prisma } from '@prisma/client';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Prisma, type FeedPostType, type FeedPostVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SocialService } from '../social/social.service';
-import { reactionWord } from '../social/social.kinds';
+import { plainText, reactionWord } from '../social/social.kinds';
 import { feedVisibleWhere, readerScope } from './feed-visibility';
 
 /**
@@ -85,6 +85,13 @@ const FROM_CLIENT_TYPE: Record<ClientPostType, FeedPostType> = {
   announcement: 'announcement',
   achievement: 'milestone_share',
 };
+
+/**
+ * Who a post is for (docs §190): everyone, the author's connections, the
+ * members of a space (tenant) the author belongs to, or the author alone.
+ * A group's members get a group post instead (the composer posts there).
+ */
+export const AUDIENCES = ['public', 'connections_only', 'tenant_only', 'private'] as const;
 
 /** Hashtags in a post, lower-cased, in Greek or Latin script. */
 export function hashtags(content: string): string[] {
@@ -257,6 +264,8 @@ function toClientPost(row: PostRow, ranked?: Ranked) {
     reaction: reactionWord('post', { postType: row.postType }),
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
+    // Who it is for (docs §190); the card names anything narrower than everyone.
+    visibility: row.visibility,
     tags: hashtags(row.content),
     personalizationScore: ranked ? Math.round(ranked.score * 100) / 100 : undefined,
     relevanceReasons: ranked?.reasons,
@@ -345,7 +354,7 @@ export class FeedService {
    * A follow never widens visibility: `connections_only` posts still open to
    * accepted connections only.
    */
-  async personalized(viewerId: string, query: { limit?: number; offset?: number; contentTypes?: string[]; topics?: string[]; refresh?: boolean; following?: boolean }, now = Date.now()) {
+  async personalized(viewerId: string, query: { limit?: number; offset?: number; contentTypes?: string[]; topics?: string[]; refresh?: boolean; following?: boolean; orgs?: boolean }, now = Date.now()) {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), FEED_LIMITS.page);
     const offset = Math.max(query.offset ?? 0, 0);
     const [prefs, scope, followed, hidden] = await Promise.all([
@@ -371,7 +380,9 @@ export class FeedService {
     const followedSet = new Set(followed);
     const quietSet = new Set(prefs.quietAuthors);
     const tagged = topicFilter.length ? rows.filter((r) => hashtags(r.content).some((t) => topicFilter.includes(t))) : rows;
-    const candidates = query.following ? tagged.filter((r) => networkSet.has(r.authorId) || followedSet.has(r.authorId)) : tagged;
+    const networked = query.following ? tagged.filter((r) => networkSet.has(r.authorId) || followedSet.has(r.authorId)) : tagged;
+    // Organisations (docs §190): what organisations publish, as on Home.
+    const candidates = query.orgs ? networked.filter((r) => r.organizationId || r.author.role === 'org') : networked;
     const ranked = rankPosts(
       candidates.map((r) => ({
         id: r.id,
@@ -444,11 +455,108 @@ export class FeedService {
       const owned = await this.prisma.upload.findMany({ where: { userId: authorId, kind: 'feed_media', url: { in: mediaUrls } }, select: { url: true } });
       if (owned.length !== mediaUrls.length) throw new BadRequestException('An image must be one you uploaded for this post');
     }
+    const audience = await this.readAudience(authorId, b);
     const row = await this.prisma.feedPost.create({
-      data: { authorId, content, postType: FROM_CLIENT_TYPE[type], visibility: 'public', mediaUrls, releasedAt: new Date(), ...(link ? { linkPreview: link } : {}) },
+      data: { authorId, content, postType: FROM_CLIENT_TYPE[type], ...audience, mediaUrls, releasedAt: new Date(), ...(link ? { linkPreview: link } : {}) },
       include: this.include(authorId),
     });
+    await this.tellNamed(authorId, row.id, content).catch(() => undefined);
     return { post: { ...toClientPost(row), type }, stored: true };
+  }
+
+  /** Who the post is for, as the author may choose it (docs §190). */
+  private async readAudience(authorId: string, b: Record<string, unknown>): Promise<{ visibility: FeedPostVisibility; tenantId: string | null }> {
+    const visibility = (AUDIENCES as readonly unknown[]).includes(b.visibility) ? (b.visibility as FeedPostVisibility) : 'public';
+    if (visibility !== 'tenant_only') return { visibility, tenantId: null };
+    const wanted = typeof b.tenantId === 'string' && b.tenantId ? b.tenantId : undefined;
+    const member = await this.prisma.tenantMembership.findFirst({ where: { userId: authorId, isActive: true, ...(wanted ? { tenantId: wanted } : {}) }, select: { tenantId: true } });
+    if (!member) throw new BadRequestException('Choose a space you belong to');
+    return { visibility, tenantId: member.tenantId };
+  }
+
+  /** The members a post names, told once it is out (docs §190). */
+  private async tellNamed(authorId: string, postId: string, content: string, before?: string | null) {
+    if (!this.social) return;
+    const s = await this.social.subject(authorId, 'post', postId);
+    await this.social.notifyMentions(authorId, s, content, { where: 'post', before });
+  }
+
+  /** The audiences the composer offers this author: their spaces and their groups (docs §190). */
+  async audiences(viewerId: string) {
+    const [spaces, groups] = await Promise.all([
+      this.prisma.tenantMembership.findMany({ where: { userId: viewerId, isActive: true }, select: { tenant: { select: { id: true, name: true } } }, take: 20 }),
+      this.prisma.groupMember.findMany({ where: { userId: viewerId }, select: { group: { select: { id: true, name: true } } }, take: 50 }),
+    ]);
+    return {
+      spaces: spaces.map((s) => ({ id: s.tenant.id, name: s.tenant.name })),
+      groups: groups.map((g) => ({ id: g.group.id, name: g.group.name })),
+    };
+  }
+
+  /**
+   * Its author changes a post (docs §190): its words, kind, link, pictures
+   * or audience. «Επεξεργάστηκε» marks a change of words only; someone newly
+   * named is told.
+   */
+  async updatePost(viewerId: string, postId: string, body: unknown) {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const row = await this.prisma.feedPost.findUnique({ where: { id: postId } });
+    if (!row || row.isHidden) throw new NotFoundException('Post not found');
+    if (row.authorId !== viewerId) throw new ForbiddenException('Only its author can change a post');
+    const data: Prisma.FeedPostUpdateInput = {};
+    let content: string | null = null;
+    if ('content' in b) {
+      content = typeof b.content === 'string' ? b.content.trim() : '';
+      if (!content) throw new BadRequestException('A post needs some text');
+      if (content.length > FEED_LIMITS.content) throw new BadRequestException(`A post is at most ${FEED_LIMITS.content} characters`);
+      if (content !== row.content) { data.content = content; data.editedAt = new Date(); }
+    }
+    if ('type' in b && (CLIENT_POST_TYPES as readonly unknown[]).includes(b.type)) data.postType = FROM_CLIENT_TYPE[b.type as ClientPostType];
+    if ('link' in b) {
+      const link = readPostLink(b.link);
+      data.linkPreview = link ?? Prisma.DbNull;
+    }
+    if ('mediaUrls' in b) {
+      const mediaUrls = readPostMedia(b.mediaUrls);
+      const fresh = mediaUrls.filter((u) => !row.mediaUrls.includes(u));
+      if (fresh.length) {
+        const owned = await this.prisma.upload.findMany({ where: { userId: viewerId, kind: 'feed_media', url: { in: fresh } }, select: { url: true } });
+        if (owned.length !== fresh.length) throw new BadRequestException('An image must be one you uploaded for this post');
+      }
+      data.mediaUrls = mediaUrls;
+    }
+    if ('visibility' in b) Object.assign(data, await this.readAudience(viewerId, b));
+    const updated = await this.prisma.feedPost.update({ where: { id: postId }, data, include: this.include(viewerId) });
+    if (content !== null) await this.tellNamed(viewerId, postId, content, row.content).catch(() => undefined);
+    return { post: toClientPost(updated) };
+  }
+
+  /** Its author deletes a post, with its conversation and who saw it (docs §190). */
+  async deletePost(viewerId: string, postId: string) {
+    const row = await this.prisma.feedPost.findUnique({ where: { id: postId }, select: { id: true, authorId: true } });
+    if (!row) throw new NotFoundException('Post not found');
+    if (row.authorId !== viewerId) throw new ForbiddenException('Only its author can delete a post');
+    await this.prisma.$transaction([
+      this.prisma.socialComment.deleteMany({ where: { kind: 'post', subjectId: postId } }),
+      this.prisma.socialView.deleteMany({ where: { kind: 'post', subjectId: postId } }),
+      this.prisma.feedPost.delete({ where: { id: postId } }),
+    ]);
+    return { ok: true };
+  }
+
+  /** One member's posts as this reader may see them, newest first (docs §190): their profile's Posts. */
+  async authorPosts(viewerId: string, authorId: string, query: { limit?: number; offset?: number } = {}) {
+    const limit = Math.min(Math.max(query.limit ?? 10, 1), FEED_LIMITS.page);
+    const offset = Math.max(query.offset ?? 0, 0);
+    const scope = await readerScope(this.prisma, viewerId);
+    const rows = await this.prisma.feedPost.findMany({
+      where: { AND: [{ authorId }, feedVisibleWhere(scope)] },
+      include: this.include(viewerId),
+      orderBy: [{ profilePinnedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+      skip: offset,
+      take: limit + 1,
+    });
+    return { posts: rows.slice(0, limit).map((r) => toClientPost(r)), hasMore: rows.length > limit };
   }
 
   /**

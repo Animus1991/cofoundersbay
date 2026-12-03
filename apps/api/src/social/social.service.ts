@@ -9,6 +9,7 @@ import {
   commentWord,
   groupedTitle,
   reactionWord,
+  readMentions,
   readSubjectKey,
   snippet,
   subjectKey,
@@ -442,6 +443,8 @@ export class SocialService {
     if (s.authorId && s.authorId !== parent?.authorId) {
       await this.notifyGrouped('feed_comment', s.authorId, viewerId, s, said).catch(() => undefined);
     }
+    // Anyone the comment names hears of it, unless the lines above told them (docs §190).
+    await this.notifyMentions(viewerId, s, content, { where: 'comment', skip: [parent?.authorId ?? '', s.authorId ?? ''] }).catch(() => undefined);
     return { comment: this.shapeComment(row, viewerId) };
   }
 
@@ -455,7 +458,8 @@ export class SocialService {
   async editComment(viewerId: string, commentId: string, body: unknown) {
     const content = readContent(body);
     const row = await this.ownComment(viewerId, commentId);
-    await this.subject(viewerId, row.kind as SocialKindName, row.subjectId);
+    const s = await this.subject(viewerId, row.kind as SocialKindName, row.subjectId);
+    await this.notifyMentions(viewerId, s, content, { where: 'comment', before: row.content }).catch(() => undefined);
     const updated = (await this.prisma.socialComment.update({
       where: { id: commentId },
       data: { content, editedAt: new Date() },
@@ -559,6 +563,27 @@ export class SocialService {
   }
 
   // ── Telling the author ────────────────────────────────────────────────────
+
+  /**
+   * The members a post or a comment names (docs §190), told once: not the
+   * writer, not whoever another line already told, not someone named before
+   * an edit — and only someone who may read what names them.
+   */
+  async notifyMentions(actorId: string, s: Subject, content: string, opts: { where: 'post' | 'comment'; before?: string | null; skip?: readonly string[] }): Promise<number> {
+    const had = new Set(opts.before ? readMentions(opts.before).map((m) => m.id) : []);
+    const skip = new Set([actorId, ...(opts.skip ?? []).filter(Boolean)]);
+    const ids = readMentions(content).map((m) => m.id).filter((id) => !had.has(id) && !skip.has(id));
+    if (!ids.length) return 0;
+    const people = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true } });
+    let told = 0;
+    for (const p of people) {
+      const seen = (await this.subjects(p.id, [{ kind: s.kind, id: s.id }])).has(subjectKey(s.kind, s.id));
+      if (!seen) continue;
+      await this.notifyOne('feed_mention', p.id, actorId, s, (name) => `${name} mentioned you in a ${opts.where}`, snippet(content));
+      told += 1;
+    }
+    return told;
+  }
 
   private async nameOf(userId: string): Promise<string> {
     const p = await this.prisma.profile.findUnique({ where: { userId }, select: { displayName: true } });

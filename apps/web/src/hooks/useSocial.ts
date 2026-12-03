@@ -73,6 +73,8 @@ export function useSocialActions() {
     try {
       const result = await saveSubject(subject);
       patchSocial(queryClient, key, (s) => ({ ...s, saved: result.saved }));
+      // The Saved page reads again when it is next opened (docs §190).
+      void queryClient.invalidateQueries({ queryKey: qk('social', 'saved') });
       success(result.saved ? 'Saved for later' : 'Removed from saved');
       return true;
     } catch (err) {

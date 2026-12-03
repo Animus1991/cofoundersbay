@@ -85,6 +85,8 @@ describe('the demo’s social world (docs §189)', () => {
   });
 
   it('keeps saved things newest first', () => {
+    // An earlier case saved post-1 in the feed's own store; start from none.
+    posts['post-1'].isBookmarked = false;
     api('/api/social/program/prog-seed-autumn-2026/save', 'POST');
     const saved = api('/api/social/saved') as { items: Array<{ kind: string; id: string }> };
     expect(saved.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['program:prog-seed-autumn-2026']);

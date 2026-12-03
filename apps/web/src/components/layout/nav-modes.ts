@@ -492,6 +492,8 @@ export const accountSections: NavSection[] = [
     section: 'Activity',
     links: [
       { href: '/feed', label: 'Feed', icon: Rss },
+      // Everything kept for later (docs §190).
+      { href: '/saved', label: 'Saved items', icon: Bookmark },
       { href: '/activity', label: 'Activity', icon: Activity },
       { href: '/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
     ],

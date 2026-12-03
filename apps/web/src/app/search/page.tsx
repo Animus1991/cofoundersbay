@@ -13,6 +13,7 @@ import {
   GraduationCap,
   Building2,
   FileText,
+  MessageSquare,
   Sparkles,
   History,
 } from 'lucide-react';
@@ -54,7 +55,7 @@ type SearchCategory = SearchCategoryKey;
 
 type SearchResult = {
   id: string;
-  type: 'user' | 'job' | 'event' | 'group' | 'opportunity';
+  type: 'user' | 'job' | 'event' | 'group' | 'opportunity' | 'post';
   title: string;
   subtitle?: string;
   description?: string;
@@ -75,6 +76,7 @@ type SearchResponse = {
     groups: number;
     mentors: number;
     opportunities: number;
+    posts?: number;
   };
 };
 
@@ -88,6 +90,7 @@ const EMPTY_CATEGORIES = {
   groups: 0,
   mentors: 0,
   opportunities: 0,
+  posts: 0,
 };
 
 function normalizeHit(raw: unknown): SearchResult | null {
@@ -163,6 +166,7 @@ const CATEGORY_CONFIG: Record<
     labelEl: categoryLabelEl('opportunities'),
     icon: FileText,
   },
+  posts: { labelEn: categoryLabelEn('posts'), labelEl: categoryLabelEl('posts'), icon: MessageSquare },
 };
 
 const TYPE_CATEGORY: Record<SearchResult['type'], Exclude<SearchCategory, 'all' | 'mentors'>> = {
@@ -171,6 +175,7 @@ const TYPE_CATEGORY: Record<SearchResult['type'], Exclude<SearchCategory, 'all' 
   event: 'events',
   group: 'groups',
   opportunity: 'opportunities',
+  post: 'posts',
 };
 
 /** The hits as groups of one kind each, in the order each kind first appears; one unnamed group when not grouping. */
@@ -204,13 +209,15 @@ function ResultCard({ result }: { result: SearchResult }) {
     event: { icon: Calendar, color: 'text-status-accent' },
     group: { icon: Building2, color: 'text-status-warning' },
     opportunity: { icon: FileText, color: 'text-status-info' },
+    // A post is its author's: a circle, like a person (docs §190).
+    post: { icon: MessageSquare, color: 'text-status-neutral' },
   };
 
   const config = typeConfig[result.type] || typeConfig.user;
   const Icon = config.icon;
   // People are circles; jobs, events, groups and opportunities are rounded
   // squares, as their organisations' marks are.
-  const shape = result.type === 'user' ? '' : 'rounded-xl';
+  const shape = result.type === 'user' || result.type === 'post' ? '' : 'rounded-xl';
 
   // The Opportunities card for any result: the mark, the title with what it
   // is under it, the sentence, the facts, all on the mark's left edge.
@@ -449,11 +456,12 @@ export default function SearchPage() {
     groups: 0,
     mentors: 0,
     opportunities: 0,
+    posts: 0,
   };
 
   // The category, a recent search, and opening a result, for the assistant;
   // the results on screen go out as a list.
-  const CATEGORY_VALUES: SearchCategory[] = ['all', 'people', 'jobs', 'events', 'groups', 'mentors', 'opportunities'];
+  const CATEGORY_VALUES: SearchCategory[] = ['all', 'people', 'posts', 'jobs', 'events', 'groups', 'mentors', 'opportunities'];
   usePageControls([
     choiceControl('category', 'Search category', 'Κατηγορία αναζήτησης', CATEGORY_VALUES.map((c) => ({ value: c, en: categoryLabelEn(c), el: categoryLabelEl(c) })), category, (v) => setCategory(v as SearchCategory)),
     {

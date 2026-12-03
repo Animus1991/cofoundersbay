@@ -74,6 +74,7 @@ export const NAV_LINK_DESCRIPTIONS: Record<string, string> = {
   '/jobs': 'Open roles at startups',
   '/help': 'Guides and support',
   '/feed': 'Activity from your network',
+  '/saved': 'What you kept for later',
   '/activity': 'Your recent actions',
   '/achievements': 'Badges and XP progress',
   '/profile': 'How others see you',
