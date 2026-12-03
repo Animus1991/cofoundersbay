@@ -603,6 +603,14 @@ export const TOAST_EL: Record<string, string> = {
   "Could not show the post again": "Η ανάρτηση δεν εμφανίστηκε ξανά",
   "Could not change what you see": "Η επιλογή σας δεν αποθηκεύτηκε",
   "Could not undo": "Η αναίρεση δεν έγινε",
+  // The social layer (docs §189); some are passed through a ternary, which the guard cannot see.
+  "Could not record the reaction": "Η αντίδραση δεν καταγράφηκε",
+  "Saved for later": "Αποθηκεύτηκε για αργότερα",
+  "Could not save it": "Δεν αποθηκεύτηκε",
+  "Could not remove it from saved": "Δεν αφαιρέθηκε από τα αποθηκευμένα",
+  "Could not delete the comment": "Το σχόλιο δεν διαγράφηκε",
+  "Could not hide the comment": "Το σχόλιο δεν κρύφτηκε",
+  "Could not show the comment again": "Το σχόλιο δεν εμφανίστηκε ξανά",
 };
 
 const PREFIXES = Object.keys(TOAST_EL).filter((k) => k.endsWith(':'));

@@ -19,4 +19,6 @@ export class UpdateDigestPreferencesDto {
   @IsOptional() @IsStrictBoolean() events?: boolean;
   @IsOptional() @IsStrictBoolean() updates?: boolean;
   @IsOptional() @IsStrictBoolean() matches?: boolean;
+  /** Answers to what the member wrote (docs §189). */
+  @IsOptional() @IsStrictBoolean() activity?: boolean;
 }

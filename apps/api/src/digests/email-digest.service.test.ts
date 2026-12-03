@@ -34,6 +34,7 @@ const digestData = {
     events: true,
     updates: false,
     matches: false,
+    activity: false,
   },
 };
 

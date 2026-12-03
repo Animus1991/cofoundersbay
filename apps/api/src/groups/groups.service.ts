@@ -3,8 +3,10 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  Inject,
   Optional,
 } from '@nestjs/common';
+import { SocialService } from '../social/social.service';
 import { GROUP_MEMBER_PROBLEM_COPY, canRemoveGroupMember, groupRoleChoices, type GroupMemberProblem, type GroupRole } from '@cofounderbay/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -43,7 +45,20 @@ export class GroupsService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly automation?: any,
+    // A group post's conversation is the social layer's (docs §189).
+    @Optional() @Inject(SocialService) private readonly social?: SocialService,
   ) {}
+
+  /** Visible comments per group post, from the shared conversation (docs §189). */
+  private async commentCounts(postIds: string[]): Promise<Map<string, number>> {
+    if (!postIds.length) return new Map();
+    const rows = await this.prisma.socialComment.groupBy({
+      by: ['subjectId'],
+      where: { kind: 'group_post', subjectId: { in: postIds }, hiddenAt: null, removedAt: null },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.subjectId, r._count._all]));
+  }
 
   // ── Create group ──────────────────────────────────────────────────────────
 
@@ -340,7 +355,7 @@ export class GroupsService {
       },
     });
 
-    return { post: this.mapPost(post, userId) };
+    return { post: { ...this.mapPost(post, userId), commentCount: 0 } };
   }
 
   async listPosts(groupId: string, pagination: PaginationDto, currentUserId?: string) {
@@ -372,8 +387,9 @@ export class GroupsService {
       this.prisma.groupPost.count({ where: { groupId, deletedAt: null } }),
     ]);
 
+    const counts = await this.commentCounts(posts.map((p) => p.id));
     return {
-      posts: posts.map((p) => this.mapPost(p, currentUserId)),
+      posts: posts.map((p) => ({ ...this.mapPost(p, currentUserId), commentCount: counts.get(p.id) ?? 0 })),
       total,
       hasMore: pagination.offset + pagination.limit < total,
     };
@@ -413,29 +429,44 @@ export class GroupsService {
     if (!membership) throw new ForbiddenException('Must be a member to comment');
 
     const post = await this.prisma.groupPost.findUnique({ where: { id: postId } });
-    if (!post || post.groupId !== groupId) throw new NotFoundException('Post not found');
+    if (!post || post.groupId !== groupId || post.deletedAt) throw new NotFoundException('Post not found');
 
-    const comment = await this.prisma.groupPostComment.create({
-      data: { postId, authorId: userId, content: dto.content },
+    // Through the social layer, which also tells the post's author (docs §189).
+    if (this.social) {
+      const { comment } = await this.social.addComment(userId, 'group_post', postId, { content: dto.content });
+      return {
+        comment: {
+          id: comment.id,
+          postId,
+          content: comment.content,
+          createdAt: comment.createdAt,
+          editedAt: comment.editedAt,
+          author: { id: comment.author.id, displayName: comment.author.displayName, avatarUrl: comment.author.avatarUrl, role: comment.author.role },
+        },
+      };
+    }
+    const comment = await this.prisma.socialComment.create({
+      data: { kind: 'group_post', subjectId: postId, authorId: userId, content: dto.content },
       include: { author: { select: profileSelect } },
     });
-
-    return { comment: this.mapComment(comment) };
+    return { comment: this.mapComment({ ...comment, postId }) };
   }
 
+  /** The conversation under a group post, oldest first, replies after their comment (docs §189). */
   async listComments(postId: string, pagination: PaginationDto) {
+    const where = { kind: 'group_post' as const, subjectId: postId, hiddenAt: null, removedAt: null };
     const [comments, total] = await Promise.all([
-      this.prisma.groupPostComment.findMany({
-        where: { postId, deletedAt: null },
+      this.prisma.socialComment.findMany({
+        where,
         include: { author: { select: profileSelect } },
         orderBy: { createdAt: 'asc' },
         take: pagination.limit,
         skip: pagination.offset,
       }),
-      this.prisma.groupPostComment.count({ where: { postId, deletedAt: null } }),
+      this.prisma.socialComment.count({ where }),
     ]);
 
-    return { comments: comments.map(this.mapComment), total };
+    return { comments: comments.map((c) => this.mapComment({ ...c, postId })), total };
   }
 
   // ── Reactions ─────────────────────────────────────────────────────────────

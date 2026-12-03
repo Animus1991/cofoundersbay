@@ -29,6 +29,9 @@ import { POST_TYPE_CONFIG } from '@/components/feed/PostCard';
 import { PostComments } from '@/components/feed/PostComments';
 import { PostMedia } from '@/components/feed/PostMedia';
 import { PostReactions, postCounts } from '@/components/feed/PostReactions';
+import { SubjectFoot } from '@/components/social/SubjectFoot';
+import { useSocialActions, useSocialSummary } from '@/hooks/useSocial';
+import { socialKey, type SocialSummary } from '@/lib/social';
 import { TOP_BANNER_STACK } from '@/components/layout/useTopBannerHeight';
 import { useConnectionActions } from '@/hooks/useConnectionWith';
 import { useFeedReactions, useFeedSay } from '@/hooks/useFeedReactions';
@@ -280,10 +283,12 @@ function FeedNote({ item, act, onClose, onSent }: {
  * its link. A post's pictures read inside it; an event's or a programme's
  * cover stands beside the words (§143).
  */
-function FeedCard({ item, linkRef, wall, onSay, onReport }: {
+function FeedCard({ item, linkRef, wall, onSay, onReport, social }: {
   item: FeedItem;
   linkRef?: Ref<HTMLAnchorElement>;
   wall: WallActs;
+  /** The entry's counts from the wall's one read (docs §189); null while it is on its way. */
+  social?: SocialSummary | null;
   /** The reader's say over this entry; absent on their own. */
   onSay?: (choice: FeedSayChoice) => void;
   /** Report a post's author. */
@@ -376,6 +381,16 @@ function FeedCard({ item, linkRef, wall, onSay, onReport }: {
             />
           ) : null}
           {post && commentsOpen ? <PostComments post={post} className="sm:ms-[3.25rem]" /> : null}
+          {/* An update, a need, an event, a programme: the same foot and
+              conversation as a post (docs §189). */}
+          {!post && item.social ? (
+            <SubjectFoot
+              subject={item.social}
+              summary={social}
+              className="relative z-[2] sm:ms-[3.25rem]"
+              commentsClassName="sm:ms-[3.25rem]"
+            />
+          ) : null}
         </CardContent>
         {post ? null : <CoverImage src={item.image} className="sm:aspect-auto sm:max-h-none sm:min-h-[132px] sm:w-56 sm:shrink-0 sm:self-stretch lg:w-64" />}
       </Card>
@@ -635,6 +650,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
         when: u.createdAt,
         authorId: u.author.id,
         dismissKey: `update:${u.id}`,
+        social: { kind: 'update', id: u.id },
       });
     });
 
@@ -659,6 +675,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
         when: c.updatedAt ?? c.createdAt,
         authorId: c.owner.id,
         dismissKey: `need:${c.id}`,
+        social: { kind: 'need', id: c.id },
         act: acceptsInterest(c.outcome) || c.myThreadId ? { kind: 'interest', cardId: c.id, sent: Boolean(c.myThreadId) } : undefined,
         proof: c.interestCount ? countOf(c.interestCount, ['interested', 'interested'], ['ενδιαφέρεται', 'ενδιαφέρονται']) : undefined,
       });
@@ -683,6 +700,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
         href: `/events/${e.id}`,
         action: { en: 'See the event', el: 'Δείτε την εκδήλωση' },
         dismissKey: `event:${e.id}`,
+        social: { kind: 'event', id: e.id },
         act: hosting || full ? undefined : { kind: 'rsvp', eventId: e.id, going: e.viewerRsvp === 'going' },
         proof: e.attendeesCount > 0 ? countOf(e.attendeesCount, ['going', 'going'], ['θα έρθει', 'θα έρθουν']) : undefined,
       });
@@ -708,6 +726,7 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
           href: `/programs/${p.id}`,
           action: { en: 'See the programme', el: 'Δείτε το πρόγραμμα' },
           dismissKey: `program:${p.id}`,
+          social: { kind: 'program', id: p.id },
           act: open || applied ? { kind: 'apply', programId: p.id, applied } : undefined,
           proof: p.applicationCount > 0 ? countOf(p.applicationCount, ['application', 'applications'], ['αίτηση', 'αιτήσεις']) : undefined,
         });
@@ -859,6 +878,25 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
     ...(item.post ? postCounts(item.post, lang) : []),
   ].filter(Boolean).join(' · ');
   const onWall = curated.filter((item) => !said.has(item.id));
+  // One read for the counts under every update, need, event and programme on
+  // the wall (docs §189); a post carries its own.
+  const subjects = onWall.flatMap((item) => (item.social && !item.post ? [item.social] : []));
+  const socialRead = useSocialSummary(subjects);
+  const socialActions = useSocialActions();
+  // An update, a need, an event or a programme, offered to the assistant
+  // the way a post's like and save are (docs §189).
+  const entriesOnWall = onWall.filter((item) => item.social && !item.post && socialRead.items[socialKey(item.social)]);
+  const entryOptions = (pick: (s: SocialSummary) => boolean) => rowOptions(
+    entriesOnWall.filter((item) => pick(socialRead.items[socialKey(item.social!)])),
+    (item) => socialKey(item.social!),
+    (item) => item.title,
+  );
+  const answerEntry = async (key: string | undefined, how: 'react' | 'save'): Promise<PageControlRunResult> => {
+    const item = entriesOnWall.find((i) => i.social && socialKey(i.social) === key);
+    if (!item?.social) return { error: 'That entry is not on the page.' };
+    const ok = how === 'react' ? await socialActions.react(item.social) : await socialActions.save(item.social);
+    return ok ? undefined : { error: 'The change could not be saved.' };
+  };
   usePageList([
     {
       id: 'around_you',
@@ -897,6 +935,10 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
     { id: 'unlike_post', labelEn: 'Unlike post', labelEl: 'Αναίρεση «μου αρέσει»', writes: true, options: byAuthor(postsOnWall.filter((p) => p.isLiked)), undo: (v) => ({ control: 'like_post', value: v }), run: (v) => react(v, 'like') },
     { id: 'save_post', labelEn: 'Save post', labelEl: 'Αποθήκευση ανάρτησης', writes: true, options: byAuthor(postsOnWall.filter((p) => !p.isBookmarked)), undo: (v) => ({ control: 'unsave_post', value: v }), run: (v) => react(v, 'save') },
     { id: 'unsave_post', labelEn: 'Remove post from saved', labelEl: 'Αφαίρεση από αποθηκευμένα', writes: true, options: byAuthor(postsOnWall.filter((p) => p.isBookmarked)), undo: (v) => ({ control: 'save_post', value: v }), run: (v) => react(v, 'save') },
+    { id: 'react_entry', labelEn: 'React to an update, need, event or programme', labelEl: 'Αντίδραση σε ενημέρωση, ανάγκη, εκδήλωση ή πρόγραμμα', writes: true, options: entryOptions((s) => !s.reacted), undo: (v) => ({ control: 'unreact_entry', value: v }), run: (v) => answerEntry(v, 'react') },
+    { id: 'unreact_entry', labelEn: 'Take back a reaction', labelEl: 'Αναίρεση αντίδρασης', writes: true, options: entryOptions((s) => s.reacted), undo: (v) => ({ control: 'react_entry', value: v }), run: (v) => answerEntry(v, 'react') },
+    { id: 'save_entry', labelEn: 'Save an update, need, event or programme', labelEl: 'Αποθήκευση ενημέρωσης, ανάγκης, εκδήλωσης ή προγράμματος', writes: true, options: entryOptions((s) => !s.saved), undo: (v) => ({ control: 'unsave_entry', value: v }), run: (v) => answerEntry(v, 'save') },
+    { id: 'unsave_entry', labelEn: 'Remove an entry from saved', labelEl: 'Αφαίρεση καταχώρισης από τα αποθηκευμένα', writes: true, options: entryOptions((s) => s.saved), undo: (v) => ({ control: 'save_entry', value: v }), run: (v) => answerEntry(v, 'save') },
   ]);
 
   const empty = {
@@ -988,6 +1030,9 @@ export function HomeFeedSection({ people, shownAbove, connectionOf, myId, myPost
                   <FeedCard
                     item={item}
                     wall={wall}
+                    // Never a read of its own here: until the wall's read
+                    // answers, and for what it did not return, no foot.
+                    social={item.social ? socialRead.items[socialKey(item.social)] ?? null : undefined}
                     onSay={own ? undefined : (choice) => void choose(item, choice)}
                     onReport={item.post && !own ? () => setReporting({ id: item.post?.author.id ?? '', name: item.post?.author.displayName ?? item.title }) : undefined}
                   />

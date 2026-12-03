@@ -44,8 +44,6 @@ import {
   createGroupPost,
   deleteGroupPost,
   reactToGroupPost,
-  listGroupComments,
-  createGroupComment,
   updateGroupMemberRole,
   removeGroupMember,
   ApiError,
@@ -63,51 +61,29 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Counter } from '@/components/ui/counter';
 import { PhoneStickyAction } from '@/components/common/PhoneStickyAction';
 import { useBilingualString } from '@/lib/i18n/LanguagePreferenceContext';
+import { SocialComments } from '@/components/social/SocialComments';
 
 const REACTIONS = ['👍', '❤️', '🔥', '🎉', '💡'];
 
 function PostCard({
   post,
-  groupId,
-  isMember,
   currentUserId,
   onDelete,
   onReact,
+  onCommentsChanged,
 }: {
   post: GroupPost;
-  groupId: string;
-  isMember: boolean;
+  /** Who may answer is the social layer's to say (docs §189): members write. */
+  groupId?: string;
+  isMember?: boolean;
   currentUserId: string | null;
   onDelete: (postId: string) => void;
   onReact: (postId: string, emoji: string) => void;
+  /** A comment added (+1) or taken away (−n): the post's count follows. */
+  onCommentsChanged?: (postId: string, delta: number) => void;
 }) {
-  const sayOne = useBilingualString();
   const [showComments, setShowComments] = useState(false);
-  const [newComment, setNewComment] = useState('');
-  const [submittingComment, setSubmittingComment] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
-  const { error: toastError } = useToast();
-
-  const commentsQuery = useQuery({
-    queryKey: qk('groups', 'comments', post.id),
-    queryFn: () => listGroupComments(groupId, post.id, { limit: 20 }),
-    enabled: showComments,
-    staleTime: 30_000,
-  });
-
-  const handleAddComment = async () => {
-    if (!newComment.trim()) return;
-    setSubmittingComment(true);
-    try {
-      await createGroupComment(groupId, post.id, newComment.trim());
-      setNewComment('');
-      commentsQuery.refetch();
-    } catch (e: unknown) {
-      toastError('Could not add the comment', errorMessage(e, 'Failed to add comment'));
-    } finally {
-      setSubmittingComment(false);
-    }
-  };
 
   const isOwn = currentUserId && post.author?.id === currentUserId;
 
@@ -218,47 +194,16 @@ function PostCard({
           </Button>
         </CardFoot>
 
-        {/* Comments */}
-        {showComments && (
-          <div className="space-y-3">
-            {commentsQuery.isLoading && (
-              <div className="flex justify-center py-4"><Loader2 className="icon-md animate-spin text-primary/50" /></div>
-            )}
-            {(commentsQuery.data?.comments ?? []).map((c) => (
-              <div key={c.id} className="flex items-start gap-2.5">
-                <Avatar className="h-7 w-7 shrink-0">
-                  <AvatarImage src={c.author?.avatarUrl ?? undefined} alt="" />
-                  <AvatarFallback className="text-2xs">{initialsOf(c.author?.displayName)}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1 rounded-xl bg-secondary/40 px-3 py-2">
-                  <span className="text-xs font-semibold">{c.author?.displayName}</span>
-                  <span className="ml-2 text-2xs text-muted-foreground"><RelativeTime date={c.createdAt} format={formatRelativeTime} /></span>
-                  <p className="mt-0.5 break-words text-xs text-foreground/90">{c.content}</p>
-                </div>
-              </div>
-            ))}
-            {isMember && (
-              <div className="flex items-center gap-2">
-                <input
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleAddComment()}
-                  aria-label={bilingualAria('Write a comment', 'Γράψτε ένα σχόλιο')}
-                  placeholder={sayOne("Write a comment…", "Γράψτε ένα σχόλιο…")}
-                  className="min-w-0 flex-1 rounded-xl border border-input bg-secondary/40 px-3 py-2 text-xs outline-none"
-                />
-                <Button aria-label={bilingualAria('Send comment', 'Αποστολή σχολίου')}
-                  size="icon"
-                  className="h-8 w-8 shrink-0"
-                  disabled={submittingComment || !newComment.trim()}
-                  onClick={handleAddComment}
-                >
-                  {submittingComment ? <Loader2 className="icon-sm animate-spin" /> : <Send className="icon-sm" />}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        {/* The shared conversation (docs §189): replies, «Μου αρέσει», the
+            writer's edit and delete, the post's author's hide. Its emoji stay
+            above. Only members write; a public group's readers read. */}
+        {showComments ? (
+          <SocialComments
+            subject={{ kind: 'group_post', id: post.id }}
+            total={post.commentCount}
+            onCountChange={(delta) => onCommentsChanged?.(post.id, delta)}
+          />
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -402,6 +347,15 @@ export default function GroupDetailPage() {
       setMemberBusy(null);
       setMemberToRemove(null);
     }
+  };
+
+  // A comment added or taken away moves the post's count in the list (docs §189).
+  const handleCommentsChanged = (postId: string, delta: number) => {
+    queryClient.setQueryData(qk('groups', 'posts', groupId), (old: unknown) => {
+      const page = old as { posts?: GroupPost[] } | undefined;
+      if (!page?.posts) return old;
+      return { ...page, posts: page.posts.map((p) => (p.id === postId ? { ...p, commentCount: Math.max(0, p.commentCount + delta) } : p)) };
+    });
   };
 
   const handleReact = async (postId: string, emoji: string) => {
@@ -818,6 +772,7 @@ export default function GroupDetailPage() {
                   currentUserId={currentUserId}
                   onDelete={handleDeletePost}
                   onReact={handleReact}
+                  onCommentsChanged={handleCommentsChanged}
                 />
               ))}
             </div>

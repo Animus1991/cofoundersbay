@@ -1,6 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type { FeedPostType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SocialService } from '../social/social.service';
+import { reactionWord } from '../social/social.kinds';
+import { feedVisibleWhere, readerScope } from './feed-visibility';
 
 /**
  * The `/feed` page's server.
@@ -69,6 +72,11 @@ const TO_CLIENT_TYPE: Record<FeedPostType, ClientPostType> = {
   poll: 'update',
   event_share: 'announcement',
   resource_share: 'update',
+  // Their own client types arrive with their fields (docs §191).
+  cofounder_search: 'update',
+  help_request: 'question',
+  intro_request: 'question',
+  feedback_request: 'question',
 };
 const FROM_CLIENT_TYPE: Record<ClientPostType, FeedPostType> = {
   update: 'text',
@@ -193,27 +201,6 @@ type PostRow = Prisma.FeedPostGetPayload<{
   };
 }>;
 
-const COMMENT_AUTHOR = { select: { id: true, role: true, profile: { select: { displayName: true, avatarUrl: true, headline: true } } } } as const;
-
-type CommentRow = Prisma.FeedCommentGetPayload<{ include: { author: typeof COMMENT_AUTHOR } }>;
-
-/** A comment as the client reads it (docs §188). */
-function toClientComment(row: CommentRow) {
-  return {
-    id: row.id,
-    postId: row.postId,
-    author: {
-      id: row.author.id,
-      displayName: row.author.profile?.displayName ?? 'Member',
-      avatarUrl: row.author.profile?.avatarUrl ?? undefined,
-      headline: row.author.profile?.headline ?? undefined,
-      role: row.author.role,
-    },
-    content: row.content,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
-
 /**
  * The web address a post carries (docs §188): http or https only, titled by
  * its host until a preview is fetched. Nothing else is taken from the input.
@@ -261,12 +248,15 @@ function toClientPost(row: PostRow, ranked?: Ranked) {
     content: row.content,
     images: row.mediaUrls.length ? row.mediaUrls : undefined,
     link: link?.url ? { url: link.url, title: link.title ?? link.url, thumbnail: link.image } : undefined,
-    likes: row.likeCount,
-    comments: row.commentCount,
+    likes: Math.max(0, row.likeCount),
+    comments: Math.max(0, row.commentCount),
     shares: row.shareCount,
     isLiked: row.likes.length > 0,
     isBookmarked: row.bookmarks.length > 0,
+    // The one word its reaction says (docs §189): «Συγχαρητήρια» on a milestone.
+    reaction: reactionWord('post', { postType: row.postType }),
     createdAt: row.createdAt.toISOString(),
+    editedAt: row.editedAt ? row.editedAt.toISOString() : null,
     tags: hashtags(row.content),
     personalizationScore: ranked ? Math.round(ranked.score * 100) / 100 : undefined,
     relevanceReasons: ranked?.reasons,
@@ -275,7 +265,16 @@ function toClientPost(row: PostRow, ranked?: Ranked) {
 
 @Injectable()
 export class FeedService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // Likes, saves and comments are the social layer's (docs §189).
+    @Optional() @Inject(SocialService) private readonly social?: SocialService,
+  ) {}
+
+  private socialLayer(): SocialService {
+    if (!this.social) throw new Error('The social layer is not wired into the feed');
+    return this.social;
+  }
 
   private include(viewerId: string) {
     return {
@@ -285,14 +284,6 @@ export class FeedService {
     } as const;
   }
 
-  private async networkIds(userId: string): Promise<string[]> {
-    const rows = await this.prisma.connectionRequest.findMany({
-      where: { status: 'accepted', OR: [{ requesterId: userId }, { receiverId: userId }] },
-      select: { requesterId: true, receiverId: true },
-    });
-    return rows.map((r) => (r.requesterId === userId ? r.receiverId : r.requesterId));
-  }
-
   /** People the reader follows one way (UserFollow) — never an accepted connection. */
   private async followedIds(userId: string): Promise<string[]> {
     const rows = await this.prisma.userFollow.findMany({
@@ -300,14 +291,6 @@ export class FeedService {
       select: { followingId: true },
     });
     return rows.map((r) => r.followingId);
-  }
-
-  /** What one reader may see: public posts, their network's connection posts, their own. */
-  private visibleWhere(viewerId: string, network: string[]): Prisma.FeedPostWhereInput {
-    return {
-      isHidden: false,
-      OR: [{ visibility: 'public' }, { visibility: 'connections_only', authorId: { in: network } }, { authorId: viewerId }],
-    };
   }
 
   async getPreferences(userId: string): Promise<FeedPreferences> {
@@ -365,9 +348,9 @@ export class FeedService {
   async personalized(viewerId: string, query: { limit?: number; offset?: number; contentTypes?: string[]; topics?: string[]; refresh?: boolean; following?: boolean }, now = Date.now()) {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), FEED_LIMITS.page);
     const offset = Math.max(query.offset ?? 0, 0);
-    const [prefs, network, followed, hidden] = await Promise.all([
+    const [prefs, scope, followed, hidden] = await Promise.all([
       this.getPreferences(viewerId),
-      this.networkIds(viewerId),
+      readerScope(this.prisma, viewerId),
       this.followedIds(viewerId),
       this.prisma.feedHiddenPost.findMany({ where: { userId: viewerId }, select: { postId: true } }),
     ]);
@@ -377,14 +360,14 @@ export class FeedService {
     const storedTypes = (Object.keys(TO_CLIENT_TYPE) as FeedPostType[]).filter((t) => types.includes(TO_CLIENT_TYPE[t]) || postTypes.includes(t));
     const rows = await this.prisma.feedPost.findMany({
       where: {
-        AND: [this.visibleWhere(viewerId, network), { postType: { in: storedTypes } }, { id: { notIn: hidden.map((h) => h.postId) } }],
+        AND: [feedVisibleWhere(scope, new Date(now)), { postType: { in: storedTypes } }, { id: { notIn: hidden.map((h) => h.postId) } }],
       },
       include: this.include(viewerId),
       orderBy: { createdAt: 'desc' },
       take: FEED_LIMITS.window,
     });
     const topicFilter = (query.topics ?? []).map((t) => t.toLowerCase().replace(/^#/, ''));
-    const networkSet = new Set(network);
+    const networkSet = new Set(scope.network);
     const followedSet = new Set(followed);
     const quietSet = new Set(prefs.quietAuthors);
     const tagged = topicFilter.length ? rows.filter((r) => hashtags(r.content).some((t) => topicFilter.includes(t))) : rows;
@@ -462,43 +445,54 @@ export class FeedService {
       if (owned.length !== mediaUrls.length) throw new BadRequestException('An image must be one you uploaded for this post');
     }
     const row = await this.prisma.feedPost.create({
-      data: { authorId, content, postType: FROM_CLIENT_TYPE[type], visibility: 'public', mediaUrls, ...(link ? { linkPreview: link } : {}) },
+      data: { authorId, content, postType: FROM_CLIENT_TYPE[type], visibility: 'public', mediaUrls, releasedAt: new Date(), ...(link ? { linkPreview: link } : {}) },
       include: this.include(authorId),
     });
     return { post: { ...toClientPost(row), type }, stored: true };
   }
 
-  /** The conversation under a post the reader can see, oldest first (docs §188). */
+  /**
+   * One post as this reader may see it (docs §189): the post page, a shared
+   * link, a notification's way in. Not found when it is not theirs to read.
+   */
+  async getPost(viewerId: string, postId: string) {
+    const scope = await readerScope(this.prisma, viewerId);
+    const row = await this.prisma.feedPost.findFirst({ where: { AND: [{ id: postId }, feedVisibleWhere(scope)] }, include: this.include(viewerId) });
+    if (!row) throw new NotFoundException('Post not found');
+    return { post: toClientPost(row) };
+  }
+
+  /**
+   * The conversation under a post, as /feed read it before the social layer
+   * (docs §188): every comment, replies after their comment, oldest first.
+   */
   async listComments(viewerId: string, postId: string) {
-    await this.assertVisible(viewerId, postId);
-    const rows = await this.prisma.feedComment.findMany({
-      where: { postId, isHidden: false },
-      orderBy: { createdAt: 'asc' },
-      take: FEED_LIMITS.page,
-      include: { author: COMMENT_AUTHOR },
-    });
-    return { comments: rows.map(toClientComment) };
+    const thread = await this.socialLayer().comments(viewerId, 'post', postId);
+    return {
+      comments: thread.comments.flatMap((c) => [c, ...c.replies]).map((c) => ({
+        id: c.id,
+        postId,
+        parentId: c.parentId,
+        author: { ...c.author, avatarUrl: c.author.avatarUrl ?? undefined, headline: c.author.headline ?? undefined },
+        content: c.content,
+        createdAt: c.createdAt,
+      })),
+    };
   }
 
   /** A comment on a post the reader can see; the post's count moves with it. */
   async addComment(authorId: string, postId: string, body: unknown) {
-    const b = (body ?? {}) as Record<string, unknown>;
-    const content = typeof b.content === 'string' ? b.content.trim() : '';
-    if (!content) throw new BadRequestException('A comment needs some text');
-    if (content.length > FEED_LIMITS.comment) throw new BadRequestException(`A comment is at most ${FEED_LIMITS.comment} characters`);
-    await this.assertVisible(authorId, postId);
-    const results = await this.prisma.$transaction([
-      this.prisma.feedComment.create({ data: { postId, authorId, content }, include: { author: COMMENT_AUTHOR } }),
-      this.prisma.feedPost.update({ where: { id: postId }, data: { commentCount: { increment: 1 } } }),
-    ]);
-    const created = (await results[0]) as CommentRow;
-    return { comment: toClientComment(created) };
-  }
-
-  private async assertVisible(viewerId: string, postId: string) {
-    const network = await this.networkIds(viewerId);
-    const post = await this.prisma.feedPost.findFirst({ where: { AND: [{ id: postId }, this.visibleWhere(viewerId, network)] }, select: { id: true } });
-    if (!post) throw new NotFoundException('Post not found');
+    const { comment } = await this.socialLayer().addComment(authorId, 'post', postId, body);
+    return {
+      comment: {
+        id: comment.id,
+        postId,
+        parentId: comment.parentId,
+        author: { ...comment.author, avatarUrl: comment.author.avatarUrl ?? undefined, headline: comment.author.headline ?? undefined },
+        content: comment.content,
+        createdAt: comment.createdAt,
+      },
+    };
   }
 
   async interact(userId: string, body: unknown) {
@@ -506,34 +500,19 @@ export class FeedService {
     const postId = typeof b.postId === 'string' ? b.postId : '';
     const interaction = (INTERACTIONS as readonly unknown[]).includes(b.interaction) ? (b.interaction as Interaction) : null;
     if (!postId || !interaction) throw new BadRequestException('postId and a known interaction are required');
-    const network = await this.networkIds(userId);
-    const post = await this.prisma.feedPost.findFirst({ where: { AND: [{ id: postId }, this.visibleWhere(userId, network)] }, select: { id: true } });
-    if (!post) throw new NotFoundException('Post not found');
-
+    // A like and a save are the social layer's, which also tells the author (docs §189).
     if (interaction === 'like') {
-      const existing = await this.prisma.feedLike.findUnique({ where: { postId_userId: { postId, userId } } });
-      if (existing) {
-        await this.prisma.$transaction([
-          this.prisma.feedLike.delete({ where: { id: existing.id } }),
-          this.prisma.feedPost.update({ where: { id: postId }, data: { likeCount: { decrement: 1 } } }),
-        ]);
-        return { ok: true, liked: false };
-      }
-      await this.prisma.$transaction([
-        this.prisma.feedLike.create({ data: { postId, userId } }),
-        this.prisma.feedPost.update({ where: { id: postId }, data: { likeCount: { increment: 1 } } }),
-      ]);
-      return { ok: true, liked: true };
+      const { reacted } = await this.socialLayer().react(userId, 'post', postId);
+      return { ok: true, liked: reacted };
     }
     if (interaction === 'bookmark') {
-      const existing = await this.prisma.feedBookmark.findUnique({ where: { postId_userId: { postId, userId } } });
-      if (existing) {
-        await this.prisma.feedBookmark.delete({ where: { id: existing.id } });
-        return { ok: true, bookmarked: false };
-      }
-      await this.prisma.feedBookmark.create({ data: { postId, userId } });
-      return { ok: true, bookmarked: true };
+      const { saved } = await this.socialLayer().save(userId, 'post', postId);
+      return { ok: true, bookmarked: saved };
     }
+    const scope = await readerScope(this.prisma, userId);
+    const post = await this.prisma.feedPost.findFirst({ where: { AND: [{ id: postId }, feedVisibleWhere(scope)] }, select: { id: true } });
+    if (!post) throw new NotFoundException('Post not found');
+
     if (interaction === 'share') {
       await this.prisma.feedPost.update({ where: { id: postId }, data: { shareCount: { increment: 1 } } });
       return { ok: true };

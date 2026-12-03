@@ -26,6 +26,7 @@ import { bilingualAria } from '@/lib/i18n/format';
 import { StatusText, statusEl, statusEn } from '@/components/common/StatusText';
 import { useLanguagePreference } from '@/lib/i18n/LanguagePreferenceContext';
 import { PhoneStickyAction } from '@/components/common/PhoneStickyAction';
+import { SubjectFoot } from '@/components/social/SubjectFoot';
 
 type Rsvp = 'going' | 'interested' | 'not_going';
 
@@ -292,6 +293,13 @@ export default function EventDetailPage() {
               </CardContent>
             </Card>
           )}
+          {/* Questions before, thanks after: the same foot and conversation
+              as under a post (docs §189). */}
+          <Card data-social-section="">
+            <CardContent className="space-y-3">
+              <SubjectFoot subject={{ kind: 'event', id: event.id }} defaultOpen />
+            </CardContent>
+          </Card>
         </div>
 
         <aside className="space-y-4">

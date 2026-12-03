@@ -726,6 +726,12 @@ export type FeedPost = {
   isLiked: boolean;
   isBookmarked: boolean;
   createdAt: string;
+  /** When its author last changed it (docs §190): «επεξεργάστηκε». */
+  editedAt?: string | null;
+  /** The one word its reaction says (docs §189). */
+  reaction?: 'like' | 'congrats';
+  /** How many readers saw it — told to its author only (docs §194). */
+  views?: number | null;
   tags?: string[];
   personalizationScore?: number;
   relevanceReasons?: string[];
@@ -794,10 +800,17 @@ export async function createFeedPost(params: { content: string; type: FeedPost['
 export type FeedComment = {
   id: string;
   postId: string;
+  /** The comment it answers (docs §189): one level of replies. */
+  parentId?: string | null;
   author: { id: string; displayName: string; avatarUrl?: string; headline?: string; role?: string };
   content: string;
   createdAt: string;
 };
+
+/** One post as the reader may see it: the post's own page (docs §189). */
+export async function getFeedPost(postId: string): Promise<{ post: FeedPost }> {
+  return apiRequest(`/api/feed/posts/${encodeURIComponent(postId)}`);
+}
 
 /** The conversation under a post, oldest first: at most 50 (docs §188). */
 export async function listFeedComments(postId: string): Promise<{ comments: FeedComment[] }> {

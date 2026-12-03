@@ -1163,6 +1163,23 @@ const el: Record<string, string> = {
   'Hospitality software': 'Λογισμικό φιλοξενίας',
   Mobility: 'Κινητικότητα',
   'Investor deck': 'Παρουσίαση για επενδυτές',
+  // The sample conversations under posts, updates, needs, events and
+  // programmes (docs §188, §189): a Greek reader read them in English.
+  'Huge step for Harbor. Congratulations to the whole team.': 'Μεγάλο βήμα για το Harbor. Συγχαρητήρια σε όλη την ομάδα.',
+  'Well earned. Happy to help with the cofounder search — send me the profile you want.': 'Το αξίζατε. Χαρά μου να βοηθήσω στην αναζήτηση συνιδρυτή — στείλτε μου το προφίλ που θέλετε.',
+  'Next.js and Nest here too. Sharing the types between them paid off in week one.': 'Next.js και Nest κι εδώ. Οι κοινοί τύποι ανάμεσά τους απέδωσαν από την πρώτη εβδομάδα.',
+  'Leaner: one Next.js app until a second client needs the API.': 'Πιο λιτά: μία εφαρμογή Next.js μέχρι να χρειαστεί το API και δεύτερος πελάτης.',
+  'Booked a slot — bringing our pricing page.': 'Έκλεισα θέση — φέρνω τη σελίδα τιμολόγησης.',
+  'Four live in a quarter is real pull. Which one renewed first?': 'Τέσσερα σε ένα τρίμηνο δείχνουν πραγματική ζήτηση. Ποιο ανανέωσε πρώτο;',
+  'The accelerator in Patras — they asked to add a second cohort.': 'Ο επιταχυντής στην Πάτρα — ζήτησαν να προσθέσουμε δεύτερη ομάδα.',
+  'Would like to see the cohort retention when you have it.': 'Θα ήθελα να δω πόσες ομάδες μένουν, όταν το έχετε.',
+  'Ferry operators are a hard first customer. Well done getting two.': 'Οι ακτοπλοϊκές είναι δύσκολος πρώτος πελάτης. Μπράβο που πείσατε δύο.',
+  'Twelve interviews in a month is the right pace. What surprised you most?': 'Δώδεκα συνεντεύξεις τον μήνα είναι ο σωστός ρυθμός. Τι σας εξέπληξε περισσότερο;',
+  'Is this remote, or two days a week in Athens?': 'Είναι εξ αποστάσεως ή δύο μέρες την εβδομάδα στην Αθήνα;',
+  'Is it in English or Greek?': 'Θα είναι στα αγγλικά ή στα ελληνικά;',
+  'Both — the pitches in English, the tables in whatever works.': 'Και τα δύο — οι παρουσιάσεις στα αγγλικά, στα τραπέζια όπως βολεύει.',
+  'Will the decks be shared afterwards?': 'Θα μοιραστούν οι παρουσιάσεις μετά;',
+  'Does the programme take teams before incorporation?': 'Δέχεται το πρόγραμμα ομάδες πριν από τη σύσταση εταιρείας;',
   // Harbor's updates, about the accelerator programmes it sells to (they said clinics, Aegis Health's story).
   'Harbor: four programmes live': 'Harbor: τέσσερα προγράμματα σε λειτουργία',
   'Two more accelerator programmes went live this month, and the second cohort finished onboarding in nine days instead of twenty.': 'Άλλα δύο προγράμματα επιταχυντών ξεκίνησαν αυτόν τον μήνα, και η δεύτερη ομάδα ολοκλήρωσε την ένταξη σε εννέα μέρες αντί για είκοσι.',

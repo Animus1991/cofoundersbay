@@ -3,6 +3,8 @@ import type { FeedPost } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 
 type Page = { posts: FeedPost[]; hasMore?: boolean; nextCursor?: string };
+/** The post page's read (docs §189). */
+type One = { post: FeedPost };
 
 function patchPosts(posts: FeedPost[], postId: string, patch: (post: FeedPost) => FeedPost): FeedPost[] {
   let changed = false;
@@ -40,6 +42,8 @@ export function patchFeedPost(queryClient: QueryClient, postId: string, patch: (
       const next = patchPosts(posts, postId, patch);
       return next === posts ? old : { ...(old as Page), posts: next };
     }
+    const one = (old as One).post;
+    if (one && typeof one === 'object' && one.id === postId) return { ...(old as One), post: patch(one) };
     return old;
   });
 }

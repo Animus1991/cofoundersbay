@@ -55,6 +55,7 @@ import { needCardPost, useSuggestedPost } from '@/lib/share-text';
 import { FORM_DRAFT_ROUTES, stashFormDraft } from '@/lib/form-draft';
 import { useBilingualString, useLanguagePreference } from '@/lib/i18n/LanguagePreferenceContext';
 import { elWord } from '@/lib/rows-el';
+import { SubjectFoot } from '@/components/social/SubjectFoot';
 
 const OFFER_FIELD_COPY: Record<string, { en: string; el: string }> = {
   offerRole: CMT.offer_role,
@@ -632,6 +633,13 @@ function Board() {
           </Card>
         )}
         {activeThreadId ? needCardBlock : null}
+        {/* Questions about the need in the open; the offer itself stays in
+            its private response (docs §189). */}
+        <Card data-social-section="">
+          <CardContent className="space-y-3">
+            <SubjectFoot subject={{ kind: 'need', id: card.id }} defaultOpen />
+          </CardContent>
+        </Card>
       </div>
     </AppShell>
   );

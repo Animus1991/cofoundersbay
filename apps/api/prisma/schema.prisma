@@ -241,6 +241,18 @@ enum NotificationType {
   founder_update
   organization_invite
   intro_request
+  /// Someone commented on what you wrote (docs §189); grouped per subject.
+  feed_comment
+  /// Someone answered your comment (docs §189).
+  feed_reply
+  /// Someone reacted to what you wrote (docs §189); grouped per subject.
+  feed_reaction
+  /// Someone named you in a post or a comment (docs §190).
+  feed_mention
+  /// A connection thought of you for a need or a co-founder search (docs §192).
+  feed_recommend
+  /// Someone shared what you wrote with their own words (docs §192); grouped.
+  feed_repost
 }
 
 enum ConnectionStatus {
@@ -606,6 +618,11 @@ model User {
   feedComments                FeedComment[]               @relation("FeedComments")
   feedLikes                   FeedLike[]                  @relation("FeedLikes")
   feedBookmarks               FeedBookmark[]              @relation("FeedBookmarks")
+  socialReactions             SocialReaction[]            @relation("SocialReactions")
+  socialComments              SocialComment[]             @relation("SocialComments")
+  socialCommentLikes          SocialCommentLike[]         @relation("SocialCommentLikes")
+  socialSaves                 SocialSave[]                @relation("SocialSaves")
+  socialViews                 SocialView[]                @relation("SocialViews")
 
   // Support tickets
   supportTickets              SupportTicket[]             @relation("SupportTickets")
@@ -3809,6 +3826,7 @@ model Organization {
   programs          Program[]
   mentorPool        OrganizationMentor[]
   venturePortfolios VenturePortfolio[]
+  feedPosts         FeedPost[]               @relation("OrganizationFeedPosts")
   
   @@index([type])
   @@index([slug])
@@ -6299,6 +6317,14 @@ enum FeedPostType {
   poll
   event_share
   resource_share
+  /// «Ψάχνω συνιδρυτή»: role, skills, commitment, stage in `richContent` (docs §191).
+  cofounder_search
+  /// «Ζητώ βοήθεια»: offers come privately; solved with the answer that helped (docs §191).
+  help_request
+  /// «Ζητώ σύσταση»: who the author wants to meet (docs §191).
+  intro_request
+  /// «Ζητώ σχόλια»: a deck, demo or page and one to three questions (docs §191).
+  feedback_request
 }
 
 enum FeedPostVisibility {
@@ -6342,6 +6368,21 @@ model FeedPost {
   isPinned      Boolean            @default(false)
   moderationNote String?
 
+  /// When its author last changed the words (docs §190): «Επεξεργάστηκε».
+  editedAt      DateTime?
+  /// A repost with the reader's own words: what it shares (docs §192).
+  sharedKind    SocialKind?
+  sharedId      String?
+  /// Written as an organisation by one of its admins (docs §193).
+  organizationId String?
+  organization  Organization?      @relation("OrganizationFeedPosts", fields: [organizationId], references: [id], onDelete: Cascade)
+  /// The one post its author keeps first on their profile (docs §194).
+  profilePinnedAt DateTime?
+  /// Scheduled: nobody else sees it before then (docs §194).
+  publishAt     DateTime?
+  /// When its mentions were sent: at once, or when a scheduled post came out.
+  releasedAt    DateTime?
+
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
@@ -6356,6 +6397,9 @@ model FeedPost {
   @@index([visibility, createdAt])
   @@index([postType, createdAt])
   @@index([isPinned, createdAt])
+  @@index([sharedKind, sharedId])
+  @@index([organizationId, createdAt])
+  @@index([publishAt])
 }
 
 /// A reader's feed settings (`/feed` preferences panel). One row per user;
@@ -6509,6 +6553,101 @@ model FeedLike {
 
   @@unique([postId, userId])
   @@index([userId])
+}
+
+/// What a reaction, a comment, a save or a view is about (docs §189): one of
+/// the things the wall shows. `subjectId` is that thing's id in its own table.
+enum SocialKind {
+  post
+  update
+  need
+  event
+  program
+  group_post
+}
+
+/// A member's reaction to an update, a need, an event or a programme (docs
+/// §189). Posts keep `FeedLike` and group posts `GroupPostReaction`. Its word
+/// is the kind's own («Μου αρέσει», «Συγχαρητήρια»), never chosen.
+model SocialReaction {
+  id        String     @id @default(uuid())
+  kind      SocialKind
+  subjectId String
+  userId    String
+  user      User       @relation("SocialReactions", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([kind, subjectId, userId])
+  @@index([kind, subjectId])
+  @@index([userId, createdAt])
+}
+
+/// The conversation under anything the wall shows (docs §189). Posts' and
+/// group posts' comments were copied here from `FeedComment` and
+/// `GroupPostComment`, which are no longer written. One level of replies: a
+/// reply's `parentId` is always a comment without one.
+model SocialComment {
+  id        String              @id @default(uuid())
+  kind      SocialKind
+  subjectId String
+  authorId  String
+  author    User                @relation("SocialComments", fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  content   String              @db.Text
+  likeCount Int                 @default(0)
+  /// Hidden by the author of what it answers; its own writer still sees it.
+  hiddenAt  DateTime?
+  /// Taken down by a moderator (docs §195): nobody sees it.
+  removedAt DateTime?
+  editedAt  DateTime?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  likes     SocialCommentLike[]
+
+  @@index([kind, subjectId, createdAt])
+  @@index([parentId])
+  @@index([authorId])
+}
+
+/// «Μου αρέσει» — or «Χρήσιμο» under a question — on one comment (docs §189).
+model SocialCommentLike {
+  id        String        @id @default(uuid())
+  commentId String
+  comment   SocialComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation("SocialCommentLikes", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([commentId, userId])
+  @@index([userId])
+}
+
+/// Kept for later (docs §189): an update, a need, an event, a programme or a
+/// group post. Posts keep `FeedBookmark`; the Saved page reads both.
+model SocialSave {
+  id        String     @id @default(uuid())
+  kind      SocialKind
+  subjectId String
+  userId    String
+  user      User       @relation("SocialSaves", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([kind, subjectId, userId])
+  @@index([userId, createdAt])
+}
+
+/// One reader who saw it (docs §189, §194): half of it on screen for a
+/// second, once per reader. Only its author is told how many.
+model SocialView {
+  id        String     @id @default(uuid())
+  kind      SocialKind
+  subjectId String
+  userId    String
+  user      User       @relation("SocialViews", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([kind, subjectId, userId])
+  @@index([kind, subjectId])
 }
 
 model FeedBookmark {

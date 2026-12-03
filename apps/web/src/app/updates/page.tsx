@@ -15,6 +15,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { UpdateCard } from '@/components/updates/UpdateCard';
+import { SubjectFoot } from '@/components/social/SubjectFoot';
+import { useSocialActions, useSocialSummary } from '@/hooks/useSocial';
 import { UpdateComposer, type UpdateDraft } from '@/components/updates/UpdateComposer';
 import { useStoredUser } from '@/hooks/useStoredUser';
 import { useFormDraft } from '@/lib/form-draft';
@@ -122,12 +124,34 @@ function UpdatesContent() {
     void navigator.clipboard?.writeText(publicUpdateUrl(u.publicToken)).then(() => success('Link copied'), () => showError('Could not copy the link'));
   };
 
+  // One read for every update's reactions and comments (docs §189).
+  const socialRead = useSocialSummary([...feedRows, ...myRows].map((u) => ({ kind: 'update' as const, id: u.id })));
+  const socialActions = useSocialActions();
+  const answered = (pick: (s: { reacted: boolean; saved: boolean }) => boolean) => [...feedRows, ...myRows].filter((u) => {
+    const s = socialRead.items[`update:${u.id}`];
+    return s ? pick(s) : false;
+  });
+  const answerUpdate = async (id: string | undefined, how: 'react' | 'save'): Promise<PageControlRunResult> => {
+    if (!id || !socialRead.items[`update:${id}`]) return ROW_GONE;
+    const subject = { kind: 'update' as const, id };
+    const ok = how === 'react' ? await socialActions.react(subject) : await socialActions.save(subject);
+    return ok ? undefined : { error: 'The change could not be saved.' };
+  };
+  const footOf = (u: FounderUpdate) => (
+    <SubjectFoot subject={{ kind: 'update', id: u.id }} summary={socialRead.items[`update:${u.id}`] ?? null} defaultOpen={focus === u.id} />
+  );
+
   const byId = (v?: string) => myRows.find((u) => u.id === v);
   const publicRows = myRows.filter((u) => u.visibility === 'public');
   const followerRows = myRows.filter((u) => u.visibility !== 'public');
   const noneEn = (what: string) => `None of your updates is ${what}.`;
   usePageControls([
     choiceControl('updates_tab', 'Show updates from people you follow, or your own', 'Ενημερώσεις από όσους ακολουθείτε ή δικές σας', TABS, tab, (v) => setTab(v === 'mine' ? 'mine' : 'following')),
+    // The same reaction and save as under each card (docs §189).
+    { id: 'react_update', labelEn: 'React to an update', labelEl: 'Αντίδραση σε ενημέρωση', writes: true, options: rowOptions(answered((s) => !s.reacted), (u) => u.id, (u) => u.title), undo: (v) => ({ control: 'unreact_update', value: v }), run: (v) => answerUpdate(v, 'react') },
+    { id: 'unreact_update', labelEn: 'Take back a reaction to an update', labelEl: 'Αναίρεση αντίδρασης σε ενημέρωση', writes: true, options: rowOptions(answered((s) => s.reacted), (u) => u.id, (u) => u.title), undo: (v) => ({ control: 'react_update', value: v }), run: (v) => answerUpdate(v, 'react') },
+    { id: 'save_update', labelEn: 'Save an update', labelEl: 'Αποθήκευση ενημέρωσης', writes: true, options: rowOptions(answered((s) => !s.saved), (u) => u.id, (u) => u.title), undo: (v) => ({ control: 'unsave_update', value: v }), run: (v) => answerUpdate(v, 'save') },
+    { id: 'unsave_update', labelEn: 'Remove an update from saved', labelEl: 'Αφαίρεση ενημέρωσης από τα αποθηκευμένα', writes: true, options: rowOptions(answered((s) => s.saved), (u) => u.id, (u) => u.title), undo: (v) => ({ control: 'save_update', value: v }), run: (v) => answerUpdate(v, 'save') },
     {
       id: 'make_update_public',
       labelEn: 'Make an update public (it gets a link for LinkedIn)',
@@ -254,7 +278,7 @@ function UpdatesContent() {
                 </CardContent>
               </Card>
             ) : (
-              feedRows.map((u) => <UpdateCard key={u.id} update={u} highlight={focus === u.id} />)
+              feedRows.map((u) => <UpdateCard key={u.id} update={u} highlight={focus === u.id} foot={footOf(u)} />)
             )}
           </TabsContent>
           <TabsContent value="mine" className="space-y-4">
@@ -275,6 +299,7 @@ function UpdatesContent() {
                 key={u.id}
                 update={u}
                 highlight={focus === u.id}
+                foot={footOf(u)}
                 actions={
                   <>
                     {u.publicToken ? (

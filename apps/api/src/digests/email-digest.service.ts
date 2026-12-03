@@ -20,7 +20,8 @@ export type DigestContentType =
   | 'events'
   | 'updates'
   | 'searches'
-  | 'matches';
+  | 'matches'
+  | 'activity';
 
 /**
  * Section headings for the sections whose generic "N New <Type>" would read
@@ -32,6 +33,7 @@ const SECTION_TITLES: Partial<Record<DigestContentType, (count: number) => strin
   updates: (n) => (n === 1 ? '1 update from a founder you follow' : `${n} updates from founders you follow`),
   searches: (n) => (n === 1 ? '1 saved search found something new' : `${n} saved searches found something new`),
   matches: (n) => (n === 1 ? '1 person who complements you' : `${n} people who complement you`),
+  activity: (n) => (n === 1 ? '1 answer to what you wrote' : `${n} answers to what you wrote`),
 };
 
 function sectionTitle(type: string, count: number): string {
@@ -63,6 +65,7 @@ interface DigestData {
     events: boolean;
     updates: boolean;
     matches: boolean;
+    activity: boolean;
   };
 }
 
@@ -324,6 +327,7 @@ export class EmailDigestService implements OnModuleInit, OnModuleDestroy {
       updates: undefined,
       searches: undefined,
       matches: undefined,
+      activity: undefined,
     };
 
     if (digestPrefs.connections) {
@@ -360,6 +364,10 @@ export class EmailDigestService implements OnModuleInit, OnModuleDestroy {
       const matchesData = await this.getMatchesDigest(userId);
       if (matchesData) content.matches = matchesData;
     }
+    if (digestPrefs.activity) {
+      const activityData = await this.getActivityDigest(userId, startDate);
+      if (activityData) content.activity = activityData;
+    }
 
     // Return null if no content
     if (!Object.values(content).some((section) => section && section.count > 0))
@@ -377,8 +385,43 @@ export class EmailDigestService implements OnModuleInit, OnModuleDestroy {
         events: digestPrefs.events || false,
         updates: digestPrefs.updates || false,
         matches: digestPrefs.matches || false,
+        activity: digestPrefs.activity || false,
       },
     };
+  }
+
+  /**
+   * Answers to what the reader wrote since the last digest (docs §189): the
+   * same lines their bell shows — one per thing and kind of answer, «Maria
+   * Kosta and 4 others commented on your post» — newest first, read or not.
+   */
+  private async getActivityDigest(userId: string, since: Date): Promise<DigestContent | null> {
+    try {
+      const rows = (await this.prisma.notification.findMany({
+        where: {
+          userId,
+          type: { in: ['feed_comment', 'feed_reply', 'feed_reaction', 'feed_mention', 'feed_recommend', 'feed_repost'] },
+          createdAt: { gte: since },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        select: { id: true, title: true, body: true, link: true, createdAt: true },
+      })) as Array<{ id: string; title: string; body: string | null; link: string | null; createdAt: Date }>;
+      if (!rows.length) return null;
+      return {
+        type: 'activity',
+        count: rows.length,
+        items: rows.map((n) => ({
+          id: n.id,
+          title: n.title,
+          description: n.body ? n.body.substring(0, 100) : undefined,
+          url: n.link ?? undefined,
+          createdAt: n.createdAt,
+        })),
+      };
+    } catch {
+      return null;
+    }
   }
 
   private async getConnectionsDigest(

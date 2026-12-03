@@ -448,11 +448,14 @@ export default function FeedPage() {
   };
 
   // A shared link is /feed?post=<id>: bring that post into view and mark it,
-  // once it is in the list.
+  // once it is in the list. Since §189 a post has its own page, and an old
+  // link opens it there, so it is found even when the feed has not read it.
   const [linkedPost, setLinkedPost] = useState<string | null>(null);
   useEffect(() => {
-    setLinkedPost(new URLSearchParams(window.location.search).get('post'));
-  }, []);
+    const id = new URLSearchParams(window.location.search).get('post');
+    if (id) { router.replace(`/feed/${encodeURIComponent(id)}`); return; }
+    setLinkedPost(id);
+  }, [router]);
   useEffect(() => {
     if (!linkedPost) return;
     const el = document.getElementById(`post-${linkedPost}`);
@@ -463,8 +466,8 @@ export default function FeedPage() {
   });
 
   const handleShare = (postId: string) => {
-    // Was /feed/post/:id, which does not exist. The feed scrolls to ?post=.
-    navigator.clipboard.writeText(`${window.location.origin}/feed?post=${encodeURIComponent(postId)}`);
+    // The post's own page (docs §189).
+    navigator.clipboard.writeText(`${window.location.origin}/feed/${encodeURIComponent(postId)}`);
     success('Link copied to clipboard!');
     
     // Record interaction

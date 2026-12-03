@@ -11,7 +11,7 @@ import { qk } from '@/lib/query-keys';
  * Like, save and share a post from wherever it is read (docs §188): the
  * heart and its count change at once in every list that shows the post, the
  * server follows, and a refusal puts them back and says so. Share copies the
- * post's link (/feed?post=…), as /feed always has, and counts it.
+ * post's own page (/feed/<id>, docs §189) and counts it.
  */
 export function useFeedReactions() {
   const queryClient = useQueryClient();
@@ -34,7 +34,7 @@ export function useFeedReactions() {
 
   const share = useCallback(async (post: FeedPost): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/feed?post=${encodeURIComponent(post.id)}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/feed/${encodeURIComponent(post.id)}`);
     } catch {
       showError('Could not copy the link', 'Your browser did not allow it.');
       return false;

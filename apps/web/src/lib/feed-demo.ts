@@ -1,4 +1,5 @@
 import type { FeedComment, FeedPost } from '@/lib/api';
+import { demoSocialPostDelta } from '@/lib/demo/social-world';
 
 /**
  * Posts the reader has written, kept for the session.
@@ -177,7 +178,9 @@ export function recordDemoReaction(
 /** A post as the session left it: its like, save, shares and comments. */
 export function withDemoReactions(post: FeedPost): FeedPost {
   const r = readJson<Record<string, DemoReaction>>(REACTIONS_KEY, {})[post.id];
-  const added = readDemoComments(post.id).length;
+  const legacy = readDemoComments(post.id);
+  // The shared conversation's comments count too (docs §189).
+  const added = legacy.length + demoSocialPostDelta(post.id, legacy.map((c) => c.id));
   if (!r && !added) return post;
   const liked = r?.liked ?? post.isLiked;
   return {

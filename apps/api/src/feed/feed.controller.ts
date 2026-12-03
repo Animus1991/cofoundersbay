@@ -56,7 +56,13 @@ export class FeedController {
     return this.feed.createPost(user.id, body);
   }
 
-  /** The conversation under a post (docs §188). */
+  /** One post as the reader may see it: the post page (docs §189). */
+  @Get('posts/:postId')
+  post(@CurrentUser() user: { id: string }, @Param('postId') postId: string) {
+    return this.feed.getPost(user.id, postId);
+  }
+
+  /** The conversation under a post (docs §188); the social layer's since §189. */
   @Get('posts/:postId/comments')
   comments(@CurrentUser() user: { id: string }, @Param('postId') postId: string) {
     return this.feed.listComments(user.id, postId);

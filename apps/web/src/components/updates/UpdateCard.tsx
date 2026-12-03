@@ -19,6 +19,7 @@ export function UpdateCard({
   update,
   actions,
   highlight,
+  foot,
 }: {
   update: {
     id?: string;
@@ -32,6 +33,8 @@ export function UpdateCard({
   };
   actions?: ReactNode;
   highlight?: boolean;
+  /** Its reactions and conversation (docs §189), under everything else. */
+  foot?: ReactNode;
 }) {
   // The update's title is the card's title and the author is the line under
   // it, beside their avatar; the body, figures and asks read a notch under
@@ -113,6 +116,7 @@ export function UpdateCard({
           </div>
           {updateMentionsMoney(update) ? <NonGuaranteeNote /> : null}
           {actions ? <CardFoot>{actions}</CardFoot> : null}
+          {foot}
         </CardContent>
       </Card>
     </article>

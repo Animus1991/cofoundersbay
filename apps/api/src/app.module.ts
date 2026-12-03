@@ -39,6 +39,7 @@ import { OpportunitiesModule } from './opportunities/opportunities.module';
 import { CommitmentsModule } from './commitments/commitments.module';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module';
 import { FeedModule } from './feed/feed.module';
+import { SocialModule } from './social/social.module';
 import { PitchModule } from './pitch/pitch.module';
 import { VerificationModule } from './verification/verification.module';
 import { ProfileImportModule } from './profile-import/profile-import.module';
@@ -144,6 +145,7 @@ function findEnvFiles(): string[] {
     CommitmentsModule,
     SavedSearchesModule,
     FeedModule,
+    SocialModule,
     PitchModule,
     VerificationModule,
     ProfileImportModule,

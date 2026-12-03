@@ -29,6 +29,11 @@ const mocks = vi.hoisted(() => ({
   setFeedEntryDismissed: vi.fn(),
   listFeedComments: vi.fn(),
   addFeedComment: vi.fn(),
+  // §189: the shared conversation and the counts under every entry.
+  listSocialComments: vi.fn(),
+  addSocialComment: vi.fn(),
+  getSocialSummary: vi.fn(),
+  reactTo: vi.fn(),
   listConnectionRequests: vi.fn(),
   expressCommitmentInterest: vi.fn(),
   getInterestBudget: vi.fn(),
@@ -62,6 +67,13 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   listFeedComments: mocks.listFeedComments,
   addFeedComment: mocks.addFeedComment,
   listConnectionRequests: mocks.listConnectionRequests,
+}));
+vi.mock('@/lib/social', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/social')>()),
+  listSocialComments: mocks.listSocialComments,
+  addSocialComment: mocks.addSocialComment,
+  getSocialSummary: mocks.getSocialSummary,
+  reactTo: mocks.reactTo,
 }));
 vi.mock('@/lib/commitments-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/commitments-api')>()),
@@ -239,6 +251,12 @@ beforeEach(() => {
   mocks.setFeedAuthorQuiet.mockReset().mockResolvedValue({});
   mocks.setFeedEntryDismissed.mockReset().mockResolvedValue({});
   mocks.listFeedComments.mockReset().mockResolvedValue({ comments: [] });
+  mocks.listSocialComments.mockReset().mockResolvedValue({ comments: [], total: 0, hasMore: false, word: 'like', canModerate: false, canWrite: true });
+  mocks.addSocialComment.mockReset().mockImplementation(async (_subject: unknown, content: string, parentId?: string | null) => ({
+    comment: { id: 'c-new', parentId: parentId ?? null, content, createdAt: '2099-01-08T00:00:00.000Z', editedAt: null, likes: 0, liked: false, hidden: false, mine: true, replies: [], author: { id: 'me', displayName: 'Alex Reader', avatarUrl: null, headline: null, role: null } },
+  }));
+  mocks.getSocialSummary.mockReset().mockResolvedValue({ items: {} });
+  mocks.reactTo.mockReset().mockResolvedValue({ reacted: true, reactions: 1, word: 'like' });
   mocks.addFeedComment.mockReset().mockImplementation(async (postId: string, content: string) => ({ comment: { id: 'c-new', postId, content, createdAt: '2099-01-08T00:00:00.000Z', author: { id: 'me', displayName: 'Alex Reader' } } }));
   mocks.listConnectionRequests.mockReset().mockResolvedValue({ connections: [] });
   mocks.expressCommitmentInterest.mockReset().mockResolvedValue({ threadId: 't-1' });
@@ -391,7 +409,10 @@ describe('HomeFeedSection: answered where it is read (docs §188)', () => {
 
   it('opens the conversation under a post and keeps a new comment', async () => {
     mocks.getPersonalizedFeed.mockResolvedValue({ posts: [liked], hasMore: false });
-    mocks.listFeedComments.mockResolvedValue({ comments: [{ id: 'c1', postId: 'p-com', content: 'Same here', createdAt: '2099-01-03T01:00:00.000Z', author: { id: 'u-b', displayName: 'Sofia' } }] });
+    mocks.listSocialComments.mockResolvedValue({
+      comments: [{ id: 'c1', parentId: null, content: 'Same here', createdAt: '2099-01-03T01:00:00.000Z', editedAt: null, likes: 0, liked: false, hidden: false, mine: false, replies: [], author: { id: 'u-b', displayName: 'Sofia', avatarUrl: null, headline: null, role: null } }],
+      total: 12, hasMore: false, word: 'like', canModerate: false, canWrite: true,
+    });
     mount();
     const card = (await screen.findByText('Community post')).closest('[data-feed-item]') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /^Comment/ }));
@@ -400,7 +421,8 @@ describe('HomeFeedSection: answered where it is read (docs §188)', () => {
     expect(within(card).getByText('Showing 1 of 12 comments.')).toBeTruthy();
     fireEvent.change(within(card).getByRole('textbox', { name: /Write a comment/ }), { target: { value: 'Congratulations!' } });
     fireEvent.click(within(card).getByRole('button', { name: /Post comment/ }));
-    await waitFor(() => expect(mocks.addFeedComment).toHaveBeenCalledWith('p-com', 'Congratulations!'));
+    // The shared conversation (docs §189).
+    await waitFor(() => expect(mocks.addSocialComment).toHaveBeenCalledWith({ kind: 'post', id: 'p-com' }, 'Congratulations!', null));
     expect(await within(card).findByText('Congratulations!')).toBeTruthy();
     await waitFor(() => expect(card.querySelector('[data-post-counts]')?.textContent).toContain('13 comments'));
   });

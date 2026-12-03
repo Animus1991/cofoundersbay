@@ -96,6 +96,8 @@ export const QUERY_ROOTS = [
   'shortlist',
   'skill-evidence',
   'skills',
+  // Reactions, comments, saves and views under everything the wall shows (docs §189).
+  'social',
   'sso',
   'tenant',
   'transparency',

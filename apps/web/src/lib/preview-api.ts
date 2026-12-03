@@ -8,6 +8,7 @@ import { previewCommitmentsApi } from './demo/commitments-world';
 import { previewSavedSearchesApi } from './demo/saved-searches-world';
 import { previewVerificationApi } from './demo/verification-world';
 import { previewFollowedIds, previewUpdatesApi } from './demo/updates-world';
+import { previewSocialApi, type SocialWorldContext } from './demo/social-world';
 import { previewSavedItemsApi } from './demo/saved-items-world';
 import { previewPerksApi } from './demo/perks-world';
 import { previewProfileViewersApi } from './demo/profile-viewers-world';
@@ -1556,6 +1557,45 @@ const FEED_POSTS = [
     tags: ['mentorship', 'pricing'],
   },
 ];
+
+/** A sample or session post as the feed serves it, with the session's likes, saves and comments. */
+function demoPostById(id: string): FeedPost | null {
+  const sample = FEED_POSTS.find((p) => p.id === id);
+  if (sample) return withDemoReactions(sample as FeedPost);
+  return readComposedPosts().find((p) => p.id === id) ?? null;
+}
+
+/** What the social world needs to know of the demo's posts (docs §189). */
+function demoSocialContext(): SocialWorldContext {
+  return {
+    post: (id) => {
+      const p = demoPostById(id);
+      if (!p) return null;
+      return {
+        likes: p.likes,
+        isLiked: p.isLiked,
+        isBookmarked: p.isBookmarked,
+        comments: p.comments,
+        reaction: p.type === 'milestone' || p.type === 'achievement' ? 'congrats' : 'like',
+        mine: p.author?.id === ME_ID || p.author?.id === 'me',
+        type: p.type,
+      };
+    },
+    postComments: (id) => [...(FEED_COMMENTS[id] ?? []), ...readDemoComments(id)],
+    describe: (kind, id) => {
+      if (kind === 'post') {
+        const p = demoPostById(id);
+        return p ? { title: p.content.replace(/\s+/g, ' ').slice(0, 90), from: { name: p.author?.displayName ?? 'Member', avatarUrl: p.author?.avatarUrl ?? null, square: false } } : null;
+      }
+      return { title: id, from: { name: '', avatarUrl: null, square: false } };
+    },
+    togglePost: (id, what) => {
+      const base = FEED_POSTS.find((p) => p.id === id) ?? readComposedPosts().find((p) => p.id === id) ?? null;
+      recordDemoReaction(id, what, base as { isLiked: boolean; isBookmarked: boolean } | null);
+    },
+    postIds: () => [...FEED_POSTS.map((p) => p.id), ...readComposedPosts().map((p) => p.id)],
+  };
+}
 
 /**
  * A few of each sample post's comments (docs §188): the thread says how many
@@ -3986,6 +4026,18 @@ function resolvePreviewApiBody(path: string, init?: RequestInit): unknown {
       write(state);
       return { ok: true };
     }
+  }
+  // The social layer under everything the wall shows (docs §189): one world
+  // for reactions, conversations, saves and the author's views. Posts read
+  // their like, save and count from the feed's own session store.
+  const socialAnswer = previewSocialApi(pathname, method, (body ?? {}) as Record<string, unknown>, new URLSearchParams(path.split('?')[1] ?? ''), demoSocialContext());
+  if (socialAnswer !== undefined) return socialAnswer;
+  // One post, for its own page (docs §189).
+  const onePost = pathname.match(/^\/api\/feed\/posts\/([^/]+)$/);
+  if (onePost && method === 'GET') {
+    const post = demoPostById(decodeURIComponent(onePost[1]));
+    if (!post || demoHiddenPostIds().has(post.id)) throw new DemoRefusal(404, 'Post not found', { messageEl: 'Η ανάρτηση δεν βρέθηκε.' });
+    return { post };
   }
   // Comments under a post: the sample conversation, then what the reader
   // wrote this session, with the API's refusals (docs §188).

@@ -8,7 +8,7 @@
  * "updates" was off while the job sent it, "matches" could be neither read
  * nor set, and no screen set any of them.
  */
-export const DIGEST_TOPICS = ['connections', 'messages', 'opportunities', 'events', 'updates', 'matches'] as const;
+export const DIGEST_TOPICS = ['connections', 'messages', 'opportunities', 'events', 'updates', 'matches', 'activity'] as const;
 export type DigestTopic = (typeof DIGEST_TOPICS)[number];
 
 export const DIGEST_TOPIC_DEFAULTS: Readonly<Record<DigestTopic, boolean>> = {
@@ -18,6 +18,7 @@ export const DIGEST_TOPIC_DEFAULTS: Readonly<Record<DigestTopic, boolean>> = {
   events: true,
   updates: true,
   matches: true,
+  activity: true,
 };
 
 export function isDigestTopic(value: unknown): value is DigestTopic {
@@ -72,5 +73,12 @@ export const DIGEST_TOPIC_COPY: Readonly<Record<DigestTopic, { en: string; el: s
     el: 'Προτεινόμενες αντιστοιχίσεις',
     detailEn: 'People who complement you, from the same suggestions as Matches.',
     detailEl: 'Άτομα που σας συμπληρώνουν, από τις ίδιες προτάσεις με τις Αντιστοιχίσεις.',
+  },
+  // Docs §189: what makes writing worth it is hearing back.
+  activity: {
+    en: 'Answers to what you wrote',
+    el: 'Απαντήσεις σε ό,τι γράψατε',
+    detailEn: 'Reactions, comments and replies on your posts, updates, needs and events.',
+    detailEl: 'Αντιδράσεις, σχόλια και απαντήσεις στις αναρτήσεις, τις ενημερώσεις, τις ανάγκες και τις εκδηλώσεις σας.',
   },
 };

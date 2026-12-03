@@ -28,6 +28,7 @@ import { useDateFormat } from '@/lib/i18n/useDateFormat';
 import { FactLine } from '@/components/common/FactLine';
 import { FormDraftNotice } from '@/components/common/FormDraftNotice';
 import { useFormDraft } from '@/lib/form-draft';
+import { SubjectFoot } from '@/components/social/SubjectFoot';
 
 /**
  * One labelled fact. No icon: the calm-surface rule hides decorative glyphs
@@ -276,6 +277,13 @@ export default function ProgramDetailPage() {
               </CardContent>
             </Card>
           )}
+          {/* Questions to the organisers in the open, where the next
+              applicant reads the answer too (docs §189). */}
+          <Card data-social-section="">
+            <CardContent className="space-y-3">
+              <SubjectFoot subject={{ kind: 'program', id: program.id }} defaultOpen />
+            </CardContent>
+          </Card>
         </div>
 
         <aside>

@@ -72,8 +72,11 @@ export function PostCard({
   onReport,
   onNotInterested,
   onLessFromMember,
+  defaultCommentsOpen = false,
 }: {
   post: FeedPost;
+  /** The post's own page opens its conversation (docs §189). */
+  defaultCommentsOpen?: boolean;
   onLike: () => void;
   onBookmark: () => void;
   /** Told when the reader adds a comment (the post's count already moved). */
@@ -87,7 +90,7 @@ export function PostCard({
   /** Fewer posts from its author (docs §188); absent on their own post. */
   onLessFromMember?: () => void;
 }) {
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(defaultCommentsOpen);
   const config = POST_TYPE_CONFIG[post.type] ?? POST_TYPE_CONFIG.update;
 
   // Track view when component mounts

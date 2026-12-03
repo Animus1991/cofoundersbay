@@ -1,4 +1,5 @@
 import type { FeedPost } from '@/lib/api';
+import type { SocialSubject } from '@/lib/social';
 
 /**
  * The curated feed's order (docs §116, §173). Every source is already real: an
@@ -59,6 +60,8 @@ export type FeedItem = {
   proof?: { en: string; el: string };
   /** The reader asked for less from this member: last of its kind (docs §188). */
   quiet?: boolean;
+  /** What its reactions and comments are about, when it is not a post (docs §189). */
+  social?: SocialSubject;
 };
 
 export type AuthorRelation = 'self' | 'connection' | 'following' | 'community';

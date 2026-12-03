@@ -8,9 +8,41 @@
  * source and fails on a sentence added there without a line here.
  */
 
-type Rule = [RegExp, string];
+type Rule = [RegExp, string | ((match: string, ...groups: string[]) => string)];
+
+/**
+ * Where an answer landed, in the reader's Greek (docs §189): «στην ανάρτησή
+ * σας», and the genitive a repost names — «της ενημέρωσής σας».
+ */
+const ON_YOUR: Record<string, string> = {
+  post: 'στην ανάρτησή σας',
+  update: 'στην ενημέρωσή σας',
+  need: 'στην ανάγκη σας',
+  event: 'στην εκδήλωσή σας',
+  programme: 'στο πρόγραμμά σας',
+  'group post': 'στην ανάρτησή σας στην ομάδα',
+};
+const OF_YOUR: Record<string, string> = {
+  post: 'της ανάρτησής σας',
+  update: 'της ενημέρωσής σας',
+  need: 'της ανάγκης σας',
+  event: 'της εκδήλωσής σας',
+  programme: 'του προγράμματός σας',
+  'group post': 'της ανάρτησής σας στην ομάδα',
+};
+const NOUN = '(post|update|need|event|programme|group post)';
 
 const RULES: Rule[] = [
+  // The social layer (docs §189, §192): one line per thing, the newest name
+  // first and how many others; no article, so no one's gender is guessed.
+  [new RegExp(`^(.+) and ([0-9]+) others? reacted to your ${NOUN}$`), (_m, who, n, noun) => `Αντιδράσεις από ${who} και ${n} ακόμη ${ON_YOUR[noun]}`],
+  [new RegExp(`^(.+) and ([0-9]+) others? commented on your ${NOUN}$`), (_m, who, n, noun) => `Σχόλια από ${who} και ${n} ακόμη ${ON_YOUR[noun]}`],
+  [new RegExp(`^(.+) and ([0-9]+) others? shared your ${NOUN}$`), (_m, who, n, noun) => `Αναδημοσιεύσεις ${OF_YOUR[noun]} από ${who} και ${n} ακόμη`],
+  [new RegExp(`^(.+) reacted to your ${NOUN}$`), (_m, who, noun) => `Νέα αντίδραση από ${who} ${ON_YOUR[noun]}`],
+  [new RegExp(`^(.+) commented on your ${NOUN}$`), (_m, who, noun) => `Νέο σχόλιο από ${who} ${ON_YOUR[noun]}`],
+  [new RegExp(`^(.+) shared your ${NOUN}$`), (_m, who, noun) => `Αναδημοσίευση ${OF_YOUR[noun]} από ${who}`],
+  [/^(.+) replied to your comment$/, 'Απάντηση από $1 στο σχόλιό σας'],
+
   // Connections and messages
   [/^New message from (.+)$/, 'Νέο μήνυμα από $1'],
   [/^(.+) wants to connect$/, '$1: αίτημα σύνδεσης'],
@@ -101,7 +133,8 @@ const RULES: Rule[] = [
 /** The Greek of a server sentence; what it does not know, such as a member's own words, stays as written. */
 export function notificationEl(text: string): string {
   for (const [pattern, greek] of RULES) {
-    if (pattern.test(text)) return text.replace(pattern, greek);
+    if (!pattern.test(text)) continue;
+    return typeof greek === 'string' ? text.replace(pattern, greek) : text.replace(pattern, greek);
   }
   return text;
 }
